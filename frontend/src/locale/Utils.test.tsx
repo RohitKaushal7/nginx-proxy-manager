@@ -1,10 +1,18 @@
-import { changeLocale, formatDateTime, getFlagCodeForLocale, getLocale, loadMessages } from "src/locale";
+import {
+	changeLocale,
+	formatDateTime,
+	getFlagCodeForLocale,
+	getLocale,
+	initLocale,
+	intl,
+	loadMessages,
+} from "src/locale";
 import en from "src/locale/src/en.json";
 import { getHelpFile } from "src/locale/src/HelpDoc";
 import * as ptBrHelp from "src/locale/src/HelpDoc/pt-br";
 import * as zhTwHelp from "src/locale/src/HelpDoc/zh-tw";
 import ptBr from "src/locale/src/pt-br.json";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 describe("DateFormatter", () => {
 	// Keep a reference to the real Intl to restore later
@@ -136,13 +144,32 @@ describe("formatDateTime Vietnamese locale", () => {
 	});
 });
 
+describe("loading a language", () => {
+	afterEach(() => {
+		window.localStorage.removeItem("locale");
+		return initLocale();
+	});
+
+	it("shows the stored language once it has loaded, and new text in English until it is translated", async () => {
+		window.localStorage.setItem("locale", "de");
+		await initLocale();
+		expect(intl.locale).toBe("de");
+		expect(intl.formatMessage({ id: "save" })).toBe("Speichern");
+		expect(intl.formatMessage({ id: "ui.retry" })).toBe("Try again");
+	});
+
+	it("uses English for a language that doesn't exist", async () => {
+		expect(await loadMessages("xx")).toEqual(await loadMessages("en"));
+	});
+});
+
 describe("Chinese locale variants", () => {
-	it("loads Traditional Chinese by full locale before falling back to Simplified Chinese", () => {
-		expect(loadMessages("ZH-tw")).toEqual(loadMessages("zh-TW"));
-		expect(loadMessages("zh-TW").save).toBe("儲存");
-		expect(loadMessages("zh").save).toBe("保存");
-		expect(loadMessages("zh-CN")).toEqual(loadMessages("zh"));
-		expect(loadMessages("zh-HK")).toEqual(loadMessages("zh"));
+	it("loads Traditional Chinese by full locale before falling back to Simplified Chinese", async () => {
+		expect(await loadMessages("ZH-tw")).toEqual(await loadMessages("zh-TW"));
+		expect((await loadMessages("zh-TW")).save).toBe("儲存");
+		expect((await loadMessages("zh")).save).toBe("保存");
+		expect(await loadMessages("zh-CN")).toEqual(await loadMessages("zh"));
+		expect(await loadMessages("zh-HK")).toEqual(await loadMessages("zh"));
 	});
 
 	it("preserves the full locale and resets RTL layout when switching to Traditional Chinese", () => {
@@ -174,12 +201,12 @@ describe("Chinese locale variants", () => {
 });
 
 describe("Portuguese locale variants", () => {
-	it("loads Brazilian Portuguese by full locale before falling back to European Portuguese", () => {
-		expect(loadMessages("PT-br")).toEqual(loadMessages("pt-BR"));
-		expect(loadMessages("pt-BR").save).toBe("Salvar");
-		expect(loadMessages("pt").save).toBe("Guardar");
-		expect(loadMessages("pt-PT")).toEqual(loadMessages("pt"));
-		expect(loadMessages("pt-AO")).toEqual(loadMessages("pt"));
+	it("loads Brazilian Portuguese by full locale before falling back to European Portuguese", async () => {
+		expect(await loadMessages("PT-br")).toEqual(await loadMessages("pt-BR"));
+		expect((await loadMessages("pt-BR")).save).toBe("Salvar");
+		expect((await loadMessages("pt")).save).toBe("Guardar");
+		expect(await loadMessages("pt-PT")).toEqual(await loadMessages("pt"));
+		expect(await loadMessages("pt-AO")).toEqual(await loadMessages("pt"));
 	});
 
 	it("covers every English UI key without adding unknown ones", () => {

@@ -1,31 +1,5 @@
 import { createIntl, createIntlCache } from "react-intl";
-import langBg from "./lang/bg.json";
-import langDe from "./lang/de.json";
-import langPt from "./lang/pt.json";
-import langPtBr from "./lang/pt-br.json";
 import langEn from "./lang/en.json";
-import langEs from "./lang/es.json";
-import langEt from "./lang/et.json";
-import langFr from "./lang/fr.json";
-import langGa from "./lang/ga.json";
-import langId from "./lang/id.json";
-import langIt from "./lang/it.json";
-import langJa from "./lang/ja.json";
-import langKo from "./lang/ko.json";
-import langNl from "./lang/nl.json";
-import langPl from "./lang/pl.json";
-import langRu from "./lang/ru.json";
-import langSk from "./lang/sk.json";
-import langCs from "./lang/cs.json";
-import langVi from "./lang/vi.json";
-import langZh from "./lang/zh.json";
-import langZhTw from "./lang/zh-tw.json";
-import langTr from "./lang/tr.json";
-import langHu from "./lang/hu.json";
-import langNo from "./lang/no.json";
-import langUk from "./lang/uk.json";
-import langAz from "./lang/az.json";
-import langFa from "./lang/fa.json";
 import langList from "./lang/lang-list.json";
 // Text of the new interface, in English until it is translated
 import langUi from "./lang/ui.json";
@@ -33,49 +7,63 @@ import langUi from "./lang/ui.json";
 // first item of each array should be the language code,
 // or the full locale when multiple variants share a language
 // Remember when adding to this list, also update check-locales.js script
-const localeOptions = [
-	["en", "en-US", langEn],
-	["de", "de-DE", langDe],
-	["es", "es-ES", langEs],
-	["et", "et-EE", langEt],
-	["pt", "pt-PT", langPt],
-	["pt-BR", "pt-BR", langPtBr],
-	["fr", "fr-FR", langFr],
-	["ga", "ga-IE", langGa],
-	["ja", "ja-JP", langJa],
-	["it", "it-IT", langIt],
-	["nl", "nl-NL", langNl],
-	["pl", "pl-PL", langPl],
-	["ru", "ru-RU", langRu],
-	["sk", "sk-SK", langSk],
-	["cs", "cs-CZ", langCs],
-	["vi", "vi-VN", langVi],
-	["zh", "zh-CN", langZh],
-	["zh-TW", "zh-TW", langZhTw],
-	["ko", "ko-KR", langKo],
-	["bg", "bg-BG", langBg],
-	["id", "id-ID", langId],
-	["tr", "tr-TR", langTr],
-	["hu", "hu-HU", langHu],
-	["no", "no-NO", langNo],
-	["uk", "uk-UA", langUk],
-	["az", "az-AZ", langAz],
-	["fa", "fa-IR", langFa],
+const localeOptions: [code: string, locale: string][] = [
+	["en", "en-US"],
+	["de", "de-DE"],
+	["es", "es-ES"],
+	["et", "et-EE"],
+	["pt", "pt-PT"],
+	["pt-BR", "pt-BR"],
+	["fr", "fr-FR"],
+	["ga", "ga-IE"],
+	["ja", "ja-JP"],
+	["it", "it-IT"],
+	["nl", "nl-NL"],
+	["pl", "pl-PL"],
+	["ru", "ru-RU"],
+	["sk", "sk-SK"],
+	["cs", "cs-CZ"],
+	["vi", "vi-VN"],
+	["zh", "zh-CN"],
+	["zh-TW", "zh-TW"],
+	["ko", "ko-KR"],
+	["bg", "bg-BG"],
+	["id", "id-ID"],
+	["tr", "tr-TR"],
+	["hu", "hu-HU"],
+	["no", "no-NO"],
+	["uk", "uk-UA"],
+	["az", "az-AZ"],
+	["fa", "fa-IR"],
 ];
 
-const loadMessages = (locale?: string): typeof langList & typeof langEn => {
+type Messages = typeof langList & typeof langEn & typeof langUi;
+
+const englishMessages: Messages = Object.assign({}, langList, langEn, langUi);
+
+// English is always there. The other languages are only downloaded when they are used.
+const languageFiles = import.meta.glob<{ default: Partial<Messages> }>([
+	"./lang/*.json",
+	"!./lang/{en,ui,lang-list}.json",
+]);
+
+const loadMessages = async (locale?: string): Promise<Messages> => {
 	const requestedLocale = (locale || "en").toLowerCase();
 	const shortLocale = requestedLocale.slice(0, 2);
 	const localeOption =
-		localeOptions.find((option) => String(option[1]).toLowerCase() === requestedLocale) ??
-		localeOptions.find((option) => String(option[0]).toLowerCase() === shortLocale);
+		localeOptions.find((option) => option[1].toLowerCase() === requestedLocale) ??
+		localeOptions.find((option) => option[0].toLowerCase() === shortLocale);
 
-	// ensure this lang exists in localeOptions above, otherwise fallback to en
-	if (!localeOption || localeOption[0] === "en") {
-		return Object.assign({}, langList, langEn, langUi);
+	const load = localeOption && languageFiles[`./lang/${localeOption[0].toLowerCase()}.json`];
+	if (!load) {
+		return englishMessages;
 	}
-
-	return Object.assign({}, langList, langEn, langUi, localeOption[2]);
+	try {
+		return Object.assign({}, englishMessages, (await load()).default);
+	} catch (err) {
+		console.error(`Couldn't load the language ${locale}`, err);
+		return englishMessages;
+	}
 };
 
 const getFlagCodeForLocale = (locale?: string) => {
@@ -133,13 +121,18 @@ const getLocale = (short = false) => {
 
 const cache = createIntlCache();
 
-const initialMessages = loadMessages(getLocale());
 applyDocumentLocale(getLocale());
-let intl = createIntl({ locale: getLocale(), messages: initialMessages }, cache);
+let intl = createIntl({ locale: getLocale(), messages: englishMessages }, cache);
 
-const changeLocale = (locale: string): void => {
-	const messages = loadMessages(locale);
+// Loads the stored language. Wait for it before the first render.
+const initLocale = async (): Promise<void> => {
+	const locale = getLocale();
+	const messages = await loadMessages(locale);
 	intl = createIntl({ locale, messages }, cache);
+};
+
+// Stores the language. The page has to be reloaded to show it.
+const changeLocale = (locale: string): void => {
 	window.localStorage.setItem("locale", locale);
 	applyDocumentLocale(locale);
 };
@@ -177,4 +170,15 @@ const T = ({
 
 //console.log("L:", localeOptions);
 
-export { localeOptions, loadMessages, getFlagCodeForLocale, getLocale, isRTLLocale, createIntl, changeLocale, intl, T };
+export {
+	changeLocale,
+	createIntl,
+	getFlagCodeForLocale,
+	getLocale,
+	initLocale,
+	intl,
+	isRTLLocale,
+	loadMessages,
+	localeOptions,
+	T,
+};

@@ -31,7 +31,7 @@ export function AccountMenu({ className }: { className?: string }) {
 	const version = health && `v${health.version.major}.${health.version.minor}.${health.version.revision}`;
 	const locale = getLocale().toLowerCase();
 	const current =
-		localeOptions.find(([code, full]) => [code, full].some((l) => String(l).toLowerCase() === locale))?.[0] ?? "en";
+		localeOptions.find(([code, full]) => [code, full].some((l) => l.toLowerCase() === locale))?.[0] ?? "en";
 
 	return (
 		<DropdownMenu>
@@ -69,7 +69,7 @@ export function AccountMenu({ className }: { className?: string }) {
 					{theme === "dark" ? <IconSun /> : <IconMoon />}
 					<T id={theme === "dark" ? "ui.theme.light" : "ui.theme.dark"} />
 				</DropdownMenuItem>
-				<LanguageMenu current={String(current)} />
+				<LanguageMenu current={current} />
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onSelect={logout}>
 					<IconLogout />
@@ -112,7 +112,7 @@ function LanguageMenu({ current }: { current: string }) {
 					}}
 				>
 					{localeOptions.map(([code, full]) => (
-						<DropdownMenuRadioItem key={String(code)} value={String(code)}>
+						<DropdownMenuRadioItem key={code} value={code}>
 							<T id={`locale-${full}`} />
 						</DropdownMenuRadioItem>
 					))}
