@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { intl } from "src/locale";
-import { type CertificateDraft, isSame, onlyChanges, tlsOf } from "./lib/draft";
+import { type CertificateDraft, isEqual, isSame, onlyChanges, tlsOf } from "./lib/draft";
 import type { StepId } from "./lib/journey";
 import type { AnyHost, Kind } from "./lib/kinds";
 import { readNginxError } from "./lib/nginxError";
 import type { Problem, Problems } from "./lib/validate";
 import type { StepState } from "./Step";
-import { useHandover, useHostActions } from "./useHostActions";
+import { CLASH, useHandover, useHostActions } from "./useHostActions";
 import type { HostData, HostId } from "./useHostData";
 
 export type SaveMode = "new" | "changed" | "never" | "saved" | null;
@@ -39,6 +39,8 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 	const start = useMemo(() => (host ? kind.toDraft(host) : kind.newDraft(add)), [kind, host, add]);
 	// Only what was changed is kept, so everything else follows the server
 	const [edits, setEdits] = useState<Partial<D>>(() => (arrived?.draft ? onlyChanges(arrived.draft, start) : {}));
+	// What someone saw before they changed it. When the server has something else by now, another person was faster.
+	const seen = useRef<Partial<D>>({});
 	// Choices made for a new host, which suggestions leave alone
 	const [chosen, setChosen] = useState(none);
 	const [checking, setChecking] = useState(false);
@@ -110,6 +112,11 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 	const change = (patch: Partial<D>) => {
 		setJustSaved(false);
 		if (!isNew) {
+			for (const key of Object.keys(patch) as (keyof D)[]) {
+				if (!(key in edits)) {
+					seen.current[key] = start[key];
+				}
+			}
 			setEdits((before) => onlyChanges({ ...before, ...patch }, start));
 			return;
 		}
@@ -133,19 +140,40 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 			setError(await actions.create(cleaned));
 			return;
 		}
-		const saved = await actions.update(cleaned);
+		let sent = cleaned;
+		const saved = await actions.update((now) => {
+			const theirs = kind.toDraft(now);
+			const mine = Object.keys(edits) as (keyof D)[];
+			const clash = mine.some(
+				(key) =>
+					key in seen.current &&
+					!isEqual(theirs[key], seen.current[key]) &&
+					!isEqual(theirs[key], edits[key]),
+			);
+			// Now that it was said, saving again keeps these
+			seen.current = Object.fromEntries(mine.map((key) => [key, theirs[key]])) as Partial<D>;
+			if (clash) {
+				return null;
+			}
+			sent = kind.normalize({ ...theirs, ...edits }, theirs);
+			return sent;
+		});
 		if (saved.error === null) {
 			setEdits({});
 			setChecking(false);
 			setJustSaved(true);
 			return;
 		}
+		if (saved.error === CLASH) {
+			setError(intl.formatMessage({ id: "ui.save.clash" }));
+			return;
+		}
 		setError(saved.error);
 		setSaveFailed(true);
 		const stored = saved.host && kind.toDraft(saved.host);
-		if (stored?.certificateId && cleaned.certificateId === "new" && stored.certificateId !== start.certificateId) {
+		if (stored?.certificateId && sent.certificateId === "new" && stored.certificateId !== start.certificateId) {
 			// The certificate was issued before it went wrong, so don't ask for another one
-			setEdits(onlyChanges({ ...cleaned, ...tlsOf(stored) }, stored));
+			setEdits(onlyChanges({ ...sent, ...tlsOf(stored) }, stored));
 		} else if (stored) {
 			setEdits((before) => onlyChanges(before, stored));
 		}

@@ -321,7 +321,10 @@ describe("the pages of redirects, streams and pages without an app", () => {
 
 	it("shows a page of your own, and keeps it apart from the nginx config", async () => {
 		api.getDeadHost.mockResolvedValue(dead({ advancedConfig: "client_max_body_size 1g;" }));
-		api.updateDeadHost.mockImplementation(async (values) => ({ ...dead(), ...values }));
+		api.updateDeadHost.mockImplementation(async (values) => {
+			api.getDeadHost.mockResolvedValue({ ...dead(), ...values });
+			return { ...dead(), ...values };
+		});
 		await show("/hosts/dead/6");
 		expect(radio("Not found")).toBeChecked();
 		fireEvent.click(radio("Your own page"));

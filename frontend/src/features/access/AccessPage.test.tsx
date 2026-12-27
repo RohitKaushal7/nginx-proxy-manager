@@ -9,6 +9,7 @@ import AccessPage from "./AccessPage";
 const api = vi.hoisted(() => ({
 	getUser: vi.fn(),
 	getAccessLists: vi.fn(),
+	getAccessList: vi.fn(),
 	getProxyHosts: vi.fn(),
 	getProxyHost: vi.fn(),
 	updateProxyHost: vi.fn(),
@@ -91,6 +92,7 @@ describe("AccessPage", () => {
 	beforeEach(() => {
 		api.getUser.mockResolvedValue({ id: 1, roles: ["admin"], permissions: {} } as unknown as User);
 		api.getAccessLists.mockResolvedValue([tailnet, family]);
+		api.getAccessList.mockImplementation(async (id: number) => (id === 1 ? family : tailnet));
 		api.getProxyHosts.mockResolvedValue([
 			host({ accessListId: 1 }),
 			host({ id: 6, domainNames: ["wiki.example.com"], locations: [{ path: "/admin", accessListId: 2 }] }),
@@ -198,6 +200,44 @@ describe("AccessPage", () => {
 			],
 			clients: [{ address: "192.168.1.0/24", directive: "allow" }],
 		});
+	});
+
+	it("doesn't undo what someone else changed in the meantime", async () => {
+		await show("/access/1");
+		type("Name", "relatives");
+		type("Password 1", "new secret");
+		api.getAccessList.mockResolvedValue({
+			...family,
+			satisfyAny: true,
+			items: [family.items?.[1], { id: 9, username: "eve", password: "" }],
+			clients: [{ id: 3, address: "10.1.0.0/16", directive: "allow" }],
+		});
+		fireEvent.click(button("Save"));
+		expect(await panel().findByRole("alert")).toHaveTextContent("someone else changed this list");
+		expect(api.updateAccessList).not.toHaveBeenCalled();
+		// Their rules are here to look at, and what was typed is too
+		expect(panel().getByLabelText("Name")).toHaveValue("relatives");
+		expect(panel().getByLabelText("Address 1")).toHaveValue("10.1.0.0/16");
+		expect(panel().getByLabelText("Password 1")).toHaveValue("new secret");
+		expect(panel().getByRole("switch", { name: "Either one is enough" })).toBeChecked();
+
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(api.updateAccessList).toHaveBeenCalled());
+		expect(api.updateAccessList.mock.calls[0][0]).toMatchObject({
+			name: "relatives",
+			satisfyAny: true,
+			items: [{ username: "anna" }, { username: "ben" }],
+			clients: [{ address: "10.1.0.0/16", directive: "allow" }],
+		});
+	});
+
+	it("doesn't save when it can't tell what the list looks like now", async () => {
+		await show("/access/1");
+		type("Name", "relatives");
+		api.getAccessList.mockRejectedValue(new Error("Not Found"));
+		fireEvent.click(button("Save"));
+		expect(await panel().findByRole("alert")).toHaveTextContent("Not Found");
+		expect(api.updateAccessList).not.toHaveBeenCalled();
 	});
 
 	it("doesn't let a renamed login disappear", async () => {

@@ -122,7 +122,7 @@ export const toPayload = (draft: HostDraft, isAdmin: boolean, lists: Lists = new
 	};
 };
 
-const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+export const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Only the changes that differ from what is saved, so everything else keeps following the server */
 export const onlyChanges = <D extends object>(edits: Partial<D>, saved: D): Partial<D> =>

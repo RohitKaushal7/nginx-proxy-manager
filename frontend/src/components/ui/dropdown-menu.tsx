@@ -1,11 +1,10 @@
-import { IconCheck, IconChevronRight } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { DropdownMenu as Menu } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "src/lib/utils";
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
-export const DropdownMenuSub = Menu.Sub;
 export const DropdownMenuRadioGroup = Menu.RadioGroup;
 
 const surface =
@@ -38,21 +37,4 @@ export function DropdownMenuRadioItem({ className, children, ...props }: Compone
 
 export function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof Menu.Separator>) {
 	return <Menu.Separator className={cn("mx-3 my-1.5 h-px bg-line", className)} {...props} />;
-}
-
-export function DropdownMenuSubTrigger({ className, children, ...props }: ComponentProps<typeof Menu.SubTrigger>) {
-	return (
-		<Menu.SubTrigger className={cn(item, "data-[state=open]:bg-up2", className)} {...props}>
-			{children}
-			<IconChevronRight className="ms-auto rtl:rotate-180" />
-		</Menu.SubTrigger>
-	);
-}
-
-export function DropdownMenuSubContent({ className, ...props }: ComponentProps<typeof Menu.SubContent>) {
-	return (
-		<Menu.Portal>
-			<Menu.SubContent collisionPadding={8} className={cn(surface, className)} {...props} />
-		</Menu.Portal>
-	);
 }

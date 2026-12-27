@@ -271,6 +271,63 @@ describe("hostReach", () => {
 		expect(hostReach(host({ advancedConfig }), lists, internet)).toBe("open");
 	});
 
+	describe("a location in the config, which NPM doesn't put the access list in", () => {
+		const reach = (advancedConfig: string, accessListId = 1) =>
+			hostReach(host({ accessListId, advancedConfig }), lists, internet);
+
+		it.each([
+			"location /api { proxy_pass http://app; }",
+			"location ~ \\.php$ { fastcgi_pass app; }",
+			"location = /health { return 200 'ok'; }",
+			"location /a { if ($bad) { return 403; } proxy_pass http://app; }",
+			"location /a { limit_except GET { deny all; } proxy_pass http://app; }",
+			"location /a { satisfy any; deny all; auth_basic x; }",
+			"location ~ [ { proxy_pass http://app; }",
+		])("depends on the path with %s", (config) => {
+			expect(reach(config)).toBe("path");
+			expect(reach(config, 2)).toBe("path");
+		});
+
+		it.each([
+			"location ~ ^/ { proxy_pass http://app; }",
+			"location ~* .* { proxy_pass http://app; }",
+			'location ~ "^/" { proxy_pass http://app; }',
+			"location ^~ / { proxy_pass http://app; }",
+			"access_by_lua_block { ngx.exit(403) }",
+		])("is set by custom config with %s", (config) => {
+			expect(reach(config)).toBe("custom");
+		});
+
+		it.each([
+			"location ~ /\\.ht { deny all; }",
+			"location /private { return 404; }",
+			"location = /auth { internal; proxy_pass http://auth; }",
+			"# location /api { proxy_pass http://app; }",
+		])("stays closed with %s", (config) => {
+			expect(reach(config)).toBe("closed");
+		});
+
+		it("finds what comes after quotes, escapes and variables", () => {
+			const after = " location /api { proxy_pass http://app; }";
+			expect(reach(`add_header X "a \\" b";${after}`)).toBe("path");
+			expect(reach(`add_header X don't;${after}`)).toBe("path");
+			expect(reach(`add_header X "\${host}";${after}`)).toBe("path");
+			expect(reach(`set $a \${host}b;${after}`)).toBe("path");
+		});
+
+		it("keeps the list inside a custom path, unless there are other rules", () => {
+			const within = (advancedConfig: string) =>
+				hostReach(
+					host({ accessListId: 1, locations: [{ path: "/x", advancedConfig, accessListId: 0 }] as any }),
+					lists,
+					internet,
+				);
+			expect(within("location /x/y { proxy_pass http://app; }")).toBe("closed");
+			expect(within("location /x/y { allow all; }")).toBe("path");
+			expect(within("location /x/y { deny all; }")).toBe("closed");
+		});
+	});
+
 	it("uses the list of a custom path / for the whole host", () => {
 		const locations = [{ path: "/", accessListId: 2 }] as ProxyHost["locations"];
 		expect(hostReach(host({ locations }), lists, internet)).toBe("login");

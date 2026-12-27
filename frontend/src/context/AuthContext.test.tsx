@@ -83,6 +83,25 @@ describe("AuthContext", () => {
 		expect(tokens()).toEqual(["admin", "anna", "ben"]);
 	});
 
+	it("loads again when the browser brings back the page from before the switch", async () => {
+		const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+		vi.spyOn(window.location, "assign").mockImplementation(() => {});
+		AuthStore.add({ token: "own", expires });
+		show();
+		const back = (persisted: boolean) =>
+			act(() => {
+				window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+			});
+		back(true);
+		expect(reload).not.toHaveBeenCalled();
+		api.loginAsUser.mockResolvedValue({ token: "other", expires });
+		await act(() => auth.loginAs(2));
+		back(false);
+		expect(reload).not.toHaveBeenCalled();
+		back(true);
+		expect(reload).toHaveBeenCalledOnce();
+	});
+
 	it("goes back to the own account first, and signs out then", () => {
 		const go = assign();
 		show();

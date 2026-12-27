@@ -83,7 +83,8 @@ function Router() {
 		return <Loading />;
 	}
 
-	if (health.isError || health.data?.status !== "OK") {
+	// Once there is a page it stays, with what was typed into it. The shell says that the server is gone.
+	if (health.data?.status !== "OK") {
 		return <Unhealthy />;
 	}
 

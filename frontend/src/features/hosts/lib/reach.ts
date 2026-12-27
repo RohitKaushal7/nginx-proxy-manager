@@ -1,11 +1,11 @@
 import type { AccessList, AccessListClient, ProxyHost } from "src/api/backend";
-import { decidesAccess } from "./accessConfig";
+import { changesWithin, decidesAccess, opensPaths } from "./accessConfig";
 import { contains, parseRange, type Range, sizeOf, split } from "./address";
 
 /** What happens to a visitor at an access list. "some" means it differs within the place. */
 export type Reach = "open" | "login" | "closed" | "some" | "unknown";
 
-/** "path": a custom path gives another result. "custom": the host's own config replaces the access list. */
+/** "path": a part of the site gives another result. "custom": the host's own config replaces the access list. */
 export type HostReach = Reach | "path" | "custom";
 
 /** Somewhere a visit can come from. The internet stands for any address no rule names. */
@@ -157,10 +157,13 @@ export const hostReach = (host: ProxyHost, lists: Map<number, AccessList>, place
 	}
 	const reach = (id: number) => (id ? listReach(lists.get(id), place) : "open");
 	const main = reach(mainListId(host));
-	const differs = host.locations?.some(
-		(path) =>
-			path !== root &&
-			(decides(path.advancedConfig) || reach(path.accessListId || host.accessListId || 0) !== main),
-	);
+	const differs =
+		(main !== "open" && opensPaths(host.advancedConfig ?? "")) ||
+		host.locations?.some(
+			(path) =>
+				changesWithin(path.advancedConfig ?? "") ||
+				(path !== root &&
+					(decides(path.advancedConfig) || reach(path.accessListId || host.accessListId || 0) !== main)),
+		);
 	return differs ? "path" : main;
 };

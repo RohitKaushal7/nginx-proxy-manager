@@ -1,12 +1,19 @@
 import { IconArrowUp, IconTrash, IconX } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type AccessList, type AccessListClient, createAccessList, updateAccessList } from "src/api/backend";
+import {
+	type AccessList,
+	type AccessListClient,
+	createAccessList,
+	getAccessList,
+	updateAccessList,
+} from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { useDiscard } from "src/components/ui/discard";
 import { Input } from "src/components/ui/input";
 import { Select } from "src/components/ui/select";
 import { Sheet } from "src/components/ui/sheet";
+import { onlyChanges } from "src/features/host/lib/draft";
 import type { Problem } from "src/features/host/lib/validate";
 import { Option, Options } from "src/features/host/Option";
 import { Note } from "src/features/host/Step";
@@ -104,7 +111,7 @@ interface Props {
 export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClose, onSaved, onDelete }: Props) {
 	const id = useId();
 	const queryClient = useQueryClient();
-	const [saved] = useState(() => toDraft(list));
+	const [saved, setSaved] = useState(() => toDraft(list));
 	const [draft, setDraft] = useState(saved);
 	const [problem, setProblem] = useState<ReactNode>(null);
 	const [busy, setBusy] = useState(false);
@@ -131,6 +138,24 @@ export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClos
 		}
 		setBusy(true);
 		setProblem(null);
+		if (list) {
+			// Someone else can have closed a door in the meantime. Saving all of it would open that again.
+			const now = await getAccessList(Number(list.id), ["items", "clients"]).then(
+				toDraft,
+				(error: Error) => error,
+			);
+			if (now instanceof Error || !isSame(now, saved)) {
+				setBusy(false);
+				if (now instanceof Error) {
+					setProblem(now.message);
+					return;
+				}
+				setDraft({ ...now, ...onlyChanges(draft, saved) });
+				setSaved(now);
+				setProblem(<T id="ui.list.clash" />);
+				return;
+			}
+		}
 		const values = {
 			name: cleaned.name,
 			satisfyAny: cleaned.satisfyAny,

@@ -836,6 +836,9 @@
 	"ui.error.user": {
 		"defaultMessage": "Couldn't load your account"
 	},
+	"ui.error.user.sign-in": {
+		"defaultMessage": "Sign in again"
+	},
 	"ui.find": {
 		"defaultMessage": "Find a host"
 	},
@@ -1027,6 +1030,9 @@
 	},
 	"ui.list.any.text": {
 		"defaultMessage": "An allowed address or a login gets in. Turned off, visitors need both."
+	},
+	"ui.list.clash": {
+		"defaultMessage": "Not saved yet: someone else changed this list while you had it open. Their changes are in here now, except where you changed the same part. Check who gets in, then save again."
 	},
 	"ui.list.create": {
 		"defaultMessage": "Create list"
@@ -1454,6 +1460,9 @@
 	"ui.not-found.text": {
 		"defaultMessage": "Nothing lives at this address."
 	},
+	"ui.offline": {
+		"defaultMessage": "Can't reach the server. Trying again…"
+	},
 	"ui.owner": {
 		"defaultMessage": "added by {name}"
 	},
@@ -1615,6 +1624,9 @@
 	},
 	"ui.save.cancel": {
 		"defaultMessage": "Cancel"
+	},
+	"ui.save.clash": {
+		"defaultMessage": "Someone else changed the same setting while you were here. You still see yours. Save again to keep it, or undo to see theirs."
 	},
 	"ui.save.failed": {
 		"defaultMessage": "That didn't work"

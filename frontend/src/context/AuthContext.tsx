@@ -91,13 +91,21 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 				switched();
 			}
 		};
+		// Back can bring this page as it was left, which is empty or of someone else
+		const onShow = ({ persisted }: PageTransitionEvent) => {
+			if (persisted && (switching || AuthStore.who !== who.current)) {
+				window.location.reload();
+			}
+		};
+		window.addEventListener("pageshow", onShow);
 		window.addEventListener(SESSION_OVER, switched);
 		window.addEventListener("storage", onStorage);
 		return () => {
+			window.removeEventListener("pageshow", onShow);
 			window.removeEventListener(SESSION_OVER, switched);
 			window.removeEventListener("storage", onStorage);
 		};
-	}, [switched]);
+	}, [switched, switching]);
 
 	const login = async (identity: string, secret: string) => {
 		const old = AuthStore.token?.token;

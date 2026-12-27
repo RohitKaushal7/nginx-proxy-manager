@@ -537,6 +537,38 @@ describe("HostPage", () => {
 		expect(api.updateProxyHost.mock.calls[0][0]).toMatchObject({ accessListId: 1, forwardHost: "edited" });
 	});
 
+	it("saves on top of what the server has at that moment", async () => {
+		await show();
+		fireEvent.click(screen.getByRole("switch", { name: "Cache assets" }));
+		// Not on this page yet
+		api.getProxyHost.mockResolvedValue(host({ accessListId: 2, advancedConfig: "deny 10.0.0.1;" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await screen.findByText("Saved");
+		expect(api.updateProxyHost.mock.calls[0][0]).toMatchObject({
+			cachingEnabled: true,
+			accessListId: 2,
+			advancedConfig: "deny 10.0.0.1;",
+		});
+	});
+
+	it("asks when someone else changed the same setting", async () => {
+		await show();
+		const port = () => screen.getByLabelText("Port");
+		fireEvent.change(port(), { target: { value: "8080" } });
+		api.getProxyHost.mockResolvedValue(host({ forwardPort: 9090 }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(await screen.findByRole("alert")).toHaveTextContent("Someone else changed the same setting");
+		expect(api.updateProxyHost).not.toHaveBeenCalled();
+		expect(port()).toHaveValue("8080");
+
+		fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+		expect(port()).toHaveValue("9090");
+		fireEvent.change(port(), { target: { value: "7070" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await screen.findByText("Saved");
+		expect(api.updateProxyHost.mock.calls[0][0].forwardPort).toBe(7070);
+	});
+
 	it("shows what the server has after a save that failed halfway, and can try again", async () => {
 		await show();
 		type(field("Host"), "edited");

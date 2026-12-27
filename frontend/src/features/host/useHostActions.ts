@@ -45,6 +45,9 @@ interface Saved<H> {
 	host: H | null;
 }
 
+/** Someone else changed the same thing, so nothing was saved */
+export const CLASH = "clash";
+
 /** Saving, turning off and deleting. Each reports a problem as text, or null when it worked. */
 export const useHostActions = <H extends AnyHost, D extends CertificateDraft>(options: Options<H, D>) => {
 	const { kind, id, isAdmin, hosts, onLeave } = options;
@@ -128,9 +131,16 @@ export const useHostActions = <H extends AnyHost, D extends CertificateDraft>(op
 		goTo(created.id, { saved: true });
 	};
 
-	const update = async (draft: D): Promise<Saved<H>> => {
+	/** `merge` puts the changes on top of what the server has at that moment, or gives null when they don't fit it */
+	const update = async (merge: (now: H) => D | null): Promise<Saved<H>> => {
 		let host: H | null = null;
 		const error = await run(async () => {
+			const now = await kind.get(Number(id));
+			const draft = merge(now);
+			if (!draft) {
+				store(now);
+				throw new Error(CLASH);
+			}
 			try {
 				host = await kind.update({ id, ...kind.toPayload(draft, isAdmin) });
 			} catch (failure) {

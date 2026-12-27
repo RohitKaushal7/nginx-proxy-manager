@@ -3,15 +3,16 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import Router from "src/Router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authState, me } = vi.hoisted(() => ({
+const { authState, health, me } = vi.hoisted(() => ({
 	authState: { authenticated: true },
-	me: { roles: ["admin"], permissions: {} as Record<string, string> },
+	health: { data: { status: "OK", setup: true } as object | undefined, isLoading: false, isError: false },
+	me: { roles: ["admin"], permissions: {} as Record<string, string>, error: "" },
 }));
 
 vi.mock("src/context", () => ({ useAuthState: () => authState }));
 vi.mock("src/hooks", () => ({
-	useHealth: () => ({ data: { status: "OK", setup: true }, isLoading: false, isError: false }),
-	useUser: () => ({ data: me, isLoading: false }),
+	useHealth: () => health,
+	useUser: () => (me.error ? { error: new Error(me.error), refetch: vi.fn() } : { data: me, isLoading: false }),
 }));
 vi.mock("src/shell/AccountMenu", () => ({ AccountMenu: () => null }));
 vi.mock("src/features/hosts/HostsPage", () => ({ default: () => <h1>Hosts</h1> }));
@@ -22,6 +23,8 @@ describe("Router", () => {
 		authState.authenticated = true;
 		me.roles = ["admin"];
 		me.permissions = {};
+		me.error = "";
+		Object.assign(health, { data: { status: "OK", setup: true }, isError: false });
 		window.history.replaceState(null, "", "/");
 	});
 
@@ -71,6 +74,27 @@ describe("Router", () => {
 		window.history.replaceState(null, "", from);
 		render(<Router />);
 		await waitFor(() => expect(window.location.pathname).toBe(to));
+	});
+
+	it("keeps the page when the server goes away, because something can be typed there", async () => {
+		health.isError = true;
+		render(<Router />);
+		expect(await screen.findByRole("heading", { name: "Hosts" })).toBeVisible();
+		expect(screen.getByRole("status")).toHaveTextContent("Can't reach the server");
+	});
+
+	it("says that the server can't be reached when there is no page yet", async () => {
+		Object.assign(health, { data: undefined, isError: true });
+		render(<Router />);
+		expect(await screen.findByRole("heading", { name: "Can't reach the server" })).toBeVisible();
+	});
+
+	it("offers to sign in again when the server can't tell who this is", async () => {
+		me.error = "Internal Error";
+		render(<Router />);
+		expect(await screen.findByRole("heading", { name: "Couldn't load your account" })).toBeVisible();
+		expect(screen.getByRole("link", { name: "Sign in again" })).toHaveAttribute("href", "/sign-out");
+		expect(screen.queryByRole("heading", { name: "Hosts" })).toBeNull();
 	});
 
 	it("shows a not found page for unknown addresses", async () => {
