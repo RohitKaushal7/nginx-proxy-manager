@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import { Switch } from "src/components/ui/switch";
+import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 
 /** Rows of options that belong together */
@@ -14,14 +15,16 @@ interface RowProps {
 	titleId?: string;
 	textId?: string;
 	action?: ReactNode;
+	/** Puts a wide action below the text on phones */
+	wide?: boolean;
 	children?: ReactNode;
 }
 
-export function OptionRow({ title, text, titleId, textId, action, children }: RowProps) {
+export function OptionRow({ title, text, titleId, textId, action, wide, children }: RowProps) {
 	return (
 		<div className="px-4 py-3">
-			<div className="flex items-center gap-4">
-				<div className="min-w-0 flex-1">
+			<div className={cn("flex items-center gap-x-4 gap-y-2.5", wide && "max-sm:flex-wrap")}>
+				<div className={cn("min-w-0 flex-1", wide && "max-sm:basis-full")}>
 					<b id={titleId} className="block font-semibold text-base">
 						<T id={title} />
 					</b>

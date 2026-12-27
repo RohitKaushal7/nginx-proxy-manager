@@ -11,16 +11,20 @@ interface Props {
 	onChange: (id: string) => void;
 }
 
+// Longer than this, the names don't fit next to each other in the narrow column
+const MAX_LENGTH = 34;
+
 /** Where the visitor is. Becomes a menu when there are many places. */
 export function PlaceSwitch({ places, place, label = "ui.place.label", onChange }: Props) {
 	const id = useId();
+	const isMenu = places.length > 4 || places.map(placeName).join("").length > MAX_LENGTH;
 
 	return (
 		<div>
 			<div id={id} className="mb-1.5 text-mute text-sm">
 				<T id={label} />
 			</div>
-			{places.length > 4 ? (
+			{isMenu ? (
 				<select
 					aria-labelledby={id}
 					value={place.id}

@@ -67,7 +67,7 @@ function Loader({ id }: { id: HostId }) {
 
 const ORDER: StepId[] = ["address", "encryption", "exploits", "paths", "access", "extras", "destination"];
 
-/** Leaves out what depends on the address, which comes from `suggest` */
+/** What the page starts from: the host as it is saved, or an empty one */
 const useStart = (host: ProxyHost | null) => {
 	const [params] = useSearchParams();
 	const add = params.get("add") ?? "";
@@ -252,7 +252,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 					<T id="ui.back" />
 				</Link>
 			</div>
-			<div className="grid content-start gap-7 pt-3 pb-8 lg:sticky lg:top-5 lg:self-start">
+			<div className="grid min-w-0 content-start gap-7 pt-3 pb-8 lg:sticky lg:top-5 lg:self-start">
 				<HostHeader
 					host={host}
 					draft={cleaned}
@@ -271,7 +271,11 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 				)}
 				{refusal ? <NginxNotice error={refusal} /> : null}
 				{neverSetUp && !error ? <NginxNotice error={null} /> : null}
-				<fieldset disabled={!may.manage || actions.busy} className="min-w-0">
+				<fieldset
+					disabled={!may.manage || actions.busy}
+					data-view-only={may.manage ? undefined : ""}
+					className="group/page min-w-0"
+				>
 					<div ref={path} className="relative">
 						<VisitRun path={path} trigger={`${place.id} ${accessListId} ${verdict}`} />
 						<AddressStep {...step("address")} />
@@ -279,6 +283,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 							{...step("encryption")}
 							refused={refusal?.step === "certificate"}
 							saved={base}
+							viewOnly={!may.manage}
 							certificates={certificates}
 							current={host?.certificate}
 							lists={lists}
@@ -309,7 +314,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 							{...step("extras")}
 							refused={refusal?.step === "config"}
 							canConfigure={may.config}
-							onAddPath={draft.locations.length ? undefined : addPath}
+							onAddPath={draft.locations.length || !may.manage ? undefined : addPath}
 						/>
 						<DestinationStep {...step("destination")} />
 					</div>
@@ -338,12 +343,22 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 }
 
 function SaveError({ message, certificate }: { message: string; certificate: boolean }) {
+	const box = useRef<HTMLSpanElement>(null);
+
+	// Certbot starts with warnings and only says at the end what went wrong
+	// biome-ignore lint/correctness/useExhaustiveDependencies: scroll again for a new message
+	useEffect(() => {
+		box.current?.scrollTo?.({ top: box.current.scrollHeight });
+	}, [message]);
+
 	return (
 		<>
 			<b className="block">
 				<T id={certificate ? "ui.save.failed.certificate" : "ui.save.failed"} />
 			</b>
-			<span className="block max-h-40 overflow-y-auto">{message}</span>
+			<span ref={box} className="my-1 block max-h-28 overflow-y-auto">
+				{message}
+			</span>
 			{certificate ? <T id="ui.save.failed.certificate.text" /> : null}
 		</>
 	);

@@ -301,7 +301,8 @@ describe("HostPage", () => {
 		await show();
 		expect(field("Host")).toBeDisabled();
 		expect(screen.getByRole("switch", { name: "Websockets" })).toBeDisabled();
-		for (const name of ["Logs", "Turn off", "Delete"]) {
+		expect(screen.getByRole("switch", { name: "Always use HTTPS" })).toBeChecked();
+		for (const name of ["Logs", "Turn off", "Delete", "Add a path"]) {
 			expect(screen.queryByRole("button", { name })).toBeNull();
 		}
 		expect(step(/access list/)).toHaveTextContent("family");

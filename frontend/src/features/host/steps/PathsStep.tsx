@@ -50,7 +50,7 @@ export function PathsStep(props: Props) {
 					/>
 				))}
 			</ul>
-			<Button className="mt-3 disabled:hidden" onClick={onAdd}>
+			<Button className="mt-3 group-data-view-only/page:hidden" onClick={onAdd}>
 				<T id="ui.step.extras.path.add" />
 			</Button>
 		</Step>
@@ -97,7 +97,7 @@ function PathCard({ value, prefix, problems, lists, listNames, canConfigure, onC
 				<Button
 					variant="ghost"
 					size="icon"
-					className="-me-2 disabled:hidden"
+					className="-me-2 group-data-view-only/page:hidden"
 					aria-label={intl.formatMessage({ id: "ui.step.paths.remove" }, { path })}
 					onClick={onRemove}
 				>

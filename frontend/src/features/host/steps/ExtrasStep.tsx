@@ -37,10 +37,11 @@ export function ExtrasStep({ draft, onChange, state, refused, canConfigure, onAd
 				/>
 				{onAddPath ? (
 					<OptionRow
+						wide
 						title="ui.step.extras.path"
 						text="ui.step.extras.path.text"
 						action={
-							<Button className="disabled:hidden" onClick={onAddPath}>
+							<Button className="group-data-view-only/page:hidden" onClick={onAddPath}>
 								<T id="ui.step.extras.path.add" />
 							</Button>
 						}
@@ -71,12 +72,13 @@ function ConfigRow({ value, onChange }: { value: string; onChange: (value: strin
 
 	return (
 		<OptionRow
+			wide
 			title="ui.step.extras.config.title"
 			text="ui.step.extras.config.text"
 			textId={`${id}-text`}
 			action={
 				open ? null : (
-					<Button className="disabled:hidden" onClick={() => setOpened(true)}>
+					<Button className="group-data-view-only/page:hidden" onClick={() => setOpened(true)}>
 						<T id="ui.step.extras.config.add" />
 					</Button>
 				)

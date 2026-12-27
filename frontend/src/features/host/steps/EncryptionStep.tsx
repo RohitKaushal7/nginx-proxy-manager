@@ -15,6 +15,7 @@ import type { StepProps } from "./props";
 interface Props extends StepProps {
 	/** As it is saved */
 	saved: HostDraft;
+	viewOnly: boolean;
 	certificates: Certificate[];
 	/** The host's own certificate, for users who can't see the others */
 	current?: Certificate;
@@ -28,8 +29,20 @@ const formatDay = (value: string) =>
 	new Intl.DateTimeFormat(getLocale(), { dateStyle: "medium" }).format(parseDate(value) ?? undefined);
 
 export function EncryptionStep(props: Props) {
-	const { draft, onChange, problems, state, refused, saved, certificates, current, lists, canRequest, failed } =
-		props;
+	const {
+		draft,
+		onChange,
+		problems,
+		state,
+		refused,
+		saved,
+		viewOnly,
+		certificates,
+		current,
+		lists,
+		canRequest,
+		failed,
+	} = props;
 	const id = useId();
 	const [more, setMore] = useState(false);
 	const [none, setNone] = useState(false);
@@ -175,7 +188,7 @@ export function EncryptionStep(props: Props) {
 					{certificateId === "new" ? (
 						<NewCertificate meta={draft.meta} onChange={(meta) => onChange({ meta })} problems={problems} />
 					) : null}
-					{more ? (
+					{more || viewOnly ? (
 						<Options>
 							<Option
 								title="ui.tls.force"

@@ -1,6 +1,6 @@
 import type { ProxyHost } from "src/api/backend";
 import { describe, expect, it } from "vitest";
-import { isSame, toDraft, toPayload, withCertificate } from "./draft";
+import { isSame, normalize, toDraft, toPayload, withCertificate } from "./draft";
 
 const host = {
 	id: 7,
@@ -139,5 +139,34 @@ describe("withCertificate", () => {
 			},
 		};
 		expect(withCertificate(draft, 9).meta).toEqual({ nginxOnline: true });
+	});
+});
+
+describe("normalize", () => {
+	const draft = toDraft(host);
+
+	it("reads what people paste and drops lines that were never filled in", () => {
+		const blank = {
+			path: " ",
+			advancedConfig: "",
+			forwardScheme: "http",
+			forwardHost: "",
+			forwardPort: 80,
+			accessListId: 0,
+		};
+		const cleaned = normalize({
+			...draft,
+			domainNames: ["https://A.example.com/x", "", "a.example.com", "b.example.com, c.example.com"],
+			forwardHost: " app ",
+			locations: [blank, { ...blank, path: " /api ", forwardHost: "api " }],
+		});
+		expect(cleaned.domainNames).toEqual(["a.example.com", "b.example.com", "c.example.com"]);
+		expect(cleaned.forwardHost).toBe("app");
+		expect(cleaned.locations).toEqual([{ ...blank, path: "/api", forwardHost: "api" }]);
+	});
+
+	it("leaves what is already saved alone", () => {
+		const saved = { ...draft, domainNames: ["Photos.Example.com"], locations: [{ path: "/a " }] as any };
+		expect(normalize(saved, saved)).toEqual(saved);
 	});
 });

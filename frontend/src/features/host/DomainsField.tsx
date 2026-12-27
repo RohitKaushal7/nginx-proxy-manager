@@ -59,7 +59,7 @@ export function DomainsField({ value, onChange, problem }: Props) {
 							<Button
 								variant="ghost"
 								size="icon"
-								className="disabled:hidden"
+								className="group-data-view-only/page:hidden"
 								aria-label={intl.formatMessage({ id: "ui.step.address.remove" }, { domain })}
 								onClick={() => replace(index, [])}
 							>
@@ -87,7 +87,7 @@ export function TextButton(props: React.ComponentProps<"button">) {
 	return (
 		<button
 			type="button"
-			className="mt-2.5 py-1 text-mute underline decoration-line underline-offset-3 transition-colors hover:text-text disabled:hidden"
+			className="mt-2.5 py-1 text-mute underline decoration-line underline-offset-3 transition-colors hover:text-text group-data-view-only/page:hidden"
 			{...props}
 		/>
 	);

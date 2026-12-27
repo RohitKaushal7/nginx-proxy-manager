@@ -76,7 +76,7 @@ export function AccessStep(props: Props) {
 				describedBy={id}
 			>
 				{canAdd ? (
-					<Button className="h-9.5 px-3.5 disabled:hidden" onClick={() => setAdding(true)}>
+					<Button className="h-9.5 px-3.5 group-data-view-only/page:hidden" onClick={() => setAdding(true)}>
 						<T id="ui.step.access.new" />
 					</Button>
 				) : null}

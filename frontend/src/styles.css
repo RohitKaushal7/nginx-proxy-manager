@@ -67,6 +67,8 @@
 
 	html {
 		scrollbar-gutter: stable;
+		/* Keeps what has the focus clear of the bar with unsaved changes */
+		scroll-padding-bottom: 6rem;
 	}
 
 	body {
