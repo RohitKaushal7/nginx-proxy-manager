@@ -53,7 +53,7 @@ export function SignInForm({ title, submit, onSubmit, children, extra }: FormPro
 				</p>
 			) : null}
 			<div className="mt-2 flex gap-2">
-				<Button type="submit" variant="solid" disabled={busy}>
+				<Button type="submit" variant="solid" className="max-md:h-12 max-md:flex-1" disabled={busy}>
 					{submit}
 				</Button>
 				{extra}

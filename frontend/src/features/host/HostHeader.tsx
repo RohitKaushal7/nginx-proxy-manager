@@ -8,8 +8,9 @@ import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { LogsPanel } from "./LogsPanel";
 
-// Fits all four on one line
-const compact = "gap-1.5 px-3";
+// Fits all four on one line. On a phone they are bigger, with the name below the icon.
+const compact =
+	"gap-1.5 px-3 max-sm:h-16 max-sm:min-w-0 max-sm:flex-col max-sm:gap-1 max-sm:whitespace-normal max-sm:rounded-2xl max-sm:px-1 max-sm:text-center max-sm:text-[13px] max-sm:leading-tight max-sm:[&_svg]:size-5.5";
 
 interface Props {
 	type: HostType;
@@ -55,7 +56,7 @@ export function HostHeader(props: Props) {
 				</h1>
 			</div>
 			{host ? (
-				<div className="mt-4 flex flex-wrap gap-1.5">
+				<div className="mt-4 flex flex-wrap gap-1.5 max-sm:mt-6 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:gap-2">
 					{site ? (
 						<Button asChild className={compact}>
 							<a href={site} target="_blank" rel="noreferrer">

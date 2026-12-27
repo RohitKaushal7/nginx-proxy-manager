@@ -7,7 +7,7 @@ export class AuthStore {
 	// Get all tokens from stack
 	get tokens() {
 		const t = localStorage.getItem(TOKEN_KEY);
-		let tokens = [];
+		let tokens: unknown = [];
 		if (t !== null) {
 			try {
 				tokens = JSON.parse(t);
@@ -15,7 +15,8 @@ export class AuthStore {
 				console.error("Failed to parse tokens from localStorage", e);
 			}
 		}
-		return tokens;
+		// Anything else would leave an empty page instead of the login
+		return Array.isArray(tokens) ? tokens.filter((one) => typeof one?.token === "string") : [];
 	}
 
 	// Get last token from stack
@@ -54,7 +55,7 @@ export class AuthStore {
 		const now = Math.round(Date.now() / 1000);
 		const oneMinuteBuffer = 60;
 		for (let i = t.length - 1; i >= 0; i--) {
-			const dte = getUnixTime(parseISO(t[i].expires));
+			const dte = getUnixTime(parseISO(`${t[i].expires}`));
 			const valid = dte - oneMinuteBuffer > now;
 			if (valid) {
 				return true;

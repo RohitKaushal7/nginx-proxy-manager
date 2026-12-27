@@ -13,4 +13,7 @@ const renderApp = () => {
 	);
 };
 
+// Safari on a phone only shows that something is pressed when the page listens for touches
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 void initLocale().then(renderApp);

@@ -17,7 +17,7 @@ interface Props {
 	wide?: boolean;
 }
 
-/** A panel at the side of the page, for something small that shouldn't take you away */
+/** A panel at the side of the page, or coming up from below on a phone, for something small that shouldn't take you away */
 export function Sheet({ open, onClose, title, description, children, footer, wide }: Props) {
 	const returnFocus = useReturnFocus();
 	return (
@@ -28,8 +28,9 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
 					{...returnFocus}
 					{...(description ? {} : { "aria-describedby": undefined })}
 					className={cn(
-						"sheet-in fixed inset-y-0 end-0 z-50 flex w-full flex-col border-s bg-bg shadow-2xl outline-none",
-						wide ? "max-w-3xl" : "max-w-xl",
+						"sheet-in fixed end-0 bottom-0 z-50 flex w-full flex-col bg-bg shadow-2xl outline-none md:top-0 md:border-s",
+						"max-md:top-[calc(env(safe-area-inset-top)+1.5rem)] max-md:rounded-t-3xl",
+						wide ? "md:max-w-3xl" : "md:max-w-xl",
 					)}
 				>
 					<header className="flex items-start gap-4 px-5 pt-5 pb-3 sm:px-7 sm:pt-7">
@@ -45,9 +46,13 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
 							</Button>
 						</Dialog.Close>
 					</header>
-					<div className="@container min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-7">{children}</div>
+					<div className="@container relative min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-7">
+						{children}
+					</div>
 					{footer ? (
-						<footer className="flex justify-end gap-2 border-t px-5 py-4 sm:px-7">{footer}</footer>
+						<footer className="flex justify-end gap-2 border-t px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-7">
+							{footer}
+						</footer>
 					) : null}
 				</Dialog.Content>
 			</Dialog.Portal>

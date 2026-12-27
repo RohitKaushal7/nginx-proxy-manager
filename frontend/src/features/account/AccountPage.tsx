@@ -13,6 +13,7 @@ import { checkPerson, isGoodPassword, toUserDraft } from "src/features/settings/
 import { useUser } from "src/hooks";
 import { T } from "src/locale";
 import { Loading } from "src/shell/Message";
+import { ScreenBar, useGoBack } from "src/shell/ScreenBar";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
 import { Card, Outcome, useTask } from "./parts";
 import { TwoFactor } from "./TwoFactor";
@@ -20,41 +21,45 @@ import { TwoFactor } from "./TwoFactor";
 /** Your own name, password and second factor */
 export default function AccountPage() {
 	const { data: me, error, refetch, isLoading } = useUser("me", { retry: 1 });
+	const goBack = useGoBack("/");
 
 	if (isLoading) {
 		return <Loading />;
 	}
 	return (
-		<SplitPage
-			glow="pw"
-			aside={
-				me ? (
-					<>
-						<Avatar name={me.name} className="size-19 text-3xl" />
-						<PageTitle title={<bdi className="wrap-anywhere">{me.name}</bdi>}>
-							<bdi className="wrap-anywhere block">{me.email}</bdi>
-							<p className="mt-2">{describeUser(toUserDraft(me))}</p>
-						</PageTitle>
-					</>
-				) : null
-			}
-		>
-			<div className="min-w-0 max-w-3xl lg:pt-6">
-				{me ? (
-					<AccountCards me={me} />
-				) : (
-					<LoadFailed
-						title={<T id="ui.error.user" />}
-						message={error?.message ?? ""}
-						retry={
-							<Button onClick={() => refetch()}>
-								<T id="ui.retry" />
-							</Button>
-						}
-					/>
-				)}
-			</div>
-		</SplitPage>
+		<>
+			<ScreenBar title={<bdi>{me?.name}</bdi>} onBack={goBack} />
+			<SplitPage
+				glow="pw"
+				aside={
+					me ? (
+						<>
+							<Avatar name={me.name} className="size-19 text-3xl" />
+							<PageTitle title={<bdi className="wrap-anywhere">{me.name}</bdi>}>
+								<bdi className="wrap-anywhere block">{me.email}</bdi>
+								<p className="mt-2">{describeUser(toUserDraft(me))}</p>
+							</PageTitle>
+						</>
+					) : null
+				}
+			>
+				<div className="min-w-0 max-w-3xl lg:pt-6">
+					{me ? (
+						<AccountCards me={me} />
+					) : (
+						<LoadFailed
+							title={<T id="ui.error.user" />}
+							message={error?.message ?? ""}
+							retry={
+								<Button onClick={() => refetch()}>
+									<T id="ui.retry" />
+								</Button>
+							}
+						/>
+					)}
+				</div>
+			</SplitPage>
+		</>
 	);
 }
 

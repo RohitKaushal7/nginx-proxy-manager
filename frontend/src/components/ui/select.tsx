@@ -45,7 +45,7 @@ export function Select<V extends string | number>(props: Props<V>) {
 					// A disabled fieldset doesn't stop pointer events by itself
 					"group flex min-w-0 items-center text-start transition-colors disabled:pointer-events-none",
 					inline
-						? "gap-1 rounded-lg px-2 py-1 text-mute hover:bg-up2 hover:text-text data-[state=open]:bg-up2 data-[state=open]:text-text"
+						? "gap-1 rounded-lg px-2 py-1 text-mute pointer-coarse:min-h-11 hover:bg-up2 hover:text-text data-[state=open]:bg-up2 data-[state=open]:text-text"
 						: "h-11 w-full gap-2 rounded-xl border bg-up px-3.5 text-base hover:border-mute focus-visible:border-mute disabled:opacity-70 aria-invalid:border-bad data-[state=open]:border-mute data-placeholder:text-mute",
 					className,
 				)}
@@ -66,7 +66,7 @@ export function Select<V extends string | number>(props: Props<V>) {
 					sideOffset={6}
 					collisionPadding={8}
 					className={cn(
-						"overlay-in z-50 max-h-[min(22rem,var(--radix-select-content-available-height))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border bg-up shadow-2xl shadow-black/30",
+						"menu-sheet z-50 max-h-[min(22rem,var(--radix-select-content-available-height))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border bg-up shadow-2xl shadow-black/30",
 						inline ? "min-w-36" : "min-w-(--radix-select-trigger-width)",
 					)}
 				>
@@ -76,7 +76,7 @@ export function Select<V extends string | number>(props: Props<V>) {
 								key={key}
 								value={String(key)}
 								textValue={label}
-								className="relative flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-xl py-1.5 ps-3 pe-10 outline-none data-highlighted:bg-up2 data-[state=checked]:font-semibold"
+								className="relative flex min-h-10 cursor-pointer pointer-coarse:min-h-12 select-none items-center gap-2.5 rounded-xl py-1.5 ps-3 pe-10 outline-none data-highlighted:bg-up2 data-[state=checked]:font-semibold"
 							>
 								{icon ? <span className="shrink-0 text-mute">{icon}</span> : null}
 								{tone ? (

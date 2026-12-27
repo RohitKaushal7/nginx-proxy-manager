@@ -6,6 +6,7 @@ import { getPlaces, type Place } from "src/features/hosts/lib/reach";
 import { schemeOf } from "src/features/hosts/lib/url";
 import type { Route } from "src/features/hosts/RouteLines";
 import { T } from "src/locale";
+import { ScreenBar, useGoBack } from "src/shell/ScreenBar";
 import { HostHeader } from "./HostHeader";
 import type { Journey } from "./lib/journey";
 import { NginxNotice } from "./NginxNotice";
@@ -43,91 +44,93 @@ export function EditorPage(props: Props) {
 	const title = route.from[0] ?? "";
 	const savedTitle = savedRoute.from[0] ?? "";
 	const { security } = savedRoute;
+	const goBack = useGoBack("/");
 
 	return (
-		<div
-			ref={editor.page}
-			style={{ "--tone": `var(--${tone})` } as React.CSSProperties}
-			className="grid gap-x-16 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9 xl:grid-cols-[minmax(0,25.5rem)_minmax(0,1fr)]"
-		>
-			<div
-				aria-hidden="true"
-				className="pointer-events-none absolute -top-16 -z-10 h-190 w-full max-w-190 overflow-hidden bg-[radial-gradient(closest-side_at_30%_50%,var(--tone),transparent)] opacity-(--glow) [inset-inline-start:0]"
-			/>
-			<div className="lg:col-span-full">
-				<Link
-					to="/"
-					viewTransition
-					className="inline-flex items-center gap-1.5 py-2 text-mute transition-colors hover:text-text"
-				>
-					<IconArrowLeft size={17} aria-hidden="true" className="rtl:rotate-180" />
-					<T id="ui.back" />
-				</Link>
-			</div>
-			<div className="grid min-w-0 content-start gap-7 pt-3 pb-8 lg:sticky lg:top-5 lg:self-start">
-				<HostHeader
-					type={editor.type}
-					title={title}
-					forwardHost={forwardHost}
-					host={host}
-					savedTitle={savedTitle}
-					site={
-						security && savedTitle && !savedTitle.startsWith("*")
-							? `${schemeOf(security)}://${savedTitle}`
-							: null
-					}
-					canManage={!viewOnly}
-					isAdmin={editor.isAdmin}
-					busy={busy}
-					onToggle={editor.toggle}
-					onDelete={editor.remove}
+		<div ref={editor.page} style={{ "--tone": `var(--${tone})` } as React.CSSProperties}>
+			<ScreenBar title={<bdi>{title}</bdi>} onBack={goBack} />
+			<div className="grid gap-x-16 px-4 pb-6 max-md:min-h-[calc(100dvh-var(--bar))] max-md:grid-rows-[auto_auto_1fr_auto] sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9 xl:grid-cols-[minmax(0,25.5rem)_minmax(0,1fr)]">
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute -top-16 -z-10 h-190 w-full max-w-190 overflow-hidden bg-[radial-gradient(closest-side_at_30%_50%,var(--tone),transparent)] opacity-(--glow) [inset-inline-start:0]"
 				/>
-				<div className="grid gap-4">
-					<VisitPreview verdict={journey.verdict} places={places} place={place} onPlace={onPlace} />
-					<RouteSummary route={route} saved={host ? savedRoute : null} arrives={journey.stop === null} />
+				<div className="max-md:hidden lg:col-span-full">
+					<Link
+						to="/"
+						viewTransition
+						className="inline-flex items-center gap-1.5 py-2 text-mute transition-colors hover:text-text"
+					>
+						<IconArrowLeft size={17} aria-hidden="true" className="rtl:rotate-180" />
+						<T id="ui.back" />
+					</Link>
 				</div>
-			</div>
-			<div className="min-w-0 lg:pt-3">
-				{viewOnly ? (
-					<p className="mb-6 text-mute">
-						<T id="ui.view-only" />
-					</p>
-				) : null}
-				{refusal ? <NginxNotice error={refusal} /> : null}
-				{neverSetUp && !error ? <NginxNotice error={null} /> : null}
-				<fieldset
-					disabled={viewOnly || busy}
-					data-view-only={viewOnly ? "" : undefined}
-					className="group/page min-w-0"
-					onFocusCapture={(e) => editor.onFocus(e.target)}
-				>
-					<div ref={path} className="relative">
-						<VisitRun path={path} trigger={`${place.id} ${trigger} ${journey.verdict}`} />
-						{children}
+				<div className="grid min-w-0 content-start gap-7 pt-3 pb-8 lg:sticky lg:top-(--bar) lg:self-start">
+					<HostHeader
+						type={editor.type}
+						title={title}
+						forwardHost={forwardHost}
+						host={host}
+						savedTitle={savedTitle}
+						site={
+							security && savedTitle && !savedTitle.startsWith("*")
+								? `${schemeOf(security)}://${savedTitle}`
+								: null
+						}
+						canManage={!viewOnly}
+						isAdmin={editor.isAdmin}
+						busy={busy}
+						onToggle={editor.toggle}
+						onDelete={editor.remove}
+					/>
+					<div className="grid gap-4">
+						<VisitPreview verdict={journey.verdict} places={places} place={place} onPlace={onPlace} />
+						<RouteSummary route={route} saved={host ? savedRoute : null} arrives={journey.stop === null} />
 					</div>
-				</fieldset>
+				</div>
+				<div className="min-w-0 lg:pt-3">
+					{viewOnly ? (
+						<p className="mb-6 text-mute">
+							<T id="ui.view-only" />
+						</p>
+					) : null}
+					{refusal ? <NginxNotice error={refusal} /> : null}
+					{neverSetUp && !error ? <NginxNotice error={null} /> : null}
+					<fieldset
+						disabled={viewOnly || busy}
+						data-view-only={viewOnly ? "" : undefined}
+						className="group/page min-w-0"
+						onFocusCapture={(e) => editor.onFocus(e.target)}
+					>
+						<div ref={path} className="relative">
+							<VisitRun path={path} trigger={`${place.id} ${trigger} ${journey.verdict}`} />
+							{children}
+						</div>
+					</fieldset>
+				</div>
+				<SaveBar
+					type={editor.type}
+					mode={editor.mode}
+					busy={busy}
+					requesting={editor.requesting}
+					error={
+						error ? (
+							<SaveError message={error} added={failedStep} isStream={editor.type === "stream"} />
+						) : null
+					}
+					onSave={editor.save}
+					onUndo={editor.undo}
+				/>
+				<Confirm
+					open={blocker.state === "blocked"}
+					title={<T id={busy ? "ui.leave.busy" : "ui.leave"} />}
+					confirm={<T id="ui.leave.leave" />}
+					cancel={<T id="ui.leave.stay" />}
+					onConfirm={() => blocker.proceed?.()}
+					onCancel={() => blocker.reset?.()}
+				>
+					<T id={busy ? "ui.leave.busy.text" : "ui.leave.text"} />
+				</Confirm>
 			</div>
-			<SaveBar
-				type={editor.type}
-				mode={editor.mode}
-				busy={busy}
-				requesting={editor.requesting}
-				error={
-					error ? <SaveError message={error} added={failedStep} isStream={editor.type === "stream"} /> : null
-				}
-				onSave={editor.save}
-				onUndo={editor.undo}
-			/>
-			<Confirm
-				open={blocker.state === "blocked"}
-				title={<T id={busy ? "ui.leave.busy" : "ui.leave"} />}
-				confirm={<T id="ui.leave.leave" />}
-				cancel={<T id="ui.leave.stay" />}
-				onConfirm={() => blocker.proceed?.()}
-				onCancel={() => blocker.reset?.()}
-			>
-				<T id={busy ? "ui.leave.busy.text" : "ui.leave.text"} />
-			</Confirm>
 		</div>
 	);
 }

@@ -1,3 +1,4 @@
+import { IconCertificate, IconKey, IconListDetails, IconSettings, IconWorld } from "@tabler/icons-react";
 import type { User } from "src/api/backend";
 import {
 	ACCESS_LISTS,
@@ -13,19 +14,20 @@ import {
 	VIEW,
 } from "src/modules/Permissions";
 
-interface NavItem {
+export interface NavItem {
 	to: string;
 	label: string;
+	icon: typeof IconWorld;
 	/** Any one of these is enough */
 	sections: Section[];
 }
 
 const items: NavItem[] = [
-	{ to: "/", label: "hosts", sections: [PROXY_HOSTS, REDIRECTION_HOSTS, STREAMS, DEAD_HOSTS] },
-	{ to: "/certificates", label: "certificates", sections: [CERTIFICATES] },
-	{ to: "/access", label: "ui.nav.access", sections: [ACCESS_LISTS] },
-	{ to: "/logs", label: "logs", sections: [ADMIN] },
-	{ to: "/settings", label: "settings", sections: [ADMIN] },
+	{ to: "/", label: "hosts", icon: IconWorld, sections: [PROXY_HOSTS, REDIRECTION_HOSTS, STREAMS, DEAD_HOSTS] },
+	{ to: "/certificates", label: "certificates", icon: IconCertificate, sections: [CERTIFICATES] },
+	{ to: "/access", label: "ui.nav.access", icon: IconKey, sections: [ACCESS_LISTS] },
+	{ to: "/logs", label: "logs", icon: IconListDetails, sections: [ADMIN] },
+	{ to: "/settings", label: "settings", icon: IconSettings, sections: [ADMIN] },
 ];
 
 export const getNavigation = (user?: User): NavItem[] =>
@@ -34,3 +36,7 @@ export const getNavigation = (user?: User): NavItem[] =>
 			section === ADMIN ? isAdmin(user?.roles) : hasPermission(section, VIEW, user?.permissions, user?.roles),
 		),
 	);
+
+/** Also for what is opened from there */
+export const isCurrent = ({ to }: NavItem, pathname: string) =>
+	to === "/" ? pathname === "/" || pathname.startsWith("/hosts/") : pathname === to || pathname.startsWith(`${to}/`);

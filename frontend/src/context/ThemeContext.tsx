@@ -8,6 +8,9 @@ export const Dark = "dark";
 // Define theme types
 export type Theme = "light" | "dark";
 
+/** The same as --bg in styles.css */
+const BACKGROUND = { light: "#eef3fb", dark: "#0b1526" };
+
 interface ThemeContextType {
 	theme: Theme;
 	toggleTheme: () => void;
@@ -49,6 +52,13 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 	const toggleTheme = () => {
 		setTheme(theme === Light ? Dark : Light);
 	};
+
+	// The bars of the browser or phone around the page
+	useEffect(() => {
+		for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+			meta.setAttribute("content", BACKGROUND[theme]);
+		}
+	}, [theme]);
 
 	const getTheme = () => {
 		return theme;

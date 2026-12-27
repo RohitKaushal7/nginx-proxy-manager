@@ -85,7 +85,7 @@ export function EntryPanel({ entry, all, onClose }: Props) {
 				</Part>
 			) : null}
 			<details className="mt-7">
-				<summary className="cursor-pointer py-1 text-mute hover:text-text">
+				<summary className="cursor-pointer py-1 pointer-coarse:py-3 text-mute hover:text-text">
 					<T id="ui.activity.json" />
 				</summary>
 				<pre dir="ltr" className={`${BLOCK} mt-2 max-h-none`}>

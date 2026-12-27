@@ -60,6 +60,16 @@ describe("ThemeProvider", () => {
 		expect(localStorage.length).toBe(0);
 	});
 
+	it("colours the bars of the browser too", () => {
+		document.head.innerHTML = '<meta name="theme-color" content="x" /><meta name="theme-color" content="y" />';
+		const colours = () => [...document.head.querySelectorAll("meta")].map((meta) => meta.content);
+		show();
+		expect(new Set(colours())).toEqual(new Set(["#eef3fb"]));
+		act(() => screen.getByRole("button").click());
+		expect(new Set(colours())).toEqual(new Set(["#0b1526"]));
+		document.head.innerHTML = "";
+	});
+
 	it("stops following the system once the user picks a theme, also after a reload", () => {
 		show();
 		act(() => screen.getByRole("button").click());

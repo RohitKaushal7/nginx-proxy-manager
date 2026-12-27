@@ -48,18 +48,21 @@ export default function TrafficPage() {
 					<PageTitle title={<T id="ui.logs.traffic.title" />}>
 						<T id="ui.logs.traffic.text" />
 					</PageTitle>
-					<Select
-						className="lg:hidden"
-						aria-label={intl.formatMessage({ id: "ui.logs.source" })}
-						placeholder={intl.formatMessage({ id: "ui.logs.source" })}
-						options={all.map(({ source, name, about }) => ({
-							value: source.id as string,
-							label: name,
-							hint: about || undefined,
-						}))}
-						value={wanted?.id ?? null}
-						onChange={(next) => navigate(`/logs/traffic/${next}`, { replace: true })}
-					/>
+					<div className="flex items-center gap-2 lg:hidden">
+						<Select
+							className="min-w-0 flex-1"
+							aria-label={intl.formatMessage({ id: "ui.logs.source" })}
+							placeholder={intl.formatMessage({ id: "ui.logs.source" })}
+							options={all.map(({ source, name, about }) => ({
+								value: source.id as string,
+								label: name,
+								hint: about || undefined,
+							}))}
+							value={wanted?.id ?? null}
+							onChange={(next) => navigate(`/logs/traffic/${next}`, { replace: true })}
+						/>
+						{chosen ? <ToHost item={chosen} /> : null}
+					</div>
 					<Sources groups={groups} chosen={wanted?.id} />
 				</>
 			}
@@ -78,7 +81,7 @@ export default function TrafficPage() {
 				) : null}
 				{wanted ? (
 					<>
-						<header className="flex items-center gap-3.5">
+						<header className={cn("flex items-center gap-3.5", chosen && "max-lg:hidden")}>
 							{chosen ? <SourceIcon item={chosen} className="size-12 rounded-[14px] text-xl" /> : null}
 							<div className="min-w-0 flex-1">
 								<h2 className="wrap-anywhere font-semibold text-2xl leading-tight tracking-[-0.03em]">
@@ -92,16 +95,7 @@ export default function TrafficPage() {
 									{chosen ? chosen.about : <T id="ui.logs.gone.text" />}
 								</p>
 							</div>
-							{chosen && "hostId" in chosen.source ? (
-								<Button asChild className="px-3.5">
-									<Link to={`/hosts/${chosen.source.hostType}/${chosen.source.hostId}`}>
-										<span className="max-sm:sr-only">
-											<T id="ui.logs.to-host" />
-										</span>
-										<IconArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
-									</Link>
-								</Button>
-							) : null}
+							{chosen ? <ToHost item={chosen} /> : null}
 						</header>
 						<LogView key={wanted.id} source={wanted} isAdmin />
 					</>
@@ -113,6 +107,19 @@ export default function TrafficPage() {
 			</div>
 		</SplitPage>
 	);
+}
+
+function ToHost({ item: { source } }: { item: NamedSource }) {
+	return "hostId" in source ? (
+		<Button asChild className="px-3.5">
+			<Link to={`/hosts/${source.hostType}/${source.hostId}`}>
+				<span className="max-sm:sr-only">
+					<T id="ui.logs.to-host" />
+				</span>
+				<IconArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
+			</Link>
+		</Button>
+	) : null;
 }
 
 const SERVER_ICONS = { system: IconServer, letsencrypt: IconCertificate };
@@ -147,7 +154,7 @@ function Sources({ groups, chosen }: { groups: SourceGroup[]; chosen?: string })
 	return (
 		<nav
 			aria-label={intl.formatMessage({ id: "ui.logs.source" })}
-			className="hidden min-h-0 flex-col gap-3 lg:flex lg:max-h-[calc(100dvh-20rem)]"
+			className="hidden min-h-0 flex-col gap-3 lg:flex lg:max-h-[calc(100dvh-var(--bar)-17.5rem)]"
 		>
 			<Input
 				className="shrink-0"
@@ -156,7 +163,7 @@ function Sources({ groups, chosen }: { groups: SourceGroup[]; chosen?: string })
 				aria-label={label}
 				placeholder={label}
 			/>
-			<div className="-mx-2 grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto px-2 pb-2">
+			<div className="-mx-2 grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 relative overflow-y-auto px-2 pb-2">
 				{shown.map(({ id, sources }) => (
 					<section key={id}>
 						<h2 className="mb-1 px-2.5 text-mute text-sm">

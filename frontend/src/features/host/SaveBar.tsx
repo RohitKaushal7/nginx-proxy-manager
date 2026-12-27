@@ -23,7 +23,7 @@ const LABELS = { changed: "ui.save.unsaved", never: "ui.save.never" };
 export function SaveBar({ type, mode, busy, requesting, error, onSave, onUndo }: Props) {
 	const editing = mode && mode !== "saved";
 	return (
-		<div className="pointer-events-none sticky bottom-3.5 z-10 mt-7 flex flex-col items-center gap-2 lg:col-span-full">
+		<div className="pointer-events-none sticky bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-10 mt-7 flex flex-col items-center gap-2 lg:col-span-full">
 			{error ? (
 				<div
 					role="alert"
@@ -33,8 +33,8 @@ export function SaveBar({ type, mode, busy, requesting, error, onSave, onUndo }:
 				</div>
 			) : null}
 			{editing ? (
-				<div className="save-bar pointer-events-auto flex max-w-full items-center gap-2 rounded-full border bg-up p-2 ps-5 shadow-2xl shadow-black/30">
-					<span className="me-2 min-w-0 leading-tight">
+				<div className="save-bar pointer-events-auto flex max-w-full items-center gap-2 rounded-full border bg-up p-2 ps-5 shadow-2xl shadow-black/30 max-md:w-full">
+					<span className="me-2 min-w-0 max-md:me-auto leading-tight">
 						{busy ? (
 							<span className="flex items-center gap-2">
 								<IconLoader2 size={18} aria-hidden="true" className="shrink-0 animate-spin" />

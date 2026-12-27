@@ -27,7 +27,7 @@ export function Confirm({ open, title, children, confirm, cancel, onConfirm, onC
 				<AlertDialog.Content
 					{...returnFocus}
 					{...(children ? {} : { "aria-describedby": undefined })}
-					className="overlay-in fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border bg-up p-6 shadow-2xl outline-none"
+					className="sheet-up fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto max-h-[85dvh] overflow-y-auto rounded-3xl border bg-up p-6 shadow-2xl outline-none md:top-1/2 md:bottom-auto md:w-full md:max-w-md md:-translate-y-1/2"
 				>
 					<AlertDialog.Title className="font-semibold text-2xl leading-tight tracking-[-0.03em]">
 						{title}
@@ -37,7 +37,7 @@ export function Confirm({ open, title, children, confirm, cancel, onConfirm, onC
 							<div className="mt-2 text-mute">{children}</div>
 						</AlertDialog.Description>
 					) : null}
-					<div className="mt-6 flex justify-end gap-2">
+					<div className="mt-6 flex justify-end gap-2 max-md:flex-col-reverse max-md:*:h-12">
 						<AlertDialog.Cancel asChild>
 							<Button>{cancel}</Button>
 						</AlertDialog.Cancel>

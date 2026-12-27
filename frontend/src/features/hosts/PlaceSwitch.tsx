@@ -51,7 +51,7 @@ export function PlaceSwitch({ places, place, label = "ui.place.label", onChange 
 							aria-pressed={p.id === place.id}
 							onClick={() => onChange(p.id)}
 							className={cn(
-								"flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-[10px] px-3 font-medium text-mute transition-colors hover:text-text max-sm:flex-1 max-sm:px-1 max-sm:text-sm max-sm:[&_svg]:hidden",
+								"flex h-9 min-w-0 pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-[10px] px-3 font-medium text-mute transition-colors hover:text-text max-sm:flex-1 max-sm:px-1 max-sm:text-sm max-sm:[&_svg]:hidden",
 								p.id === place.id && "bg-solid font-semibold text-on-solid hover:text-on-solid",
 							)}
 						>

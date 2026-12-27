@@ -31,7 +31,7 @@ export function SplitPage({ glow = "pub", aside, pane, children }: Props) {
 		<div
 			ref={page}
 			style={{ "--light": `var(--${glow})` } as React.CSSProperties}
-			className={cn("grid gap-x-10 px-4 pb-10 sm:px-6 lg:px-9", open ? COLUMNS_WITH_PANE : COLUMNS)}
+			className={cn("grid gap-x-10 px-4 sm:px-6 lg:px-9", open ? COLUMNS_WITH_PANE : COLUMNS)}
 		>
 			<div
 				aria-hidden="true"
@@ -40,7 +40,7 @@ export function SplitPage({ glow = "pub", aside, pane, children }: Props) {
 			{open ? null : (
 				<div
 					style={moves("split-aside")}
-					className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 pt-3 pb-7 lg:sticky lg:top-0 lg:self-start lg:pt-6"
+					className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 pt-3 pb-7 max-md:pb-5 lg:sticky lg:top-(--bar) lg:self-start lg:pt-4"
 				>
 					{aside}
 				</div>
@@ -49,7 +49,7 @@ export function SplitPage({ glow = "pub", aside, pane, children }: Props) {
 			<div
 				ref={list}
 				style={moves("split-list")}
-				className={cn("min-w-0 [&_a]:scroll-my-3", open && "max-lg:hidden")}
+				className={cn("min-w-0 pb-10 max-md:pb-(--room-for-tabs) [&_a]:scroll-my-3", open && "max-lg:hidden")}
 			>
 				{children}
 			</div>
@@ -92,7 +92,7 @@ const useStayInPlace = (page: Part, list: Part, open: boolean) => {
 /** The page in one sentence, and what else there is to say about it */
 export function PageTitle({ title, children }: { title: ReactNode; children?: ReactNode }) {
 	return (
-		<div className="mb-5">
+		<div className="mb-5 max-md:mb-1">
 			<h1 className="max-w-[15em] text-balance font-semibold text-[clamp(1.75rem,5.2vw,2.875rem)] lg:text-[2.1rem] xl:text-[2.45rem] leading-[1.06] tracking-[-0.035em]">
 				{title}
 			</h1>

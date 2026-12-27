@@ -58,7 +58,7 @@ export function RouteLines({ route, arrives, isLive = () => false }: Props) {
 										target="_blank"
 										rel="noreferrer"
 										dir="ltr"
-										className="wrap-anywhere min-w-0 font-semibold underline decoration-line underline-offset-3 hover:decoration-text"
+										className="wrap-anywhere min-w-0 font-semibold underline decoration-line underline-offset-3 hover:decoration-text pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
 									>
 										{address}
 									</a>

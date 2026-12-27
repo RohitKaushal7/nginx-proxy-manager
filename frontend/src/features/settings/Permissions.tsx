@@ -115,7 +115,7 @@ function ExtraHosts({ userId, value, onChange }: ExtraProps) {
 					onChange={(e) => setQuery(e.target.value)}
 				/>
 			) : null}
-			<div className="max-h-72 divide-y divide-up overflow-y-auto rounded-2xl bg-bg">
+			<div className="relative max-h-72 divide-y divide-up overflow-y-auto rounded-2xl bg-bg">
 				{shown.map((host) => (
 					<label
 						key={host.id}

@@ -1,7 +1,7 @@
 import { IconPlus } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "./button";
+import { AddButton } from "./add-button";
 import { Input } from "./input";
 
 interface Props {
@@ -23,14 +23,18 @@ export function FindAndAdd({ value, onChange, label, add }: Props) {
 				autoComplete="off"
 				autoCapitalize="none"
 				spellCheck={false}
+				enterKeyHint="search"
 			/>
 			{add ? (
-				<Button asChild variant="solid" className="h-12.5 rounded-[14px]">
-					<Link to={add.to} preventScrollReset viewTransition>
-						<IconPlus size={18} aria-hidden="true" />
-						{add.label}
+				<AddButton
+					asChild
+					className="md:w-auto md:gap-2 md:bg-solid md:px-4 md:font-semibold md:text-on-solid md:hover:bg-solid md:hover:opacity-90"
+				>
+					<Link to={add.to} preventScrollReset viewTransition state={{ opened: true }}>
+						<IconPlus aria-hidden="true" className="md:size-4.5" />
+						<span className="max-md:sr-only">{add.label}</span>
 					</Link>
-				</Button>
+				</AddButton>
 			) : null}
 		</div>
 	);

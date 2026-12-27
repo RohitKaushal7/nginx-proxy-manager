@@ -112,6 +112,7 @@ export function LogView({ source, isAdmin }: Props) {
 				<Input
 					type="search"
 					className="h-11 flex-1 rounded-xl"
+					enterKeyHint="search"
 					value={query}
 					placeholder={intl.formatMessage({ id: "ui.logs.find" })}
 					aria-label={intl.formatMessage({ id: "ui.logs.find" })}
@@ -133,6 +134,7 @@ export function LogView({ source, isAdmin }: Props) {
 			</div>
 			{counts.size > 1 || outcome !== "all" ? (
 				<Pills<Outcome | "all">
+					scrolls
 					className="mt-3"
 					label={intl.formatMessage({ id: "ui.logs.filter" })}
 					options={[

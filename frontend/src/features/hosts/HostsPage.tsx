@@ -8,7 +8,7 @@ import { FindField } from "./FindField";
 import { Headline } from "./Headline";
 import { HostGroupCard, isGated } from "./HostGroupCard";
 import { HostMap } from "./HostMap";
-import { HostsView, useStoredView, ViewSwitch } from "./HostsView";
+import { HostsView, useStoredView, ViewButton, ViewSwitch } from "./HostsView";
 import { parseAdd } from "./lib/addInput";
 import { countHosts, filterGroups, type HostGroup } from "./lib/groups";
 import { PlaceSwitch } from "./PlaceSwitch";
@@ -64,7 +64,9 @@ export default function HostsPage() {
 							firstMatch={shown[0]?.hosts[0]?.href}
 							canAdd={canAdd}
 							autoFocus={isEmpty}
-						/>
+						>
+							{hosts.length ? <ViewButton value={view} onChange={setView} /> : null}
+						</FindField>
 					) : null}
 					{hosts.length ? <ViewSwitch value={view} onChange={setView} /> : null}
 				</>

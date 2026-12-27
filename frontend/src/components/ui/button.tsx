@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "src/lib/utils";
 
 const buttonVariants = cva(
-	"inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0",
+	"inline-flex shrink-0 items-center justify-center select-none gap-2 whitespace-nowrap rounded-full transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0",
 	{
 		variants: {
 			variant: {
@@ -12,7 +12,7 @@ const buttonVariants = cva(
 				soft: "bg-up2 hover:bg-line",
 				ghost: "text-mute hover:text-text",
 			},
-			size: { default: "h-10 px-4", icon: "size-10" },
+			size: { default: "h-10 px-4 pointer-coarse:h-11", icon: "size-10 pointer-coarse:size-11" },
 		},
 		defaultVariants: { variant: "soft", size: "default" },
 	},

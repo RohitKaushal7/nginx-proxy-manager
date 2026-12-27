@@ -9,9 +9,9 @@ export const DropdownMenuSub = Menu.Sub;
 export const DropdownMenuRadioGroup = Menu.RadioGroup;
 
 const surface =
-	"z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto rounded-2xl border bg-up p-1.5 shadow-2xl shadow-black/30";
+	"menu-sheet z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto rounded-2xl border bg-up p-1.5 shadow-2xl shadow-black/30";
 const item =
-	"relative flex min-h-10 select-none items-center gap-3 rounded-xl px-3 py-1.5 outline-none focus:bg-up2 data-disabled:opacity-50 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-mute";
+	"relative flex min-h-10 select-none pointer-coarse:min-h-12 items-center gap-3 rounded-xl px-3 py-1.5 outline-none focus:bg-up2 data-disabled:opacity-50 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-mute";
 
 export function DropdownMenuContent({ className, sideOffset = 8, ...props }: ComponentProps<typeof Menu.Content>) {
 	return (

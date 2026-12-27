@@ -87,7 +87,7 @@ export function TextButton(props: React.ComponentProps<"button">) {
 	return (
 		<button
 			type="button"
-			className="mt-2.5 py-1 text-mute underline decoration-line underline-offset-3 transition-colors hover:text-text group-data-view-only/page:hidden"
+			className="mt-2.5 py-1 text-mute pointer-coarse:mt-1 pointer-coarse:min-h-11 underline decoration-line underline-offset-3 transition-colors hover:text-text group-data-view-only/page:hidden"
 			{...props}
 		/>
 	);

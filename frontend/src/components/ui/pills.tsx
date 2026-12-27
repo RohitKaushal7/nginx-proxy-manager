@@ -11,13 +11,15 @@ interface Props<V extends string | number> {
 	describedBy?: string;
 	/** Lets the page find this field when it has a problem */
 	field?: string;
+	/** On one line that moves sideways on a phone, for filters. What there is to choose in a form should all be in view. */
+	scrolls?: boolean;
 	children?: ReactNode;
 	className?: string;
 }
 
 /** Pick one of a few */
 export function Pills<V extends string | number>(props: Props<V>) {
-	const { label, options, value, onChange, invalid, describedBy, field, children, className } = props;
+	const { label, options, value, onChange, invalid, describedBy, field, scrolls, children, className } = props;
 	const name = useId();
 	return (
 		<div
@@ -26,13 +28,14 @@ export function Pills<V extends string | number>(props: Props<V>) {
 			data-field={field}
 			aria-invalid={invalid || undefined}
 			aria-describedby={describedBy}
-			className={cn("flex flex-wrap gap-1.5", className)}
+			className={cn("flex flex-wrap gap-1.5", scrolls && "scrolls-sideways", className)}
 		>
 			{options.map((option) => (
 				<label
 					key={option.value}
 					className={cn(
-						"flex min-h-9.5 max-w-full cursor-pointer items-center rounded-full border-[1.5px] px-3.5 font-medium text-mute transition-colors",
+						// Holds the hidden input in place
+						"relative flex min-h-9.5 max-w-full cursor-pointer select-none pointer-coarse:min-h-11 items-center rounded-full border-[1.5px] px-3.5 font-medium text-mute transition-colors",
 						"hover:border-mute hover:text-text has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-text has-focus-visible:outline-offset-2",
 						"has-checked:border-(--tone,var(--solid)) has-checked:bg-(--tone,var(--solid)) has-checked:font-semibold has-checked:text-bg",
 						invalid && "border-bad",

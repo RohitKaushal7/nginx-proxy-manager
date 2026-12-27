@@ -1,7 +1,7 @@
 import { IconPlus } from "@tabler/icons-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button } from "src/components/ui/button";
+import { AddButton } from "src/components/ui/add-button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -21,10 +21,12 @@ interface Props {
 	firstMatch?: string;
 	canAdd: HostType[];
 	autoFocus?: boolean;
+	/** Next to the field */
+	children?: ReactNode;
 }
 
 /** Finds hosts, and turns "photos.example.com immich:2283" into a new one */
-export function FindField({ value, onChange, firstMatch, canAdd, autoFocus }: Props) {
+export function FindField({ value, onChange, firstMatch, canAdd, autoFocus, children }: Props) {
 	const id = useId();
 	const navigate = useNavigate();
 	const mayAddProxy = canAdd.includes("proxy");
@@ -32,7 +34,7 @@ export function FindField({ value, onChange, firstMatch, canAdd, autoFocus }: Pr
 	const addHref = `/hosts/proxy/new?${new URLSearchParams({ add: value.trim() })}`;
 
 	return (
-		<div className="relative">
+		<div className="group/find relative">
 			<form
 				className="flex gap-2"
 				onSubmit={(e) => {
@@ -53,18 +55,16 @@ export function FindField({ value, onChange, firstMatch, canAdd, autoFocus }: Pr
 					autoComplete="off"
 					autoCapitalize="none"
 					spellCheck={false}
+					enterKeyHint="go"
 					autoFocus={autoFocus}
 				/>
+				{children}
 				{canAdd.length ? (
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
-							<Button
-								size="icon"
-								className="size-12.5 rounded-[14px]"
-								aria-label={intl.formatMessage({ id: "ui.add" })}
-							>
-								<IconPlus size={20} />
-							</Button>
+							<AddButton aria-label={intl.formatMessage({ id: "ui.add" })}>
+								<IconPlus aria-hidden="true" />
+							</AddButton>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{canAdd.map((type) => (
@@ -77,7 +77,7 @@ export function FindField({ value, onChange, firstMatch, canAdd, autoFocus }: Pr
 				) : null}
 			</form>
 			{mayAddProxy ? (
-				<p id={id} className="mt-2 text-mute text-sm">
+				<p id={id} className="mt-2 text-mute text-sm max-md:hidden max-md:group-focus-within/find:block">
 					<T id="ui.find.hint" />{" "}
 					<span className="whitespace-nowrap text-text" dir="ltr">
 						photos.example.com immich:2283

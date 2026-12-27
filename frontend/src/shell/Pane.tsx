@@ -1,7 +1,7 @@
-import { IconArrowLeft, IconCheck } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Button } from "src/components/ui/button";
 import { T } from "src/locale";
+import { BarEdge, ScreenBar } from "./ScreenBar";
 
 export interface PaneProps {
 	onClose: () => void;
@@ -13,7 +13,10 @@ export interface PaneProps {
 	saved?: boolean;
 }
 
-/** Something picked from the page, next to the list it is in. Goes into the `pane` of a SplitPage. */
+/**
+ * Something picked from the page, next to the list it is in. A screen of its own on a phone. Goes into the `pane` of a
+ * SplitPage.
+ */
 export function Pane({ onClose, title, description, children, footer, saved }: PaneProps) {
 	const id = useId();
 	const heading = useRef<HTMLHeadingElement>(null);
@@ -31,13 +34,10 @@ export function Pane({ onClose, title, description, children, footer, saved }: P
 					onClose();
 				}
 			}}
-			className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:h-[calc(100dvh-6.25rem)] lg:self-start lg:border-s"
+			className="-mx-4 flex min-w-0 flex-col px-4 max-md:min-h-dvh sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:sticky lg:top-(--bar) lg:h-[calc(100dvh-var(--bar))] lg:self-start lg:border-s"
 		>
-			<header className="flex flex-col items-start gap-3 pt-2 pb-4 lg:px-8 lg:pt-4">
-				<Button className="gap-1.5 ps-3" onClick={onClose}>
-					<IconArrowLeft size={17} aria-hidden="true" className="rtl:rotate-180" />
-					<T id="ui.pane.back" />
-				</Button>
+			<ScreenBar title={title} onBack={onClose} className="-mx-4 sm:-mx-6 md:mx-0 lg:px-8" wide />
+			<header className="pt-2 pb-4 lg:px-8 lg:pb-1">
 				<div className="w-full max-w-3xl">
 					<div className="flex flex-wrap items-center gap-x-4">
 						<h1
@@ -53,12 +53,14 @@ export function Pane({ onClose, title, description, children, footer, saved }: P
 					{description ? <p className="wrap-anywhere mt-1 text-mute">{description}</p> : null}
 				</div>
 			</header>
-			<div className="min-h-0 flex-1 pb-6 lg:overflow-y-auto lg:px-8 lg:pt-1">
+			{/* Positioned, or what is hidden for screen readers in here would make the page longer */}
+			<div className="fade-top relative min-h-0 flex-1 pb-6 lg:overflow-y-auto lg:px-8 lg:pt-4">
 				<div className="min-w-0 max-w-3xl">{children}</div>
 			</div>
 			{footer ? (
-				<footer className="sticky bottom-0 z-10 border-t bg-bg py-4 lg:static lg:px-8">
-					<div className="flex max-w-3xl justify-end gap-2">{footer}</div>
+				<footer className="sticky bottom-0 z-10 -mx-4 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:relative lg:mx-0 lg:px-8 lg:pb-4">
+					<BarEdge side="bottom" />
+					<div className="relative flex max-w-3xl justify-end gap-2">{footer}</div>
 				</footer>
 			) : null}
 		</section>

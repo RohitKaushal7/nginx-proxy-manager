@@ -25,6 +25,17 @@
 	--on-solid: #fff;
 	--tile: #fff;
 	--glow: 0.1;
+
+	/* The bar at the top. The rest is for phones: what is left free under the tabs, and at the end of a page for them. */
+	--bar: calc(3.5rem + env(safe-area-inset-top));
+	--under-tabs: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem));
+	--room-for-tabs: calc(var(--under-tabs) + 8.5rem);
+}
+
+@media (width >= 48rem) {
+	:root {
+		--bar: calc(4.5rem + env(safe-area-inset-top));
+	}
 }
 
 [data-theme="dark"] {
@@ -71,8 +82,9 @@
 
 	html {
 		scrollbar-gutter: stable;
-		/* Keeps what has the focus clear of the bar with unsaved changes */
-		scroll-padding-bottom: 6rem;
+		-webkit-tap-highlight-color: transparent;
+		/* Keeps what has the focus clear of the bar at the top, and of the tabs or the bar with unsaved changes */
+		scroll-padding-block: calc(var(--bar) + 0.5rem) 6rem;
 	}
 
 	body {
@@ -94,9 +106,155 @@
 		cursor: pointer;
 	}
 
+	/* No waiting for a second tap */
+	a,
+	button,
+	label {
+		touch-action: manipulation;
+	}
+
+	/* There is no pointer to show what is about to be pressed */
+	@media (hover: none) {
+		a,
+		button,
+		label {
+			-webkit-touch-callout: none;
+		}
+
+		:is(a, button, label):active {
+			opacity: 0.6;
+		}
+	}
+
 	:focus-visible {
 		outline: 2px solid var(--text);
 		outline-offset: 2px;
+	}
+}
+
+/* The page fades and blurs away under a bar at the edge of the screen */
+.bar-edge {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.bar-edge-top {
+	--towards: to bottom;
+	bottom: -1.25rem;
+}
+
+.bar-edge-bottom {
+	--towards: to top;
+	top: -1.25rem;
+}
+
+.bar-edge::before,
+.bar-edge::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	transition: opacity 0.2s;
+}
+
+/* Only the bar of a phone is over something */
+@media (width >= 48rem) {
+	[data-screen] .bar-edge {
+		display: none;
+	}
+}
+
+.bar-edge::before {
+	backdrop-filter: blur(3px);
+	mask-image: linear-gradient(var(--towards), #000 72%, transparent);
+}
+
+.bar-edge::after {
+	background: linear-gradient(var(--towards), color-mix(in srgb, var(--bg) 90%, transparent) 62%, transparent);
+	backdrop-filter: blur(12px);
+	mask-image: linear-gradient(var(--towards), #000 62%, transparent 96%);
+}
+
+.bar-edge[data-shown="false"]::before,
+.bar-edge[data-shown="false"]::after {
+	opacity: 0;
+}
+
+/* What scrolls inside a pane fades out in the same way */
+@media (width >= 64rem) {
+	.fade-top {
+		mask-image: linear-gradient(transparent, #000 1rem);
+	}
+}
+
+/* The mark behind the tab you are on moves along */
+.tab-mark {
+	translate: calc(var(--tab) * 100%);
+	transition: translate 0.35s cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+
+[dir="rtl"] .tab-mark {
+	translate: calc(var(--tab) * -100%);
+}
+
+@media (width < 48rem) {
+	/* What was opened has a bar of its own, and is left with Back */
+	.app-shell:has([data-screen]) :is(.top-bar, .tab-bar) {
+		display: none;
+	}
+
+	/* From one edge of the screen to the other. The page around it has a padding of 1rem, or 1.5rem from 40rem. */
+	.scrolls-sideways {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		margin-inline: -1rem;
+		padding-inline: 1rem;
+		scroll-padding-inline: 1rem;
+	}
+
+	.scrolls-sideways > * {
+		flex-shrink: 0;
+	}
+
+	/* Menus come up from below, where a thumb gets to them. Radix places the element around them. */
+	[data-radix-popper-content-wrapper]:has(> .menu-sheet) {
+		position: fixed !important;
+		inset: 0 !important;
+		z-index: 60 !important;
+		display: flex;
+		align-items: flex-end;
+		min-width: 0 !important;
+		transform: none !important;
+		background: rgb(0 0 0 / 0.5);
+		pointer-events: auto;
+		animation: overlay-in 0.18s ease-out;
+	}
+
+	.menu-sheet {
+		width: auto !important;
+		max-width: none !important;
+		max-height: 75dvh !important;
+		flex: 1;
+		min-width: 0 !important;
+		margin: 0 0.5rem max(0.5rem, env(safe-area-inset-bottom));
+		border-radius: 1.5rem;
+		padding: 0.5rem;
+		font-size: 1rem;
+		overscroll-behavior: contain;
+	}
+}
+
+@media (width >= 48rem) {
+	.menu-sheet {
+		animation: overlay-in 0.18s ease-out;
+	}
+}
+
+@media (pointer: coarse) and (width < 48rem) {
+	/* The keyboard needs the room */
+	.app-shell:has(:is(input:not([type="radio"], [type="checkbox"], [type="file"]), textarea):focus) .not-typing {
+		display: none;
 	}
 }
 
@@ -142,6 +300,24 @@
 	from {
 		opacity: 0;
 		transform: translateX(var(--sheet-from, 2rem));
+	}
+}
+
+.sheet-up {
+	animation: overlay-in 0.18s ease-out;
+}
+
+@media (width < 48rem) {
+	.sheet-in,
+	.sheet-up,
+	.menu-sheet {
+		animation: sheet-up 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+	}
+}
+
+@keyframes sheet-up {
+	from {
+		transform: translateY(calc(100% + 1rem));
 	}
 }
 
@@ -235,6 +411,76 @@
 	to {
 		opacity: 0;
 		transform: translateX(var(--pane-out));
+	}
+}
+
+/* On a phone it is a screen that comes in over the list, and goes the way it came */
+@media (width < 48rem) {
+	:root {
+		--aside-out: -30%;
+		--pane-out: 100%;
+	}
+
+	:root[dir="rtl"] {
+		--aside-out: 30%;
+		--pane-out: -100%;
+	}
+
+	::view-transition-group(split-pane) {
+		z-index: 1;
+	}
+
+	::view-transition-old(split-pane),
+	::view-transition-new(split-pane) {
+		background: var(--bg);
+	}
+
+	::view-transition-old(split-pane):only-child {
+		animation: screen-out 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+	}
+
+	::view-transition-new(split-pane):only-child {
+		animation: screen-out 0.36s cubic-bezier(0.32, 0.72, 0, 1) reverse both;
+		/* Played backwards, so the curve is too */
+		animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+	}
+
+	/* Below it, and in view the whole time */
+	::view-transition-old(split-list):only-child,
+	::view-transition-old(split-aside):only-child {
+		animation: screen-under 0.36s cubic-bezier(0.32, 0.72, 0, 1) both;
+	}
+
+	::view-transition-new(split-list):only-child,
+	::view-transition-new(split-aside):only-child {
+		animation: screen-under 0.3s cubic-bezier(1, 0, 0.68, 0.28) reverse both;
+	}
+
+	::view-transition-old(app-tabs):only-child {
+		animation: tabs-out 0.25s ease-in both;
+	}
+
+	::view-transition-new(app-tabs):only-child {
+		animation: tabs-out 0.3s ease-in reverse both;
+	}
+}
+
+@keyframes screen-out {
+	to {
+		transform: translateX(var(--pane-out));
+	}
+}
+
+@keyframes screen-under {
+	to {
+		opacity: 0.6;
+		transform: translateX(var(--aside-out));
+	}
+}
+
+@keyframes tabs-out {
+	to {
+		transform: translateY(200%);
 	}
 }
 
