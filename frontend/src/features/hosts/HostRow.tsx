@@ -1,9 +1,11 @@
 import { IconArrowRight } from "@tabler/icons-react";
 import { Fragment } from "react";
 import { Link, useViewTransitionState } from "react-router-dom";
+import { HoverCard } from "src/components/ui/hover-card";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { AppIcon } from "./AppIcon";
+import { HostCard } from "./HostCard";
 import type { HostProps } from "./HostTile";
 import { hostState } from "./hostState";
 import { schemeOf } from "./lib/url";
@@ -18,11 +20,10 @@ export function HostRow({ host, lists, place }: HostProps) {
 	const dot = domains.length && !address.startsWith("*.") ? address.indexOf(".") : -1;
 	const [first, rest] = dot > 0 ? [address.slice(0, dot), address.slice(dot)] : [address, ""];
 
-	return (
+	const row = (
 		<Link
 			to={href}
 			viewTransition
-			title={domains.length > 1 ? domains.join("\n") : undefined}
 			className={cn(
 				"grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 rounded-lg px-1.5 py-2 transition-colors hover:bg-(--tone)/16",
 				"@xl:grid-cols-[auto_minmax(0,1.05fr)_minmax(0,1fr)]",
@@ -83,4 +84,7 @@ export function HostRow({ host, lists, place }: HostProps) {
 			</span>
 		</Link>
 	);
+	// Most rows already say everything
+	const hasMore = extra > 0 || broken || !!proxy?.locations?.length;
+	return hasMore ? <HoverCard card={<HostCard host={host} lists={lists} place={place} />}>{row}</HoverCard> : row;
 }

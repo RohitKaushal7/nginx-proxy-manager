@@ -216,10 +216,6 @@ export const filterGroups = (groups: HostGroup[], query: string): HostGroup[] =>
 		.filter((group) => group.hosts.length);
 };
 
-/** Whether hosts are spread over several domains, so a first label alone doesn't say where an app lives */
-export const hasManyDomains = (groups: HostGroup[]): boolean =>
-	new Set(groups.flatMap((group) => group.hosts.map(({ suffix }) => suffix)).filter(Boolean)).size > 1;
-
 /** Counts proxy hosts by what happens to a visitor. Broken hosts are counted for every type. */
 export const countHosts = (groups: HostGroup[], lists: Map<number, AccessList>, place: Place): Counts => {
 	const counts: Counts = { total: 0, open: 0, login: 0, closed: 0, unclear: 0, off: 0, broken: 0 };

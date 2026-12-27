@@ -5,7 +5,7 @@ import { intl, T } from "src/locale";
 
 export type View = "tiles" | "rows";
 
-const Context = createContext<{ view: View; showDomain: boolean }>({ view: "tiles", showDomain: false });
+const Context = createContext<View>("tiles");
 
 /** How the hosts are shown, for every group on the page */
 export const HostsView = Context.Provider;

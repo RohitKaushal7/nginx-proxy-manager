@@ -34,3 +34,9 @@ export const toUrl = (destination: Destination): string =>
 /** Where most visits go. A custom path "/" replaces the host's own destination. */
 export const mainDestination = <T extends Destination>(host: T & { locations?: ProxyHost["locations"] }): Destination =>
 	host.locations?.find(({ path, forwardHost }) => path.trim() === "/" && forwardHost) ?? host;
+
+/** The paths that don't go where the rest of the site goes */
+export const customPaths = ({ locations }: { locations?: ProxyHost["locations"] }) =>
+	(locations ?? [])
+		.filter(({ path, forwardHost }) => path && path.trim() !== "/" && forwardHost)
+		.map((location) => ({ path: location.path, target: toUrl(location) }));

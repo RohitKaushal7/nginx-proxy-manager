@@ -242,6 +242,9 @@
 	"ui.host.broken": {
 		"defaultMessage": "Needs a fix"
 	},
+	"ui.host.broken.about": {
+		"defaultMessage": "nginx isn't using this host. Open it to see why."
+	},
 	"ui.host.custom": {
 		"defaultMessage": "Set by custom config"
 	},
@@ -256,6 +259,9 @@
 	},
 	"ui.host.off": {
 		"defaultMessage": "Off"
+	},
+	"ui.host.off.about": {
+		"defaultMessage": "Turned off, so nobody gets in"
 	},
 	"ui.host.open": {
 		"defaultMessage": "Open site"

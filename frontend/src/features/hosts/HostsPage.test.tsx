@@ -241,19 +241,32 @@ describe("HostsPage", () => {
 		expect(screen.getByRole("link", { name: "1 needs a fix" })).toHaveAttribute("href", "/hosts/proxy/2");
 	});
 
-	it("shows which domain an app is on once there are several, and whether it uses HTTPS", async () => {
+	it("shows whether a host uses HTTPS, and tells more when pointed at", async () => {
 		api.getProxyHosts.mockResolvedValue([
 			host(1, "blog", 0, { certificateId: 3, sslForced: true }),
-			host(2, "photos", 0, { domainNames: ["photos.ts.example.com"] }),
-			host(3, "wiki", 0, { certificateId: 3, enabled: false }),
+			host(2, "photos", 1, {
+				domainNames: ["photos.ts.example.com", "pics.example.com"],
+				locations: [
+					{ path: "/api", forwardScheme: "http", forwardHost: "api", forwardPort: 81 },
+				] as ProxyHost["locations"],
+			}),
+			host(3, "broken", 0, { meta: { nginxOnline: false, nginxErr: "x" } }),
 		]);
 		show();
-		const tile = async (name: RegExp) => within(await group("Public")).getByRole("link", { name });
-		expect(await tile(/^blog/)).toHaveTextContent(/example\.com$/);
-		expect(await tile(/^photos/)).toHaveTextContent(/ts\.example\.com$/);
+		const tile = async (name: RegExp, list = "Public") => within(await group(list)).getByRole("link", { name });
 		expect(within(await tile(/^blog/)).getByRole("img", { name: "HTTPS" })).toBeVisible();
-		expect(within(await tile(/^photos/)).getByRole("img", { name: "HTTP only" })).toBeVisible();
-		expect(await tile(/^wiki/)).toHaveTextContent(/example\.comOff$/);
+		expect(within(await tile(/^photos/, "family")).getByRole("img", { name: "HTTP only" })).toBeVisible();
+		expect(await tile(/^photos/, "family")).toHaveTextContent("photos:80");
+
+		fireEvent.focus(await tile(/^photos/, "family"));
+		const card = (await screen.findByText("http://pics.example.com")).closest("[data-side]");
+		expect(card).toHaveTextContent("http://photos.ts.example.com");
+		expect(card).toHaveTextContent("/api → http://api:81");
+		expect(card).toHaveTextContent("http://photos:80");
+		expect(card).toHaveTextContent("Internet: Asks for a login");
+
+		fireEvent.focus(await tile(/^broken/));
+		expect(await screen.findByText(/Open it to see why/)).toBeVisible();
 	});
 
 	it("shows hosts as rows with where each one goes, and remembers that", async () => {

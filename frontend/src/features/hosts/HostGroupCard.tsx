@@ -29,7 +29,7 @@ interface Props {
 
 export function HostGroupCard({ group, lists, place, places, empty }: Props) {
 	const id = useId();
-	const { view } = useHostsView();
+	const view = useHostsView();
 	const Host = view === "rows" ? HostRow : HostTile;
 	const reach = groupReach(group, place);
 	const { icon: Icon, label } = GATES[reach];

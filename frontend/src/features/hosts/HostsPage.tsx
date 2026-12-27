@@ -9,7 +9,7 @@ import { HostGroupCard, isGated } from "./HostGroupCard";
 import { HostMap } from "./HostMap";
 import { HostsView, useStoredView, ViewSwitch } from "./HostsView";
 import { parseAdd } from "./lib/addInput";
-import { countHosts, filterGroups, type HostGroup, hasManyDomains } from "./lib/groups";
+import { countHosts, filterGroups, type HostGroup } from "./lib/groups";
 import { PlaceSwitch } from "./PlaceSwitch";
 import { type LoadError, useHostMap } from "./useHostMap";
 import { usePlace } from "./usePlace";
@@ -70,7 +70,7 @@ export default function HostsPage() {
 				) : null}
 				{hosts.length ? <ViewSwitch value={view} onChange={setView} /> : null}
 			</div>
-			<HostsView value={{ view, showDomain: hasManyDomains(groups) }}>
+			<HostsView value={view}>
 				<div className="grid min-w-0 content-start gap-3 lg:pt-6">
 					{errors.map((error) => (
 						<ErrorNote key={error.type} {...error} />
