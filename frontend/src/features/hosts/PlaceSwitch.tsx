@@ -27,7 +27,7 @@ export function PlaceSwitch({ places, place, label = "ui.place.label", onChange 
 			</div>
 			{isMenu ? (
 				<Select
-					className="h-11.5 max-w-xs rounded-[14px]"
+					className="h-11.5 max-w-xs max-md:max-w-none rounded-[14px]"
 					aria-labelledby={`${id} ${id}-value`}
 					id={`${id}-value`}
 					options={places.map((p) => ({

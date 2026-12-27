@@ -47,6 +47,10 @@ export default defineConfig({
 			typescript: true,
 		}),
 	],
+	define: {
+		// Of this interface. NPM has its own.
+		__APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? "dev"),
+	},
 	resolve: {
 		tsconfigPaths: true,
 	},

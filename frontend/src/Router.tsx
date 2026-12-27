@@ -1,4 +1,4 @@
-import { type ComponentType, lazy, Suspense, useState } from "react";
+import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 import {
 	createBrowserRouter,
 	Navigate,
@@ -9,6 +9,7 @@ import {
 } from "react-router-dom";
 import { useAuthState } from "src/context";
 import { useHealth } from "src/hooks";
+import { loadNewVersion } from "src/modules/afterUpdate";
 import { AppShell } from "src/shell/AppShell";
 import { Loading, NotFound, Unhealthy } from "src/shell/Message";
 import { SignOut } from "src/shell/SignOut";
@@ -60,6 +61,17 @@ const routes: RouteObject[] = [
 
 function Pages() {
 	const [router] = useState(() => createBrowserRouter(routes));
+
+	useEffect(() => {
+		// A page that can't be downloaded any more. Goes on to where someone was going.
+		const onGone = () => {
+			const next = router.state.navigation.location;
+			void loadNewVersion(next && new URL(router.createHref(next), window.location.origin).href);
+		};
+		window.addEventListener("vite:preloadError", onGone);
+		return () => window.removeEventListener("vite:preloadError", onGone);
+	}, [router]);
+
 	return <RouterProvider router={router} />;
 }
 

@@ -133,18 +133,15 @@ describe("AuthContext", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it.each([
-		'[{"error":{"code":429}}]',
-		'{"token":"a"}',
-		'[{"token":"a"}]',
-		"[null]",
-		"nonsense",
-	])("asks to sign in when what was saved makes no sense: %s", (saved) => {
-		vi.spyOn(console, "error").mockImplementation(() => {});
-		localStorage.setItem(TOKEN_KEY, saved);
-		show();
-		expect(screen.getByText("out")).toBeInTheDocument();
-	});
+	it.each(['[{"error":{"code":429}}]', '{"token":"a"}', '[{"token":"a"}]', "[null]", "nonsense"])(
+		"asks to sign in when what was saved makes no sense: %s",
+		(saved) => {
+			vi.spyOn(console, "error").mockImplementation(() => {});
+			localStorage.setItem(TOKEN_KEY, saved);
+			show();
+			expect(screen.getByText("out")).toBeInTheDocument();
+		},
+	);
 
 	it("gives an error the name it can be translated by", async () => {
 		const error = { message: "Invalid", message_i18n: "error.invalid-auth" };

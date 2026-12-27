@@ -73,6 +73,7 @@ export function AccountMenu({ className }: { className?: string }) {
 							className="text-mute text-sm"
 						>
 							{version}
+							<span dir="ltr">{` · UI ${__APP_VERSION__}`}</span>
 							{update?.updateAvailable ? (
 								<span className="text-text">
 									{" "}

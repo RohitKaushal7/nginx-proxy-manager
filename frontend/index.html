@@ -37,6 +37,22 @@
 	<body>
 		<noscript>You need to enable JavaScript to run this app.</noscript>
 		<div id="root"></div>
+		<script>
+			// After an update the browser can still have the previous page, which asks for a file that is gone.
+			// See also src/modules/afterUpdate.ts.
+			window.addEventListener(
+				"error",
+				function (event) {
+					if (!event.target || event.target.tagName !== "SCRIPT") return;
+					if (Date.now() - Number(sessionStorage.getItem("reloaded-at")) < 10000) return;
+					sessionStorage.setItem("reloaded-at", String(Date.now()));
+					fetch(location.href, { cache: "reload" }).then(function () {
+						location.reload();
+					});
+				},
+				true,
+			);
+		</script>
 		<script type="module" src="/src/main.tsx"></script>
 	</body>
 </html>
