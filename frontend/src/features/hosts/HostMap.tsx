@@ -3,7 +3,7 @@ import type { AccessList } from "src/api/backend";
 import { cn } from "src/lib/utils";
 import { groupReach, HostGroupCard } from "./HostGroupCard";
 import type { HostGroup } from "./lib/groups";
-import { linePath } from "./lib/lines";
+import { linePath, lineWidth } from "./lib/lines";
 import type { Place } from "./lib/reach";
 import { PlaceIcon } from "./PlaceIcon";
 
@@ -21,6 +21,7 @@ interface Line {
 	id: string;
 	d: string;
 	length: number;
+	width: number;
 }
 
 /** The visitor on one side, a gate per access list on the other, and a line to each */
@@ -49,6 +50,7 @@ export function HostMap({ groups, lists, place, places, moves, empty }: Props) {
 					const { left, right, top, height } = gate.getBoundingClientRect();
 					return {
 						id: gate.dataset.gate ?? "",
+						width: lineWidth(orb.width / 2, gates.length),
 						...linePath({
 							orb: {
 								x: orb.left - box.left + orb.width / 2,
@@ -73,25 +75,26 @@ export function HostMap({ groups, lists, place, places, moves, empty }: Props) {
 	return (
 		<div ref={mapRef} className="relative grid gap-3 ps-15 sm:ps-28 lg:ps-32">
 			<svg className="pointer-events-none absolute inset-0 size-full" fill="none" aria-hidden="true">
-				{lines.map(({ id, d, length }) => {
+				{lines.map(({ id, d, length, width }, index) => {
 					const group = groups.find((g) => g.id === id);
 					if (!group) {
 						return null;
 					}
 					const closed = groupReach(group, place) === "closed";
 					return (
-						<g key={id} strokeWidth={3} strokeLinecap="round">
+						<g key={id} strokeWidth={width} strokeLinecap="round">
 							<path
 								d={d}
 								className="transition-[stroke] duration-300"
 								style={{ stroke: closed ? "var(--line)" : `var(--${group.tone})` }}
 								strokeDasharray={closed ? "1 8" : undefined}
+								strokeDashoffset={index * 4}
 							/>
 							{moves && !closed ? (
 								<path
 									key={moves}
 									d={d}
-									strokeWidth={5}
+									strokeWidth={width + 2}
 									className="map-pulse"
 									style={
 										{ stroke: `var(--${group.tone})`, "--length": length } as React.CSSProperties

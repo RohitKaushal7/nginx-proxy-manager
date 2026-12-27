@@ -30,11 +30,11 @@ export function HostTile({ host, lists, place }: Props) {
 			to={href}
 			title={domains.join("\n") || undefined}
 			className={cn(
-				"flex min-w-0 items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-(--tone)/16",
+				"flex min-w-0 items-center gap-2 rounded-xl p-1 sm:gap-2.5 sm:p-1.5 transition-colors hover:bg-(--tone)/16",
 				!enabled && "opacity-55",
 			)}
 		>
-			<AppIcon name={name} forwardHost={proxy?.forwardHost} domain={domains[0]} />
+			<AppIcon name={name} forwardHost={proxy?.forwardHost} domain={domains[0]} className="max-sm:size-8" />
 			<span className="min-w-0 leading-tight">
 				<span className="flex gap-1.5">
 					<span className="relative truncate font-semibold text-[15.5px] tracking-[-0.01em]" dir="ltr">

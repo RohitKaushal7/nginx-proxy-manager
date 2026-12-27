@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linePath } from "./lines";
+import { linePath, lineWidth } from "./lines";
 
 const orb = { x: 100, y: 50, r: 29 };
 
@@ -30,6 +30,11 @@ describe("linePath", () => {
 		expect(linePath({ orb, gate: { x: 0, y: 300 }, index: 1, total: 3, rtl: true }).d).toBe(
 			"M100 50V286Q100 300 86 300H0",
 		);
+	});
+
+	it("draws thinner lines when there are many, so they stay apart", () => {
+		expect(lineWidth(orb.r, 5)).toBe(3);
+		expect(lineWidth(orb.r, 13)).toBeCloseTo(2.1, 1);
 	});
 
 	it("keeps many lines inside the visitor circle", () => {
