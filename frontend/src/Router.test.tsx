@@ -15,7 +15,7 @@ vi.mock("src/hooks", () => ({
 }));
 vi.mock("src/shell/AccountMenu", () => ({ AccountMenu: () => null }));
 vi.mock("src/features/hosts/HostsPage", () => ({ default: () => <h1>Hosts</h1> }));
-vi.mock("src/pages/Login", () => ({ default: () => <h1>Login</h1> }));
+vi.mock("src/features/sign-in/Login", () => ({ default: () => <h1>Login</h1> }));
 
 describe("Router", () => {
 	beforeEach(() => {

@@ -1,7 +1,7 @@
 import type { AccessList, ProxyHost } from "src/api/backend";
 import { describe, expect, it } from "vitest";
 import { parseRange } from "./address";
-import { getPlaces, hostReach, listReach, mainListId, type Place } from "./reach";
+import { getPlaces, hostReach, kindOfAddress, listReach, mainListId, type Place } from "./reach";
 
 type Rule = [directive: "allow" | "deny", address: string];
 
@@ -287,5 +287,21 @@ describe("hostReach", () => {
 	it("lets a path without a list inherit the host's", () => {
 		const locations = [{ path: "/a", accessListId: 0 }, { path: "/b" }] as ProxyHost["locations"];
 		expect(hostReach(host({ accessListId: 1, locations }), lists, internet)).toBe("closed");
+	});
+});
+
+describe("kindOfAddress", () => {
+	it.each([
+		["203.0.113.7", "internet"],
+		["2001:db8::1", "internet"],
+		["192.168.1.20", "local"],
+		["172.17.0.1", "local"],
+		["fd12::1", "local"],
+		["127.0.0.1", "local"],
+		["100.101.1.2", "tailnet"],
+		["fd7a:115c:a1e0::1", "tailnet"],
+		["unix:", null],
+	])("says %s is %s", (address, kind) => {
+		expect(kindOfAddress(address)).toBe(kind);
 	});
 });

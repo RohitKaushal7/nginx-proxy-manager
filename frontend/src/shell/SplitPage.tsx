@@ -19,7 +19,7 @@ export function SplitPage({ glow = "pub", aside, children }: Props) {
 				aria-hidden="true"
 				className="pointer-events-none absolute -top-16 -z-10 h-190 w-full max-w-190 overflow-hidden bg-[radial-gradient(closest-side_at_30%_50%,var(--light),transparent)] opacity-(--glow) [inset-inline-start:0]"
 			/>
-			<div className="relative z-10 grid content-start gap-4 pt-3 pb-7 lg:sticky lg:top-0 lg:self-start lg:pt-6">
+			<div className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 pt-3 pb-7 lg:sticky lg:top-0 lg:self-start lg:pt-6">
 				{aside}
 			</div>
 			{children}

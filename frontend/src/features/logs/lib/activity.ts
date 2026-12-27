@@ -1,0 +1,192 @@
+import type { AuditLog } from "src/api/backend";
+import type { HostType } from "src/features/hosts/lib/groups";
+import { joinPort } from "src/features/hosts/lib/url";
+
+const HOSTS: Record<string, HostType> = {
+	"proxy-host": "proxy",
+	"redirection-host": "redirection",
+	"dead-host": "dead",
+	stream: "stream",
+};
+
+export const hostTypeOf = ({ objectType }: AuditLog): HostType | null => HOSTS[objectType] ?? null;
+
+export const isSameObject = (a: AuditLog, b: AuditLog) => a.objectType === b.objectType && a.objectId === b.objectId;
+
+const ownName = ({ objectType, meta }: AuditLog): string => {
+	if (objectType === "stream") {
+		return meta?.incomingPort ? String(meta.incomingPort) : "";
+	}
+	return meta?.domainNames?.[0] || meta?.niceName || meta?.name || "";
+};
+
+/** What it was about, by the name it had then. Not every entry says so itself. */
+export const nameOf = (entry: AuditLog, all: AuditLog[]): string =>
+	ownName(entry) ||
+	all
+		.filter((other) => isSameObject(entry, other))
+		.map(ownName)
+		.find(Boolean) ||
+	`#${entry.objectId}`;
+
+/** Where it can be seen, unless it was deleted since */
+export const linkOf = (entry: AuditLog, all: AuditLog[]): string | null => {
+	if (!entry.objectId || all.some((other) => isSameObject(entry, other) && other.action === "deleted")) {
+		return null;
+	}
+	const host = hostTypeOf(entry);
+	if (host) {
+		return `/hosts/${host}/${entry.objectId}`;
+	}
+	const page = { "access-list": "/access", certificate: "/certificates", user: "/settings/users" }[entry.objectType];
+	return page ? `${page}/${entry.objectId}` : null;
+};
+
+/** A value the way it can be shown and compared */
+export type Summary =
+	| { kind: "none" }
+	| { kind: "text"; text: string }
+	/** Config, or something with a line for each part */
+	| { kind: "code"; text: string }
+	| { kind: "flag"; on: boolean }
+	| { kind: "ref"; to: "access-list" | "certificate"; id: number };
+
+export interface Change {
+	field: string;
+	/** Null when no earlier entry tells */
+	from: Summary | null;
+	to: Summary;
+}
+
+// Parts of other things, or only of use to NPM itself
+const SKIPPED = new Set([
+	"id",
+	"createdOn",
+	"modifiedOn",
+	"ownerUserId",
+	"owner",
+	"certificate",
+	"accessList",
+	"proxyHosts",
+	"redirectionHosts",
+	"deadHosts",
+	"streams",
+	"proxyHostCount",
+	"avatar",
+	"authType",
+	"isDeleted",
+	"meta",
+	"provider",
+]);
+
+const FLAGS = new Set([
+	"enabled",
+	"sslForced",
+	"cachingEnabled",
+	"blockExploits",
+	"allowWebsocketUpgrade",
+	"http2Support",
+	"hstsEnabled",
+	"hstsSubdomains",
+	"trustForwardedProto",
+	"preservePath",
+	"tcpForwarding",
+	"udpForwarding",
+	"satisfyAny",
+	"passAuth",
+	"isDisabled",
+	"passwordChanged",
+]);
+
+const text = (value: string): Summary => (value ? { kind: "text", text: value } : { kind: "none" });
+const code = (value: string): Summary => (value ? { kind: "code", text: value } : { kind: "none" });
+const rows = (value: unknown): Record<string, any>[] => (Array.isArray(value) ? value : []);
+
+/** Entries hold the same value in more than one form, such as "0", 0 and false */
+export const summarize = (field: string, value: unknown): Summary => {
+	if (FLAGS.has(field)) {
+		return { kind: "flag", on: value === true || Number(value) === 1 };
+	}
+	switch (field) {
+		case "accessListId":
+			return { kind: "ref", to: "access-list", id: Number(value) || 0 };
+		case "certificateId":
+			return { kind: "ref", to: "certificate", id: Number(value) || 0 };
+		case "domainNames":
+		case "roles":
+			return text(Array.isArray(value) ? value.join(", ") : "");
+		case "items":
+			return text(
+				rows(value)
+					.map(({ username }) => username)
+					.join(", "),
+			);
+		case "clients":
+			return code(
+				rows(value)
+					.map(({ directive, address }) => `${directive} ${address}`)
+					.join("\n"),
+			);
+		case "locations":
+			return code(
+				rows(value)
+					.map(({ path, forwardScheme, forwardHost, forwardPort, accessListId, advancedConfig }) =>
+						[
+							`${path} → ${forwardScheme}://${joinPort(forwardHost ?? "", forwardPort)}`,
+							...(Number(accessListId) ? [`accessListId: ${accessListId}`] : []),
+							...(advancedConfig ? [advancedConfig] : []),
+						].join("\n  "),
+					)
+					.join("\n"),
+			);
+		case "permissions":
+			return code(
+				Object.entries((value ?? {}) as object)
+					.filter(([key, level]) => typeof level === "string" && !/On$/.test(key))
+					.map(([key, level]) => `${key}: ${level}`)
+					.sort()
+					.join("\n"),
+			);
+		case "advancedConfig":
+			return code(String(value ?? "").trim());
+	}
+	if (value === null || value === undefined || value === "") {
+		return { kind: "none" };
+	}
+	return typeof value === "object" ? code(JSON.stringify(value, null, 2)) : text(String(value));
+};
+
+const isSame = (a: Summary, b: Summary) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * What an entry changed. Entries don't say so themselves, but the ones before it tell what each value was. `all` is in
+ * order, newest first. What stayed the same is left out, and what can't be told is there with `from` null.
+ */
+export const changesOf = (entry: AuditLog, all: AuditLog[]): Change[] => {
+	const older = all
+		.slice(all.findIndex(({ id }) => id === entry.id) + 1)
+		.filter((other) => isSameObject(entry, other));
+	return Object.entries(entry.meta ?? {})
+		.filter(([field]) => !SKIPPED.has(field))
+		.flatMap(([field, value]): Change[] => {
+			const to = summarize(field, value);
+			// This says that something happened, not what it is now
+			if (field === "passwordChanged") {
+				return [{ field, from: null, to }];
+			}
+			const before = older.find(({ meta }) => meta && field in meta);
+			const from = before ? summarize(field, before.meta[field]) : null;
+			return from && isSame(from, to) ? [] : [{ field, from, to }];
+		})
+		.filter(({ from, to }) => from || to.kind !== "none");
+};
+
+const SECRET = /password$|secret|credentials|certificateKey|privateKey/i;
+
+/** All of it as text, without passwords and keys */
+export const toJson = (meta: unknown, hidden: string): string =>
+	JSON.stringify(
+		meta,
+		(key, value) => (SECRET.test(key) && value && typeof value !== "boolean" ? hidden : value),
+		2,
+	) ?? "";

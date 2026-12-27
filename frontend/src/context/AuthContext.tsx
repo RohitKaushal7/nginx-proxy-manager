@@ -6,8 +6,8 @@ import {
 	isTwoFactorChallenge,
 	loginAsUser,
 	refreshToken,
-	verify2FA,
 	type TokenResponse,
+	verify2FA,
 } from "src/api/backend";
 import AuthStore from "src/modules/AuthStore";
 
@@ -24,6 +24,8 @@ export interface AuthContextType {
 	verifyTwoFactor: (code: string) => Promise<void>;
 	cancelTwoFactor: () => void;
 	loginAs: (id: number) => Promise<void>;
+	/** Signed in as someone else, on top of the own account. Logging out goes back to that. */
+	actingAs: boolean;
 	logout: () => void;
 	token?: string;
 }
@@ -42,7 +44,9 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 	const [twoFactorChallenge, setTwoFactorChallenge] = useState<TwoFactorChallenge | null>(null);
 
 	const handleTokenUpdate = (response: TokenResponse) => {
-		AuthStore.set(response);
+		// Takes the place of the one in use, and leaves the way back to the own account alone
+		AuthStore.drop();
+		AuthStore.add(response);
 		setAuthenticated(true);
 		setTwoFactorChallenge(null);
 	};
@@ -51,6 +55,9 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 		const response = await getToken(identity, secret);
 		if (isTwoFactorChallenge(response)) {
 			setTwoFactorChallenge({ challengeToken: response.challengeToken });
+			// After a new password this happens while signed in, and only the login page asks for the code
+			AuthStore.clear();
+			setAuthenticated(false);
 			return;
 		}
 		handleTokenUpdate(response);
@@ -72,7 +79,8 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 		const response = await loginAsUser(id);
 		AuthStore.add(response);
 		queryClient.clear();
-		window.location.reload();
+		// The page that is open is likely one the other account can't see
+		window.location.assign("/");
 	};
 
 	const logout = () => {
@@ -88,8 +96,10 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 	};
 
 	const refresh = async () => {
+		const { token } = AuthStore.token ?? {};
 		const response = await refreshToken();
-		handleTokenUpdate(response);
+		// By now someone else can be signed in
+		AuthStore.renew(token, response);
 	};
 
 	useIntervalWhen(
@@ -109,6 +119,7 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 		verifyTwoFactor,
 		cancelTwoFactor,
 		loginAs,
+		actingAs: AuthStore.count() > 1,
 		logout,
 	};
 

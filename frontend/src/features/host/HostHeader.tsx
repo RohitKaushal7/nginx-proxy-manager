@@ -24,6 +24,7 @@ interface Props {
 	/** Address to open, if there is one */
 	site: string | null;
 	canManage: boolean;
+	isAdmin: boolean;
 	busy: boolean;
 	onToggle: () => void;
 	onDelete: () => void;
@@ -31,7 +32,7 @@ interface Props {
 
 /** Name and icon of the host, and what can be done with it as a whole */
 export function HostHeader(props: Props) {
-	const { type, title, forwardHost, host, savedTitle, site, canManage, busy, onToggle, onDelete } = props;
+	const { type, title, forwardHost, host, savedTitle, site, canManage, isAdmin, busy, onToggle, onDelete } = props;
 	const [showing, setShowing] = useState<"logs" | "delete" | null>(null);
 	const name = title.startsWith("*.") ? title : title.split(".")[0];
 
@@ -65,7 +66,7 @@ export function HostHeader(props: Props) {
 					) : null}
 					{canManage ? (
 						<>
-							{type === "proxy" ? (
+							{type === "proxy" || isAdmin ? (
 								<Button className={compact} onClick={() => setShowing("logs")}>
 									<IconFileText size={16} aria-hidden="true" />
 									<T id="action.logs" />
@@ -88,7 +89,13 @@ export function HostHeader(props: Props) {
 				</div>
 			) : null}
 			{host && showing === "logs" ? (
-				<LogsPanel id={host.id} name={savedTitle} onClose={() => setShowing(null)} />
+				<LogsPanel
+					type={type}
+					id={host.id}
+					name={savedTitle}
+					isAdmin={isAdmin}
+					onClose={() => setShowing(null)}
+				/>
 			) : null}
 			<Confirm
 				open={showing === "delete"}

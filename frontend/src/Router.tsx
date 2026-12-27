@@ -1,6 +1,5 @@
 import { type ComponentType, lazy, Suspense, useState } from "react";
 import {
-	BrowserRouter,
 	createBrowserRouter,
 	Navigate,
 	Outlet,
@@ -11,9 +10,10 @@ import {
 import { useAuthState } from "src/context";
 import { useHealth } from "src/hooks";
 import { AppShell } from "src/shell/AppShell";
-import { Loading, NotBuilt, NotFound, Unhealthy } from "src/shell/Message";
+import { Loading, NotFound, Unhealthy } from "src/shell/Message";
 
-const Login = lazy(() => import("src/pages/Login"));
+const Login = lazy(() => import("src/features/sign-in/Login"));
+const Setup = lazy(() => import("src/features/sign-in/Setup"));
 
 /** The page is downloaded before the address changes, so there is no loading screen in between */
 const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default });
@@ -29,8 +29,6 @@ const moved = {
 	"/audit-log": "/logs/activity",
 };
 
-const notBuilt = ["/logs/*", "/settings/*", "/account"];
-
 const routes: RouteObject[] = [
 	{
 		element: (
@@ -45,7 +43,13 @@ const routes: RouteObject[] = [
 			{ path: "/hosts/:type/:id", lazy: page(() => import("src/features/host/HostPage")) },
 			{ path: "/certificates/:id?", lazy: page(() => import("src/features/certificates/CertificatesPage")) },
 			{ path: "/access/:id?", lazy: page(() => import("src/features/access/AccessPage")) },
-			...notBuilt.map((path) => ({ path, element: <NotBuilt /> })),
+			{ path: "/logs", element: <Navigate to="/logs/traffic" replace /> },
+			{ path: "/logs/traffic/:source?", lazy: page(() => import("src/features/logs/TrafficPage")) },
+			{ path: "/logs/activity/:id?", lazy: page(() => import("src/features/logs/ActivityPage")) },
+			{ path: "/settings", element: <Navigate to="/settings/users" replace /> },
+			{ path: "/settings/users/:id?", lazy: page(() => import("src/features/settings/UsersPage")) },
+			{ path: "/settings/default-site", lazy: page(() => import("src/features/settings/DefaultSitePage")) },
+			{ path: "/account", lazy: page(() => import("src/features/account/AccountPage")) },
 			...Object.entries(moved).map(([path, to]) => ({ path, element: <Navigate to={to} replace /> })),
 			{ path: "*", element: <NotFound /> },
 		],
@@ -71,9 +75,9 @@ function Router() {
 
 	if (!health.data?.setup) {
 		return (
-			<BrowserRouter>
-				<NotBuilt />
-			</BrowserRouter>
+			<Suspense fallback={<Loading />}>
+				<Setup />
+			</Suspense>
 		);
 	}
 

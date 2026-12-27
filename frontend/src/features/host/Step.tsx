@@ -2,7 +2,6 @@ import type { IconCheck } from "@tabler/icons-react";
 import { type ReactNode, useId } from "react";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
-import type { StepId } from "./lib/journey";
 import type { Problem } from "./lib/validate";
 
 /** "past": the visit ended before it got here */
@@ -10,7 +9,7 @@ export type StepState = "passes" | "stops" | "past";
 
 interface Props {
 	/** Lets the page put the focus back here */
-	id: StepId;
+	id: string;
 	icon: typeof IconCheck;
 	title: ReactNode;
 	text?: ReactNode;

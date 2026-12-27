@@ -64,9 +64,10 @@ export class AuthStore {
 		return false;
 	}
 
-	// Set a single token on the stack
-	set({ token, expires }: TokenResponse) {
-		localStorage.setItem(TOKEN_KEY, JSON.stringify([{ token, expires }]));
+	// Replace a token with a newer one for the same user, wherever it is on the stack by now
+	renew(old: string, { token, expires }: TokenResponse) {
+		const t = this.tokens.map((known: TokenResponse) => (known.token === old ? { token, expires } : known));
+		localStorage.setItem(TOKEN_KEY, JSON.stringify(t));
 	}
 
 	// Add a token to the END of the stack

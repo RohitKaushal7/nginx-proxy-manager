@@ -63,7 +63,7 @@ export function ContentField({ value, onChange, problems, prefix, canBeMissing, 
 						/>
 						<FieldProblem id={`${id}-problem`} problem={problem("html")} />
 					</div>
-					<Preview html={html} address={address} security={security} />
+					<PagePreview html={html} address={address} security={security} />
 					<div className="max-w-md">
 						<label htmlFor={`${id}-status`} className="mb-1.5 block text-mute text-sm">
 							<T id="ui.page.status" />
@@ -117,7 +117,7 @@ const forPreview = (html: string, address: string): string => {
 };
 
 /** The page the way a visitor gets it. Kept apart from this one, so its scripts can't run. */
-function Preview({ html, address, security }: { html: string; address: string; security: Security }) {
+export function PagePreview({ html, address, security }: { html: string; address: string; security: Security }) {
 	const shown = useDeferredValue(html);
 	return (
 		<div className="overflow-hidden rounded-2xl border bg-up">

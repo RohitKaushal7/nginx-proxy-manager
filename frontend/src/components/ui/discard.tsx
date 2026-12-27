@@ -13,6 +13,43 @@ interface Options {
 	onClose: () => void;
 }
 
+/** The browser asks before it closes the tab */
+const useCloseWarning = (guarded: boolean) =>
+	useEffect(() => {
+		if (!guarded) {
+			return;
+		}
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener("beforeunload", warn);
+		return () => window.removeEventListener("beforeunload", warn);
+	}, [guarded]);
+
+interface LeaveProps {
+	busy?: boolean;
+	title?: string;
+	text?: string;
+}
+
+/** Asks before the page is left with something to lose. Only render it while there is, and only one at a time. */
+export function LeaveGuard({ busy = false, title = "ui.leave", text = "ui.leave.text.any" }: LeaveProps) {
+	useCloseWarning(true);
+	const blocker = useBlocker(
+		({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
+	);
+	return (
+		<Confirm
+			open={blocker.state === "blocked"}
+			title={<T id={busy ? "ui.leave.busy" : title} />}
+			confirm={<T id="ui.leave.leave" />}
+			cancel={<T id="ui.leave.stay" />}
+			onConfirm={() => blocker.proceed?.()}
+			onCancel={() => blocker.reset?.()}
+		>
+			<T id={busy ? "ui.leave.busy.text" : text} />
+		</Confirm>
+	);
+}
+
 /** For a panel with something to fill in: asks before it closes and loses that. Put `question` inside the panel. */
 export const useDiscard = ({
 	dirty,
@@ -23,14 +60,7 @@ export const useDiscard = ({
 	const [asking, setAsking] = useState(false);
 	const guarded = dirty || busy;
 
-	useEffect(() => {
-		if (!guarded) {
-			return;
-		}
-		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-		window.addEventListener("beforeunload", warn);
-		return () => window.removeEventListener("beforeunload", warn);
-	}, [guarded]);
+	useCloseWarning(guarded);
 
 	return {
 		close: () => {

@@ -26,6 +26,21 @@ const PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"].ma
 // All of IPv4, and the part of IPv6 that is used on the internet
 const INTERNET = ["0.0.0.0/0", "2000::/3"].map(range);
 
+const LOOPBACK = ["127.0.0.0/8", "::1"].map(range);
+
+/** Where a visitor is, by address alone. Null if it isn't an address. */
+export const kindOfAddress = (address: string): Place["kind"] | null => {
+	const at = parseRange(address);
+	if (!at) {
+		return null;
+	}
+	const within = (ranges: Range[]) => ranges.some((outer) => contains(outer, at));
+	if (within([TAILNET, TAILNET_V6])) {
+		return "tailnet";
+	}
+	return within([...PRIVATE, ...LOOPBACK]) ? "local" : "internet";
+};
+
 const keyOf = ({ v, from, to }: Range) => `${v}:${from}-${to}`;
 
 /** A network rather than a handful of devices */

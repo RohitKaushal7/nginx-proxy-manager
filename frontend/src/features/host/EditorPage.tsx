@@ -77,6 +77,7 @@ export function EditorPage(props: Props) {
 							: null
 					}
 					canManage={!viewOnly}
+					isAdmin={editor.isAdmin}
 					busy={busy}
 					onToggle={editor.toggle}
 					onDelete={editor.remove}

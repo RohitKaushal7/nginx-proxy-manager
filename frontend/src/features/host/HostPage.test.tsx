@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 	getCertificates: vi.fn(),
 	getCertificateDNSProviders: vi.fn(),
 	getProxyHostLogs: vi.fn(),
+	getLogTail: vi.fn(),
 	createProxyHost: vi.fn(),
 	updateProxyHost: vi.fn(),
 	toggleProxyHost: vi.fn(),
@@ -119,7 +120,8 @@ describe("HostPage", () => {
 		api.getAccessLists.mockResolvedValue(lists);
 		api.getCertificates.mockResolvedValue(certificates);
 		api.getCertificateDNSProviders.mockResolvedValue([{ id: "cf", name: "Cloudflare", credentials: "token = x" }]);
-		api.getProxyHostLogs.mockResolvedValue({ logs: "GET / 200" });
+		api.getProxyHostLogs.mockResolvedValue({ logs: "GET / 200\n" });
+		api.getLogTail.mockResolvedValue({ lines: ["GET / 200"], size: 10, truncated: false, exists: true });
 		api.updateProxyHost.mockImplementation(async (values) => ({ ...host(), ...values }));
 	});
 
@@ -477,7 +479,26 @@ describe("HostPage", () => {
 		const panel = await screen.findByRole("dialog", { name: "Logs" });
 		expect(await within(panel).findByText("GET / 200")).toBeVisible();
 		fireEvent.click(within(panel).getByRole("radio", { name: "Errors" }));
-		await waitFor(() => expect(api.getProxyHostLogs).toHaveBeenLastCalledWith(5, "error"));
+		await waitFor(() =>
+			expect(api.getLogTail).toHaveBeenLastCalledWith({
+				type: "host",
+				hostType: "proxy",
+				hostId: 5,
+				channel: "error",
+				lines: 200,
+			}),
+		);
+		expect(within(panel).getByRole("link", { name: "All logs" })).toHaveAttribute("href", "/logs/traffic/proxy-5");
+	});
+
+	it("shows the logs to who isn't an admin, from the only place they may see them", async () => {
+		api.getUser.mockResolvedValue({ id: 2, roles: [], permissions: { proxyHosts: "manage" } } as unknown as User);
+		await show();
+		click("Logs");
+		const panel = await screen.findByRole("dialog", { name: "Logs" });
+		expect(await within(panel).findByText("GET / 200")).toBeVisible();
+		expect(api.getLogTail).not.toHaveBeenCalled();
+		expect(within(panel).queryByRole("link", { name: "All logs" })).toBeNull();
 	});
 
 	it("says when the host doesn't load", async () => {

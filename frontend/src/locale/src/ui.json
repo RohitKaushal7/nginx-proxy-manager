@@ -1,4 +1,67 @@
 {
+	"ui.2fa": {
+		"defaultMessage": "Two-factor login"
+	},
+	"ui.2fa.app": {
+		"defaultMessage": "Open the app on this device"
+	},
+	"ui.2fa.code": {
+		"defaultMessage": "The 6 digits your app shows now"
+	},
+	"ui.2fa.code.first": {
+		"defaultMessage": "Then fill in the 6 digits the app shows"
+	},
+	"ui.2fa.codes": {
+		"defaultMessage": "Keep these somewhere safe, away from your phone. Each one gets you in once when you don't have it. NPM can't show them again."
+	},
+	"ui.2fa.disable": {
+		"defaultMessage": "Turn it off"
+	},
+	"ui.2fa.disable.text": {
+		"defaultMessage": "Your password alone is enough to get in then."
+	},
+	"ui.2fa.done": {
+		"defaultMessage": "I've saved them"
+	},
+	"ui.2fa.enable": {
+		"defaultMessage": "Set it up"
+	},
+	"ui.2fa.finish": {
+		"defaultMessage": "Turn it on"
+	},
+	"ui.2fa.key": {
+		"defaultMessage": "Can't scan it? Type in this key."
+	},
+	"ui.2fa.key.copy": {
+		"defaultMessage": "Copy the key"
+	},
+	"ui.2fa.leave": {
+		"defaultMessage": "Did you save your backup codes?"
+	},
+	"ui.2fa.leave.text": {
+		"defaultMessage": "NPM can't show them again. You can make new ones as long as you have your phone."
+	},
+	"ui.2fa.left": {
+		"defaultMessage": "{count, plural, =0 {You have no backup codes left. Make new ones, or you can't get in without your phone.} one {You have one backup code left.} other {You have # backup codes left.}}"
+	},
+	"ui.2fa.off": {
+		"defaultMessage": "It's off."
+	},
+	"ui.2fa.on": {
+		"defaultMessage": "It's on."
+	},
+	"ui.2fa.renew": {
+		"defaultMessage": "Make new backup codes"
+	},
+	"ui.2fa.renew.text": {
+		"defaultMessage": "The ones you have stop working."
+	},
+	"ui.2fa.scan": {
+		"defaultMessage": "Scan this with an app for codes, such as Aegis, 2FAS or Google Authenticator. Password managers can often do it too."
+	},
+	"ui.2fa.text": {
+		"defaultMessage": "Asks for a code from an app on your phone too, so your password alone isn't enough."
+	},
 	"ui.access.about": {
 		"defaultMessage": "An access list stands in front of your hosts and decides who gets in: people with a login, devices at certain addresses, or only those with both."
 	},
@@ -28,6 +91,234 @@
 	},
 	"ui.account.menu": {
 		"defaultMessage": "Menu and account"
+	},
+	"ui.account.nickname": {
+		"defaultMessage": "What NPM calls you"
+	},
+	"ui.account.password.change": {
+		"defaultMessage": "Change the password"
+	},
+	"ui.account.password.current": {
+		"defaultMessage": "Current password"
+	},
+	"ui.account.password.done": {
+		"defaultMessage": "Changed. Your other sessions are signed out."
+	},
+	"ui.account.password.rule": {
+		"defaultMessage": "8 characters or more."
+	},
+	"ui.account.password.text": {
+		"defaultMessage": "A new password signs you out everywhere else."
+	},
+	"ui.account.password.wrong": {
+		"defaultMessage": "That isn't your current password."
+	},
+	"ui.account.profile": {
+		"defaultMessage": "Profile"
+	},
+	"ui.acting": {
+		"defaultMessage": "You are using NPM as {name}."
+	},
+	"ui.acting.back": {
+		"defaultMessage": "Back to your own account"
+	},
+	"ui.activity.access-list.none": {
+		"defaultMessage": "Public"
+	},
+	"ui.activity.as-it-was": {
+		"defaultMessage": "As it was then"
+	},
+	"ui.activity.certificate.none": {
+		"defaultMessage": "No certificate"
+	},
+	"ui.activity.changes": {
+		"defaultMessage": "What changed"
+	},
+	"ui.activity.created": {
+		"defaultMessage": "{user} added {name}"
+	},
+	"ui.activity.deleted": {
+		"defaultMessage": "{user} deleted {name}"
+	},
+	"ui.activity.disabled": {
+		"defaultMessage": "{user} turned off {name}"
+	},
+	"ui.activity.empty": {
+		"defaultMessage": "Nothing has been changed yet."
+	},
+	"ui.activity.enabled": {
+		"defaultMessage": "{user} turned on {name}"
+	},
+	"ui.activity.failed": {
+		"defaultMessage": "Couldn't load the activity"
+	},
+	"ui.activity.field.accessListId": {
+		"defaultMessage": "Access list"
+	},
+	"ui.activity.field.certificateId": {
+		"defaultMessage": "Certificate"
+	},
+	"ui.activity.field.clients": {
+		"defaultMessage": "Address rules"
+	},
+	"ui.activity.field.domainNames": {
+		"defaultMessage": "Addresses"
+	},
+	"ui.activity.field.email": {
+		"defaultMessage": "Email address"
+	},
+	"ui.activity.field.enabled": {
+		"defaultMessage": "Turned on"
+	},
+	"ui.activity.field.expiresOn": {
+		"defaultMessage": "Expires"
+	},
+	"ui.activity.field.forwardDomainName": {
+		"defaultMessage": "Sent on to"
+	},
+	"ui.activity.field.forwardHost": {
+		"defaultMessage": "Goes to"
+	},
+	"ui.activity.field.forwardHttpCode": {
+		"defaultMessage": "Kind of redirect"
+	},
+	"ui.activity.field.forwardPort": {
+		"defaultMessage": "Port"
+	},
+	"ui.activity.field.forwardScheme": {
+		"defaultMessage": "Protocol to the app"
+	},
+	"ui.activity.field.forwardingHost": {
+		"defaultMessage": "Goes to"
+	},
+	"ui.activity.field.forwardingPort": {
+		"defaultMessage": "Port of the app"
+	},
+	"ui.activity.field.incomingPort": {
+		"defaultMessage": "Port visitors use"
+	},
+	"ui.activity.field.isDisabled": {
+		"defaultMessage": "Can't sign in"
+	},
+	"ui.activity.field.items": {
+		"defaultMessage": "Logins"
+	},
+	"ui.activity.field.locations": {
+		"defaultMessage": "Paths"
+	},
+	"ui.activity.field.name": {
+		"defaultMessage": "Name"
+	},
+	"ui.activity.field.niceName": {
+		"defaultMessage": "Name"
+	},
+	"ui.activity.field.nickname": {
+		"defaultMessage": "Nickname"
+	},
+	"ui.activity.field.passwordChanged": {
+		"defaultMessage": "Password changed"
+	},
+	"ui.activity.field.permissions": {
+		"defaultMessage": "Permissions"
+	},
+	"ui.activity.field.preservePath": {
+		"defaultMessage": "Keep the rest of the address"
+	},
+	"ui.activity.field.roles": {
+		"defaultMessage": "Roles"
+	},
+	"ui.activity.field.satisfyAny": {
+		"defaultMessage": "Login or address is enough"
+	},
+	"ui.activity.field.tcpForwarding": {
+		"defaultMessage": "TCP"
+	},
+	"ui.activity.field.trustForwardedProto": {
+		"defaultMessage": "Trust the proxy in front"
+	},
+	"ui.activity.field.udpForwarding": {
+		"defaultMessage": "UDP"
+	},
+	"ui.activity.find": {
+		"defaultMessage": "Find a name, person or kind of change"
+	},
+	"ui.activity.hidden": {
+		"defaultMessage": "(hidden)"
+	},
+	"ui.activity.json": {
+		"defaultMessage": "Everything NPM wrote down"
+	},
+	"ui.activity.none": {
+		"defaultMessage": "Nothing"
+	},
+	"ui.activity.nothing": {
+		"defaultMessage": "No change matches that."
+	},
+	"ui.activity.off": {
+		"defaultMessage": "Off"
+	},
+	"ui.activity.on": {
+		"defaultMessage": "On"
+	},
+	"ui.activity.open": {
+		"defaultMessage": "Open"
+	},
+	"ui.activity.other": {
+		"defaultMessage": "{user}: {action} {name}"
+	},
+	"ui.activity.password": {
+		"defaultMessage": "{user} changed the password of {name}"
+	},
+	"ui.activity.renewed": {
+		"defaultMessage": "{user} renewed {name}"
+	},
+	"ui.activity.same": {
+		"defaultMessage": "Saved again without a change, as far as the earlier entries tell."
+	},
+	"ui.activity.sent": {
+		"defaultMessage": "What was saved"
+	},
+	"ui.activity.sent.text": {
+		"defaultMessage": "No earlier entry tells what these were before."
+	},
+	"ui.activity.someone": {
+		"defaultMessage": "Someone whose account is gone"
+	},
+	"ui.activity.text": {
+		"defaultMessage": "Every change to a host, access list, certificate or user, and who made it."
+	},
+	"ui.activity.text.last": {
+		"defaultMessage": "The last {count} changes to hosts, access lists, certificates and users. NPM keeps older ones to itself."
+	},
+	"ui.activity.title": {
+		"defaultMessage": "Who changed what"
+	},
+	"ui.activity.type.access-list": {
+		"defaultMessage": "Access list"
+	},
+	"ui.activity.type.certificate": {
+		"defaultMessage": "Certificate"
+	},
+	"ui.activity.type.dead-host": {
+		"defaultMessage": "Page"
+	},
+	"ui.activity.type.proxy-host": {
+		"defaultMessage": "Proxy host"
+	},
+	"ui.activity.type.redirection-host": {
+		"defaultMessage": "Redirect"
+	},
+	"ui.activity.type.stream": {
+		"defaultMessage": "Stream"
+	},
+	"ui.activity.type.user": {
+		"defaultMessage": "User"
+	},
+	"ui.activity.unknown": {
+		"defaultMessage": "This change isn't among the ones that can still be shown."
+	},
+	"ui.activity.updated": {
+		"defaultMessage": "{user} changed {name}"
 	},
 	"ui.add": {
 		"defaultMessage": "Add a host"
@@ -368,6 +659,15 @@
 	"ui.certificate.renews": {
 		"defaultMessage": "From Let's Encrypt, valid until {date}. It renews by itself."
 	},
+	"ui.copy": {
+		"defaultMessage": "Copy"
+	},
+	"ui.copy.done": {
+		"defaultMessage": "Copied"
+	},
+	"ui.copy.failed": {
+		"defaultMessage": "Couldn't copy"
+	},
 	"ui.count.broken": {
 		"defaultMessage": "{count, plural, one {# needs} other {# need}} a fix"
 	},
@@ -382,6 +682,102 @@
 	},
 	"ui.count.unclear": {
 		"defaultMessage": "{count, plural, one {# varies or can't be checked} other {# vary or can't be checked}}."
+	},
+	"ui.default-site": {
+		"defaultMessage": "Default site"
+	},
+	"ui.default-site.404": {
+		"defaultMessage": "Not found"
+	},
+	"ui.default-site.404.text": {
+		"defaultMessage": "The plain \"404 Not Found\" page of nginx."
+	},
+	"ui.default-site.404.title": {
+		"defaultMessage": "They are told there is nothing here"
+	},
+	"ui.default-site.444": {
+		"defaultMessage": "No answer"
+	},
+	"ui.default-site.444.text": {
+		"defaultMessage": "Browsers say the site didn't send anything. Bots that try addresses learn nothing about your server."
+	},
+	"ui.default-site.444.title": {
+		"defaultMessage": "The connection is closed without a word"
+	},
+	"ui.default-site.about": {
+		"defaultMessage": "Any address can point at your server, also ones you never added here. You decide what visitors get then."
+	},
+	"ui.default-site.address": {
+		"defaultMessage": "Where to"
+	},
+	"ui.default-site.congratulations": {
+		"defaultMessage": "Welcome page"
+	},
+	"ui.default-site.congratulations.text": {
+		"defaultMessage": "Handy to check that your server can be reached. It also tells everyone that you use Nginx Proxy Manager."
+	},
+	"ui.default-site.congratulations.title": {
+		"defaultMessage": "They see the welcome page of NPM"
+	},
+	"ui.default-site.example": {
+		"defaultMessage": "some-address.example.com"
+	},
+	"ui.default-site.failed": {
+		"defaultMessage": "Couldn't load the default site"
+	},
+	"ui.default-site.html": {
+		"defaultMessage": "Your own page"
+	},
+	"ui.default-site.html.text": {
+		"defaultMessage": "The same page for every address and every path."
+	},
+	"ui.default-site.html.title": {
+		"defaultMessage": "They see your own page"
+	},
+	"ui.default-site.keep": {
+		"defaultMessage": "Keep the rest of the address"
+	},
+	"ui.default-site.keep.text": {
+		"defaultMessage": "A visit to /photos goes on to /photos there. Turn it off to send everyone to the same page."
+	},
+	"ui.default-site.pick": {
+		"defaultMessage": "What they get"
+	},
+	"ui.default-site.problem.address": {
+		"defaultMessage": "This has to be a full web address, such as https://example.com, without spaces, quotes, braces or semicolons."
+	},
+	"ui.default-site.problem.address.missing": {
+		"defaultMessage": "Fill in where to send them."
+	},
+	"ui.default-site.problem.address.variable": {
+		"defaultMessage": "nginx doesn't know that variable. These work: $host, $request_uri, $uri, $args and $scheme."
+	},
+	"ui.default-site.problem.html": {
+		"defaultMessage": "Fill in what the page should show, or pick something else."
+	},
+	"ui.default-site.redirect": {
+		"defaultMessage": "Send them on"
+	},
+	"ui.default-site.redirect.text": {
+		"defaultMessage": "Browsers remember this one, so visitors keep going there for a while after you change it."
+	},
+	"ui.default-site.redirect.title": {
+		"defaultMessage": "They are sent on to another address"
+	},
+	"ui.default-site.refused": {
+		"defaultMessage": "nginx didn't accept that"
+	},
+	"ui.default-site.refused.text": {
+		"defaultMessage": "Until this is saved without a problem, visitors get the welcome page. The Nginx Proxy Manager log says more."
+	},
+	"ui.default-site.title": {
+		"defaultMessage": "When nobody is home"
+	},
+	"ui.default-site.visit": {
+		"defaultMessage": "Someone opens an address without a host"
+	},
+	"ui.default-site.visit.text": {
+		"defaultMessage": "A typo, a host you deleted, or a bot trying your IP address. This is only for http://. Over HTTPS nginx ends the connection right away, because it has no certificate for that name."
 	},
 	"ui.destination.host": {
 		"defaultMessage": "Host"
@@ -608,6 +1004,9 @@
 	"ui.leave.text": {
 		"defaultMessage": "Your changes to this host will be lost."
 	},
+	"ui.leave.text.any": {
+		"defaultMessage": "Your changes will be lost."
+	},
 	"ui.list.address": {
 		"defaultMessage": "Address {number}"
 	},
@@ -794,8 +1193,62 @@
 	"ui.logs.access": {
 		"defaultMessage": "Visits"
 	},
+	"ui.logs.activity": {
+		"defaultMessage": "Activity"
+	},
+	"ui.logs.all": {
+		"defaultMessage": "All"
+	},
+	"ui.logs.all-logs": {
+		"defaultMessage": "All logs"
+	},
+	"ui.logs.amount": {
+		"defaultMessage": "How much to look at"
+	},
+	"ui.logs.detail.address": {
+		"defaultMessage": "Address"
+	},
+	"ui.logs.detail.agent": {
+		"defaultMessage": "Browser or app"
+	},
+	"ui.logs.detail.duration": {
+		"defaultMessage": "Lasted"
+	},
+	"ui.logs.detail.part": {
+		"defaultMessage": "Part of NPM"
+	},
+	"ui.logs.detail.received": {
+		"defaultMessage": "Received"
+	},
+	"ui.logs.detail.referer": {
+		"defaultMessage": "Came from"
+	},
+	"ui.logs.detail.sent": {
+		"defaultMessage": "Sent"
+	},
+	"ui.logs.detail.status": {
+		"defaultMessage": "Answer"
+	},
+	"ui.logs.detail.target": {
+		"defaultMessage": "Sent to"
+	},
+	"ui.logs.detail.time": {
+		"defaultMessage": "Time"
+	},
+	"ui.logs.detail.visitor": {
+		"defaultMessage": "Visitor"
+	},
+	"ui.logs.download": {
+		"defaultMessage": "Download what is shown"
+	},
 	"ui.logs.empty": {
 		"defaultMessage": "Nothing in this log yet."
+	},
+	"ui.logs.empty.errors": {
+		"defaultMessage": "No errors here. That's good."
+	},
+	"ui.logs.end": {
+		"defaultMessage": "These are the last {count} lines of this log. The rest is in its file."
 	},
 	"ui.logs.error": {
 		"defaultMessage": "Errors"
@@ -803,14 +1256,146 @@
 	"ui.logs.failed": {
 		"defaultMessage": "Couldn't load this log"
 	},
+	"ui.logs.file": {
+		"defaultMessage": "The file is {file} on the server."
+	},
+	"ui.logs.file.size": {
+		"defaultMessage": "The file is {file} on the server ({size})."
+	},
+	"ui.logs.filter": {
+		"defaultMessage": "Show only"
+	},
+	"ui.logs.find": {
+		"defaultMessage": "Find an address, visitor or word"
+	},
+	"ui.logs.gone": {
+		"defaultMessage": "Host {id}"
+	},
+	"ui.logs.gone.text": {
+		"defaultMessage": "This host was deleted, or never existed. Its log stays on the server."
+	},
+	"ui.logs.group.dead": {
+		"defaultMessage": "Pages"
+	},
+	"ui.logs.group.proxy": {
+		"defaultMessage": "Hosts"
+	},
+	"ui.logs.group.redirection": {
+		"defaultMessage": "Redirects"
+	},
+	"ui.logs.group.server": {
+		"defaultMessage": "The server itself"
+	},
+	"ui.logs.group.stream": {
+		"defaultMessage": "Streams"
+	},
+	"ui.logs.letsencrypt": {
+		"defaultMessage": "Let's Encrypt"
+	},
+	"ui.logs.letsencrypt.text": {
+		"defaultMessage": "Requesting and renewing certificates"
+	},
+	"ui.logs.level.error": {
+		"defaultMessage": "Error"
+	},
+	"ui.logs.level.info": {
+		"defaultMessage": "Info"
+	},
+	"ui.logs.level.warning": {
+		"defaultMessage": "Warning"
+	},
+	"ui.logs.lines": {
+		"defaultMessage": "{count} lines"
+	},
+	"ui.logs.live": {
+		"defaultMessage": "Live"
+	},
+	"ui.logs.nothing": {
+		"defaultMessage": "Nothing here matches that. Older lines may."
+	},
+	"ui.logs.only-visitor": {
+		"defaultMessage": "Only this visitor"
+	},
+	"ui.logs.outcome.answered": {
+		"defaultMessage": "Answered"
+	},
+	"ui.logs.outcome.broken": {
+		"defaultMessage": "Broken"
+	},
+	"ui.logs.outcome.denied": {
+		"defaultMessage": "Turned away"
+	},
+	"ui.logs.outcome.error": {
+		"defaultMessage": "Errors"
+	},
+	"ui.logs.outcome.info": {
+		"defaultMessage": "Info"
+	},
+	"ui.logs.outcome.login": {
+		"defaultMessage": "Asked to log in"
+	},
+	"ui.logs.outcome.missing": {
+		"defaultMessage": "Not found"
+	},
+	"ui.logs.outcome.refused": {
+		"defaultMessage": "Refused"
+	},
+	"ui.logs.outcome.warning": {
+		"defaultMessage": "Warnings"
+	},
 	"ui.logs.pick": {
 		"defaultMessage": "Which log"
+	},
+	"ui.logs.port": {
+		"defaultMessage": "Port {port}"
 	},
 	"ui.logs.refresh": {
 		"defaultMessage": "Refresh"
 	},
+	"ui.logs.seconds": {
+		"defaultMessage": "{seconds} s"
+	},
+	"ui.logs.server-time": {
+		"defaultMessage": "Times are on the clock of the server."
+	},
+	"ui.logs.source": {
+		"defaultMessage": "Which log to show"
+	},
+	"ui.logs.source.find": {
+		"defaultMessage": "Find a host"
+	},
+	"ui.logs.source.nothing": {
+		"defaultMessage": "No host like that"
+	},
+	"ui.logs.sources.failed": {
+		"defaultMessage": "Couldn't load the list of hosts"
+	},
+	"ui.logs.system": {
+		"defaultMessage": "Nginx Proxy Manager"
+	},
+	"ui.logs.system.text": {
+		"defaultMessage": "What NPM did, and what went wrong"
+	},
 	"ui.logs.title": {
 		"defaultMessage": "Logs"
+	},
+	"ui.logs.to-host": {
+		"defaultMessage": "Open host"
+	},
+	"ui.logs.traffic": {
+		"defaultMessage": "Traffic"
+	},
+	"ui.logs.traffic.text": {
+		"defaultMessage": "Every visit nginx answered, and every error it ran into. Pick a host to see its own."
+	},
+	"ui.logs.traffic.title": {
+		"defaultMessage": "What goes through your server"
+	},
+	"ui.logs.unknown": {
+		"defaultMessage": "There is no such log. Pick another one."
+	},
+	"ui.logs.whole": {
+		"defaultMessage": "That is all there is in this log."
 	},
 	"ui.nav": {
 		"defaultMessage": "Main"
@@ -856,12 +1441,6 @@
 	},
 	"ui.no-permission.text": {
 		"defaultMessage": "Your account doesn't have access to it. An admin can change that."
-	},
-	"ui.not-built": {
-		"defaultMessage": "This page isn't rebuilt yet"
-	},
-	"ui.not-built.text": {
-		"defaultMessage": "It is still available in the original interface."
 	},
 	"ui.not-found": {
 		"defaultMessage": "Page not found"
@@ -925,6 +1504,15 @@
 	},
 	"ui.page.status.503.text": {
 		"defaultMessage": "Search engines come back later. Good during maintenance."
+	},
+	"ui.password.generate": {
+		"defaultMessage": "Make one up"
+	},
+	"ui.password.hide": {
+		"defaultMessage": "Hide the password"
+	},
+	"ui.password.show": {
+		"defaultMessage": "Show the password"
 	},
 	"ui.place.internet": {
 		"defaultMessage": "Internet"
@@ -1057,6 +1645,24 @@
 	},
 	"ui.security.https": {
 		"defaultMessage": "HTTPS"
+	},
+	"ui.setup.email": {
+		"defaultMessage": "For signing in. Let's Encrypt gets it too when you request a certificate."
+	},
+	"ui.setup.name": {
+		"defaultMessage": "Your name"
+	},
+	"ui.setup.password": {
+		"defaultMessage": "8 characters or more."
+	},
+	"ui.setup.submit": {
+		"defaultMessage": "Get started"
+	},
+	"ui.setup.text": {
+		"defaultMessage": "It's the first one, so it is an admin and can do everything. You can add others later."
+	},
+	"ui.setup.title": {
+		"defaultMessage": "Welcome. Let's make your account."
 	},
 	"ui.sign-in.wrong": {
 		"defaultMessage": "That login didn't work."
@@ -1471,6 +2077,198 @@
 	},
 	"ui.update": {
 		"defaultMessage": "Update to {version}"
+	},
+	"ui.users.about": {
+		"defaultMessage": "This is about NPM itself. Who gets in to your hosts is up to your access lists."
+	},
+	"ui.users.admin": {
+		"defaultMessage": "Admin"
+	},
+	"ui.users.admin.text": {
+		"defaultMessage": "Can change everything, see all logs and settings, and add or remove people."
+	},
+	"ui.users.area.accessLists": {
+		"defaultMessage": "access lists"
+	},
+	"ui.users.area.certificates": {
+		"defaultMessage": "certificates"
+	},
+	"ui.users.area.deadHosts": {
+		"defaultMessage": "pages"
+	},
+	"ui.users.area.proxyHosts": {
+		"defaultMessage": "proxy hosts"
+	},
+	"ui.users.area.redirectionHosts": {
+		"defaultMessage": "redirects"
+	},
+	"ui.users.area.streams": {
+		"defaultMessage": "streams"
+	},
+	"ui.users.area.title.accessLists": {
+		"defaultMessage": "Access lists"
+	},
+	"ui.users.area.title.certificates": {
+		"defaultMessage": "Certificates"
+	},
+	"ui.users.area.title.deadHosts": {
+		"defaultMessage": "Pages"
+	},
+	"ui.users.area.title.proxyHosts": {
+		"defaultMessage": "Proxy hosts"
+	},
+	"ui.users.area.title.redirectionHosts": {
+		"defaultMessage": "Redirects"
+	},
+	"ui.users.area.title.streams": {
+		"defaultMessage": "Streams"
+	},
+	"ui.users.can-sign-in": {
+		"defaultMessage": "Can sign in"
+	},
+	"ui.users.can-sign-in.text": {
+		"defaultMessage": "Turn it off to keep them out for now. It works right away, also where they are signed in already."
+	},
+	"ui.users.can.admin": {
+		"defaultMessage": "Admin: sees and changes everything."
+	},
+	"ui.users.can.admin.own": {
+		"defaultMessage": "Admin, but only sees the hosts, lists and certificates they added themselves."
+	},
+	"ui.users.can.both": {
+		"defaultMessage": "Manages {manages}, and sees {sees}."
+	},
+	"ui.users.can.manage": {
+		"defaultMessage": "Manages {manages}."
+	},
+	"ui.users.can.nothing": {
+		"defaultMessage": "Can sign in, but sees nothing."
+	},
+	"ui.users.can.see": {
+		"defaultMessage": "Sees {sees}."
+	},
+	"ui.users.create": {
+		"defaultMessage": "Add"
+	},
+	"ui.users.delete.off": {
+		"defaultMessage": "To keep them out for a while, turn off \"Can sign in\" instead."
+	},
+	"ui.users.delete.text": {
+		"defaultMessage": "They can't sign in any more. Their hosts, lists and certificates stay."
+	},
+	"ui.users.email.text": {
+		"defaultMessage": "For signing in, and what Let's Encrypt gets with the certificates requested from this account."
+	},
+	"ui.users.extra": {
+		"defaultMessage": "Hosts of others{count, plural, =0 {} other { (#)}}"
+	},
+	"ui.users.extra.find": {
+		"defaultMessage": "Find a host"
+	},
+	"ui.users.extra.nothing": {
+		"defaultMessage": "No host matches that."
+	},
+	"ui.users.extra.text": {
+		"defaultMessage": "They can use these as if they had added them, on top of their own."
+	},
+	"ui.users.failed": {
+		"defaultMessage": "Couldn't load the users"
+	},
+	"ui.users.find": {
+		"defaultMessage": "Find a name or email address"
+	},
+	"ui.users.level.hidden": {
+		"defaultMessage": "Hidden"
+	},
+	"ui.users.level.manage": {
+		"defaultMessage": "Manage"
+	},
+	"ui.users.level.view": {
+		"defaultMessage": "View"
+	},
+	"ui.users.name": {
+		"defaultMessage": "Name"
+	},
+	"ui.users.needed.accessLists": {
+		"defaultMessage": "Proxy hosts need these in view."
+	},
+	"ui.users.needed.certificates": {
+		"defaultMessage": "Hosts need these in view."
+	},
+	"ui.users.new": {
+		"defaultMessage": "Add someone"
+	},
+	"ui.users.nickname": {
+		"defaultMessage": "What NPM calls them"
+	},
+	"ui.users.nickname.text": {
+		"defaultMessage": "Shown in the corner. The first name, if you leave it empty."
+	},
+	"ui.users.nothing": {
+		"defaultMessage": "No one matches that."
+	},
+	"ui.users.off": {
+		"defaultMessage": "Can't sign in"
+	},
+	"ui.users.password.keep": {
+		"defaultMessage": "Leave empty to keep the one they have. A new one signs them out everywhere."
+	},
+	"ui.users.password.new": {
+		"defaultMessage": "New password"
+	},
+	"ui.users.password.text": {
+		"defaultMessage": "8 characters or more. NPM doesn't send it to them, so pass it on yourself."
+	},
+	"ui.users.permissions": {
+		"defaultMessage": "What they can do"
+	},
+	"ui.users.problem.email": {
+		"defaultMessage": "Fill in an email address, such as anna@example.com."
+	},
+	"ui.users.problem.name": {
+		"defaultMessage": "Fill in a name."
+	},
+	"ui.users.problem.password": {
+		"defaultMessage": "A password needs 8 to 64 characters."
+	},
+	"ui.users.sign-in-as": {
+		"defaultMessage": "Use NPM as them"
+	},
+	"ui.users.sign-in-as.off": {
+		"defaultMessage": "They can't sign in, so you can't either."
+	},
+	"ui.users.sign-in-as.save": {
+		"defaultMessage": "Save your changes first."
+	},
+	"ui.users.sign-in-as.text": {
+		"defaultMessage": "To see what they see. What you change then is written down as done by them."
+	},
+	"ui.users.title": {
+		"defaultMessage": "{count, plural, =0 {Nobody can sign in} one {One person can sign in} other {# people can sign in}}"
+	},
+	"ui.users.unfinished": {
+		"defaultMessage": "They were added, but not everything was saved. Save again to finish."
+	},
+	"ui.users.unknown": {
+		"defaultMessage": "This user doesn't exist any more."
+	},
+	"ui.users.visibility": {
+		"defaultMessage": "Which things they see"
+	},
+	"ui.users.visibility.all": {
+		"defaultMessage": "Everything"
+	},
+	"ui.users.visibility.user": {
+		"defaultMessage": "Only what they add themselves"
+	},
+	"ui.users.whose.all": {
+		"defaultMessage": "That includes what others added."
+	},
+	"ui.users.whose.own": {
+		"defaultMessage": "Only what they add themselves{extra, plural, =0 {} one {, and one host of others} other {, and # hosts of others}}."
+	},
+	"ui.users.you": {
+		"defaultMessage": "You"
 	},
 	"ui.view-only": {
 		"defaultMessage": "You can look at this host, but not change it."

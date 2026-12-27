@@ -8,9 +8,10 @@ import type { SaveMode } from "./useEditor";
 interface Props {
 	/** "saved" only says so, null shows nothing */
 	mode: SaveMode;
-	type: HostType;
+	/** Of a new host */
+	type?: HostType;
 	busy: boolean;
-	requesting: boolean;
+	requesting?: boolean;
 	error: ReactNode;
 	onSave: () => void;
 	onUndo: () => void;

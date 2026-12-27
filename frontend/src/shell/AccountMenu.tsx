@@ -22,7 +22,7 @@ const RELEASES = "https://github.com/NginxProxyManager/nginx-proxy-manager/relea
 export function AccountMenu({ className }: { className?: string }) {
 	const navigate = useNavigate();
 	const { data: user } = useUser("me");
-	const { logout } = useAuthState();
+	const { logout, actingAs } = useAuthState();
 	const { theme, toggleTheme } = useTheme();
 	const { data: health } = useHealth();
 	const { data: update } = useCheckVersion();
@@ -69,7 +69,7 @@ export function AccountMenu({ className }: { className?: string }) {
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onSelect={logout}>
 					<IconLogout />
-					<T id="user.logout" />
+					<T id={actingAs ? "ui.acting.back" : "user.logout"} />
 				</DropdownMenuItem>
 				{version ? (
 					<DropdownMenuItem asChild>

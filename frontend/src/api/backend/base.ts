@@ -49,7 +49,8 @@ function buildBody(data?: Record<string, any>): string | undefined {
 async function processResponse(response: Response, preserveResponseKeys = false) {
 	const payload = await response.json();
 	if (!response.ok) {
-		if (response.status === 401) {
+		// Also when the account was turned off or deleted, which the server answers in another way
+		if (response.status === 401 || payload.error?.message === "User cannot be loaded for Token") {
 			// Force logout user and reload the page if Unauthorized
 			AuthStore.clear();
 			queryClient.clear();

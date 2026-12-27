@@ -4,7 +4,7 @@ import { cn } from "src/lib/utils";
 interface Props<V extends string | number> {
 	/** Names the group for screen readers */
 	label: string;
-	options: { value: V; label: ReactNode }[];
+	options: { value: V; label: ReactNode; disabled?: boolean }[];
 	value: V | null;
 	onChange: (value: V) => void;
 	invalid?: boolean;
@@ -36,6 +36,7 @@ export function Pills<V extends string | number>(props: Props<V>) {
 						"hover:border-mute hover:text-text has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-text has-focus-visible:outline-offset-2",
 						"has-checked:border-(--tone,var(--solid)) has-checked:bg-(--tone,var(--solid)) has-checked:font-semibold has-checked:text-bg",
 						invalid && "border-bad",
+						option.disabled && "pointer-events-none opacity-45",
 					)}
 				>
 					<input
@@ -43,6 +44,7 @@ export function Pills<V extends string | number>(props: Props<V>) {
 						name={name}
 						className="sr-only"
 						checked={option.value === value}
+						disabled={option.disabled}
 						onChange={() => onChange(option.value)}
 						// Clicking what is already picked confirms it, but isn't a change to the browser
 						onClick={() => option.value === value && onChange(option.value)}

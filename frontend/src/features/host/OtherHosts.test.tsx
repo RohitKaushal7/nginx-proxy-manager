@@ -118,7 +118,7 @@ describe("the pages of redirects, streams and pages without an app", () => {
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("old");
 		expect(screen.getByRole("status")).toHaveTextContent("Sent on to another address");
 		expect(field("New address")).toHaveValue("new.example.com");
-		expect(screen.queryByRole("button", { name: "Logs" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Logs" })).toBeVisible();
 		expect(screen.queryByText("Trust the proxy in front")).toBeNull();
 		expect(api.getAccessLists).not.toHaveBeenCalled();
 

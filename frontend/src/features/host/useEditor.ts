@@ -180,6 +180,7 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 
 	return {
 		type: kind.type,
+		isAdmin: may.config,
 		host,
 		isNew,
 		viewOnly: !may.manage,

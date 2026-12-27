@@ -41,12 +41,6 @@ export const NoPermission = () => (
 	</Message>
 );
 
-export const NotBuilt = () => (
-	<Message title={<T id="ui.not-built" />} action={toHosts}>
-		<T id="ui.not-built.text" />
-	</Message>
-);
-
 export const Loading = () => (
 	<div className="grid min-h-[60vh] place-items-center text-mute" role="status">
 		<span className="flex items-center gap-3">

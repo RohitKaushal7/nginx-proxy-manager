@@ -2,14 +2,24 @@ import { IconLanguage, IconMoon, IconSun } from "@tabler/icons-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "src/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "src/components/ui/dropdown-menu";
-import { Input } from "src/components/ui/input";
-import { useAuthState, useTheme } from "src/context";
+import { useTheme } from "src/context";
 import { useHealth } from "src/hooks";
 import { intl, T } from "src/locale";
 import { Languages } from "src/shell/Languages";
 import { Logo } from "src/shell/Logo";
 
-interface Props {
+/** The page around a form for someone who isn't signed in yet */
+export function SignInPage({ children }: { children: ReactNode }) {
+	return (
+		<main className="mx-auto grid min-h-dvh max-w-sm content-center px-6 py-12">
+			<Logo className="mb-8 size-10" />
+			{children}
+			<Preferences />
+		</main>
+	);
+}
+
+interface FormProps {
 	title: ReactNode;
 	submit: ReactNode;
 	onSubmit: (data: FormData) => Promise<void>;
@@ -17,7 +27,7 @@ interface Props {
 	extra?: ReactNode;
 }
 
-function SignInForm({ title, submit, onSubmit, children, extra }: Props) {
+export function SignInForm({ title, submit, onSubmit, children, extra }: FormProps) {
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 
@@ -52,18 +62,6 @@ function SignInForm({ title, submit, onSubmit, children, extra }: Props) {
 	);
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		// biome-ignore lint/a11y/noLabelWithoutControl: the control is passed in as children
-		<label className="grid gap-1.5">
-			<span className="text-mute">
-				<T id={label} />
-			</span>
-			{children}
-		</label>
-	);
-}
-
 function Preferences() {
 	const { theme, toggleTheme } = useTheme();
 	const version = useHealth().data?.version;
@@ -91,65 +89,6 @@ function Preferences() {
 			{version ? (
 				<span className="ms-auto">{`v${version.major}.${version.minor}.${version.revision}`}</span>
 			) : null}
-		</div>
-	);
-}
-
-export default function Login() {
-	const { login, verifyTwoFactor, cancelTwoFactor, twoFactorChallenge } = useAuthState();
-
-	return (
-		<div className="mx-auto grid min-h-dvh max-w-sm content-center px-6 py-12">
-			<Logo className="mb-8 size-10" />
-			{twoFactorChallenge ? (
-				<SignInForm
-					key="code"
-					title={<T id="login.2fa-title" />}
-					submit={<T id="login.2fa-verify" />}
-					onSubmit={(data) => verifyTwoFactor(String(data.get("code")))}
-					extra={
-						<Button type="button" variant="ghost" onClick={cancelTwoFactor}>
-							<T id="cancel" />
-						</Button>
-					}
-				>
-					<p className="text-mute">
-						<T id="login.2fa-description" />
-					</p>
-					<Field label="login.2fa-code">
-						<Input
-							name="code"
-							inputMode="numeric"
-							autoComplete="one-time-code"
-							required
-							minLength={6}
-							maxLength={20}
-							autoFocus
-						/>
-					</Field>
-				</SignInForm>
-			) : (
-				<SignInForm
-					key="login"
-					title={<T id="login.title" />}
-					submit={<T id="sign-in" />}
-					onSubmit={(data) => login(String(data.get("email")), String(data.get("password")))}
-				>
-					<Field label="email-address">
-						<Input name="email" type="email" autoComplete="username" required autoFocus />
-					</Field>
-					<Field label="password">
-						<Input
-							name="password"
-							type="password"
-							autoComplete="current-password"
-							required
-							maxLength={255}
-						/>
-					</Field>
-				</SignInForm>
-			)}
-			<Preferences />
 		</div>
 	);
 }
