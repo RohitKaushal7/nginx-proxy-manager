@@ -37,7 +37,7 @@ export function HostTile({ host, lists, place }: Props) {
 			<AppIcon name={name} forwardHost={proxy?.forwardHost} domain={domains[0]} />
 			<span className="min-w-0 leading-tight">
 				<span className="flex gap-1.5">
-					<span className="truncate font-semibold text-[15.5px] tracking-[-0.01em]" dir="ltr">
+					<span className="relative truncate font-semibold text-[15.5px] tracking-[-0.01em]" dir="ltr">
 						{name}
 						<span className="sr-only">{suffix}</span>
 					</span>

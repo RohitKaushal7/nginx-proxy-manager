@@ -90,16 +90,28 @@
 		"defaultMessage": "Always answer with \"not found\""
 	},
 	"ui.group.either.about": {
+		"defaultMessage": "Anyone with a login, or from {places}"
+	},
+	"ui.group.either.many.about": {
 		"defaultMessage": "Allowed addresses, or anyone with a login"
 	},
 	"ui.group.hidden.about": {
 		"defaultMessage": "You can't see the rules of this list"
 	},
 	"ui.group.ip-pw.about": {
+		"defaultMessage": "Only {places}, with a login"
+	},
+	"ui.group.ip-pw.many.about": {
 		"defaultMessage": "Allowed addresses, with a login"
 	},
 	"ui.group.ip.about": {
+		"defaultMessage": "Only {places}"
+	},
+	"ui.group.ip.many.about": {
 		"defaultMessage": "Allowed addresses only"
+	},
+	"ui.group.nobody.about": {
+		"defaultMessage": "Nobody gets in"
 	},
 	"ui.group.public": {
 		"defaultMessage": "Public"
@@ -126,22 +138,22 @@
 		"defaultMessage": "Access list"
 	},
 	"ui.headline.address": {
-		"defaultMessage": "From {place}, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+		"defaultMessage": "From {place}, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
 	"ui.headline.empty": {
 		"defaultMessage": "No hosts yet"
 	},
 	"ui.headline.internet": {
-		"defaultMessage": "From the internet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+		"defaultMessage": "From the internet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
 	"ui.headline.local": {
-		"defaultMessage": "On your local network, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+		"defaultMessage": "On your local network, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
 	"ui.headline.plain": {
 		"defaultMessage": "{count, plural, one {# host} other {# hosts}}"
 	},
 	"ui.headline.tailnet": {
-		"defaultMessage": "On your tailnet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+		"defaultMessage": "On your tailnet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
 	"ui.host.broken": {
 		"defaultMessage": "Needs a fix"
@@ -185,8 +197,14 @@
 	"ui.place.local": {
 		"defaultMessage": "Local network"
 	},
+	"ui.place.local.phrase": {
+		"defaultMessage": "your local network"
+	},
 	"ui.place.tailnet": {
 		"defaultMessage": "Tailnet"
+	},
+	"ui.place.tailnet.phrase": {
+		"defaultMessage": "your tailnet"
 	},
 	"ui.retry": {
 		"defaultMessage": "Try again"

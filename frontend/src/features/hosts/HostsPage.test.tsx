@@ -75,6 +75,7 @@ describe("HostsPage", () => {
 		expect(await group("Public")).toHaveTextContent("Opens");
 		expect(await group("family")).toHaveTextContent("Asks for a login");
 		expect(await group("tailnet-only")).toHaveTextContent("Turned away");
+		expect(await group("tailnet-only")).toHaveTextContent("Only your tailnet");
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("From the internet, 1 of 3 hosts is open");
 		expect(within(await group("family")).getByRole("link")).toHaveAttribute("href", "/hosts/proxy/2");
 	});
@@ -85,6 +86,17 @@ describe("HostsPage", () => {
 		expect(await group("tailnet-only")).toHaveTextContent("Opens");
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("On your tailnet, 2 of 3 hosts are open");
 		expect(screen.getByRole("button", { name: "Tailnet" })).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("names the places a list lets in", async () => {
+		const rules = ["192.168.1.0/24", "100.64.0.0/10"];
+		api.getAccessLists.mockResolvedValue([
+			list(1, "both", rules, 1),
+			{ ...list(2, "nobody", []), clients: [{ address: "10.0.0.1", directive: "deny" }] },
+		]);
+		show();
+		expect(await group("both")).toHaveTextContent("Only your local network and your tailnet, with a login");
+		expect(await group("nobody")).toHaveTextContent("Nobody gets in");
 	});
 
 	it("has no switch when no list limits addresses", async () => {

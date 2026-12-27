@@ -4,6 +4,7 @@ import { T } from "src/locale";
 import { Loading } from "src/shell/Message";
 import { FindField } from "./FindField";
 import { Headline } from "./Headline";
+import { HostGroupCard, isGated } from "./HostGroupCard";
 import { HostMap } from "./HostMap";
 import { parseAdd } from "./lib/addInput";
 import { countHosts, filterGroups, type HostGroup } from "./lib/groups";
@@ -28,6 +29,8 @@ export default function HostsPage() {
 	// The map stays as it is while a new host is typed
 	const isAdding = canAdd.includes("proxy") && parseAdd(query) !== null;
 	const shown = isAdding ? groups : filterGroups(groups, query);
+	const gated = shown.filter(isGated);
+	const others = shown.filter((group) => !isGated(group));
 
 	return (
 		<div className="grid gap-x-10 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:px-9 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -71,11 +74,21 @@ export default function HostsPage() {
 						groups={[nothingYet]}
 						lists={lists}
 						place={place}
+						places={places}
 						moves={0}
 						empty={<T id={canAdd.includes("proxy") ? "ui.empty.add" : "ui.empty"} />}
 					/>
 				) : null}
-				{shown.length ? <HostMap groups={shown} lists={lists} place={place} moves={moves} /> : null}
+				{gated.length ? (
+					<HostMap groups={gated} lists={lists} place={place} places={places} moves={moves} />
+				) : null}
+				{others.length ? (
+					<div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] sm:ps-28 lg:ps-32">
+						{others.map((group) => (
+							<HostGroupCard key={group.id} group={group} lists={lists} place={place} places={places} />
+						))}
+					</div>
+				) : null}
 				{hosts.length && !shown.length ? (
 					<p className="py-6 text-lg text-mute">
 						<T id="ui.find.nothing" />

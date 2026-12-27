@@ -10,3 +10,7 @@ export function PlaceIcon({ place, size }: { place: Place; size: number }) {
 }
 
 export const placeName = ({ kind, label }: Place): string => label ?? intl.formatMessage({ id: `ui.place.${kind}` });
+
+/** The place inside a sentence, such as "your tailnet" */
+export const placePhrase = ({ kind, label }: Place): string =>
+	label ?? intl.formatMessage({ id: `ui.place.${kind}.phrase` });

@@ -34,7 +34,7 @@ export function Headline({ counts, place, hosts, fix }: Props) {
 
 	return (
 		<div className="mb-5">
-			<h1 className="max-w-[15em] text-balance font-semibold text-[clamp(1.75rem,5.2vw,2.875rem)] leading-[1.06] tracking-[-0.035em]">
+			<h1 className="max-w-[15em] text-balance font-semibold text-[clamp(1.75rem,5.2vw,2.875rem)] lg:text-[2.1rem] xl:text-[2.45rem] leading-[1.06] tracking-[-0.035em]">
 				{title}
 			</h1>
 			<p className="mt-2 text-base text-mute">

@@ -11,6 +11,7 @@ interface Props {
 	groups: HostGroup[];
 	lists: Map<number, AccessList>;
 	place: Place;
+	places: Place[];
 	/** Goes up each time the visitor moves somewhere else, to send a pulse along the lines */
 	moves: number;
 	empty?: ReactNode;
@@ -23,7 +24,7 @@ interface Line {
 }
 
 /** The visitor on one side, a gate per access list on the other, and a line to each */
-export function HostMap({ groups, lists, place, moves, empty }: Props) {
+export function HostMap({ groups, lists, place, places, moves, empty }: Props) {
 	const mapRef = useRef<HTMLDivElement>(null);
 	const orbRef = useRef<HTMLDivElement>(null);
 	const [lines, setLines] = useState<Line[]>([]);
@@ -111,7 +112,7 @@ export function HostMap({ groups, lists, place, moves, empty }: Props) {
 				<PlaceIcon place={place} size={26} />
 			</div>
 			{groups.map((group) => (
-				<HostGroupCard key={group.id} group={group} lists={lists} place={place} empty={empty} />
+				<HostGroupCard key={group.id} group={group} lists={lists} place={place} places={places} empty={empty} />
 			))}
 		</div>
 	);

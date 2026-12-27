@@ -31,7 +31,7 @@ function SignInForm({ title, submit, onSubmit, children, extra }: Props) {
 
 	return (
 		<form onSubmit={handleSubmit} className="grid gap-4">
-			<h1 className="mb-2 text-balance font-semibold text-4xl leading-tight tracking-[-0.03em]">{title}</h1>
+			<h1 className="mb-2 font-semibold text-3xl leading-tight tracking-[-0.03em]">{title}</h1>
 			{children}
 			{error ? (
 				<p role="alert" className="text-bad">
@@ -101,13 +101,7 @@ export default function Login() {
 					onSubmit={(data) => login(String(data.get("email")), String(data.get("password")))}
 				>
 					<Field label="email-address">
-						<Input
-							name="email"
-							type="email"
-							autoComplete="username"
-							required
-							autoFocus
-						/>
+						<Input name="email" type="email" autoComplete="username" required autoFocus />
 					</Field>
 					<Field label="password">
 						<Input
