@@ -1,13 +1,13 @@
-import { IconAlertTriangle, IconPower } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowsSplit2, IconCode, IconPower } from "@tabler/icons-react";
 import type { AccessList } from "src/api/backend";
 import { cn } from "src/lib/utils";
-import { T } from "src/locale";
+import { intl, T } from "src/locale";
 import { AppIcon } from "./AppIcon";
-import { GATES } from "./describe";
+import { aboutList, GATES } from "./describe";
 import type { HostProps } from "./HostTile";
 import { hostState } from "./hostState";
 import { describeList } from "./lib/groups";
-import { hostReach, mainListId, type Reach } from "./lib/reach";
+import { getPlaces, hostReach, mainListId, type Reach } from "./lib/reach";
 import { customPaths } from "./lib/url";
 import { placeName } from "./PlaceIcon";
 import { RouteLines } from "./RouteLines";
@@ -22,9 +22,12 @@ export function HostCard({ host, lists, place }: HostProps) {
 	const state = hostState(host, lists, place);
 	const reach = proxy ? hostReach(proxy, lists, place) : "open";
 	const listId = proxy ? mainListId(proxy) : 0;
-	const listName = lists.get(listId)?.name ?? (proxy?.accessListId === listId ? proxy?.accessList?.name : undefined);
+	const list = lists.get(listId);
+	const listName = list?.name ?? (proxy?.accessListId === listId ? proxy?.accessList?.name : undefined);
 	const works = enabled && !broken;
-	const Gate = reach === "path" || reach === "custom" ? GATES.some.icon : GATES[reach].icon;
+	const StateIcon = reach === "path" ? IconArrowsSplit2 : reach === "custom" ? IconCode : null;
+	// The icon says what someone at the chosen place gets
+	const Gate = works ? GATES[StateIcon ? "some" : (reach as Reach)].icon : GATES.closed.icon;
 
 	return (
 		<div style={{ "--tone": `var(--${toneOf(listId, lists)})` } as React.CSSProperties}>
@@ -39,11 +42,7 @@ export function HostCard({ host, lists, place }: HostProps) {
 					<p className="wrap-anywhere font-semibold text-lg leading-tight tracking-[-0.02em]" dir="auto">
 						{name}
 					</p>
-					{proxy ? (
-						<p className="wrap-anywhere text-mute text-sm">
-							{listId ? listName || <T id="ui.group.unnamed" /> : <T id="ui.group.public" />}
-						</p>
-					) : (
+					{proxy ? null : (
 						<p className="text-mute text-sm">
 							<T id={`ui.group.${type}`} />
 						</p>
@@ -70,17 +69,36 @@ export function HostCard({ host, lists, place }: HostProps) {
 						</span>
 					</li>
 				) : null}
-				{works && proxy ? (
-					<li className="flex items-center gap-2">
+				{proxy ? (
+					<li className="flex gap-2">
 						<Gate
 							size={16}
 							stroke={2.2}
-							aria-hidden="true"
-							className={cn("shrink-0", reach === "closed" ? "text-mute" : "text-(--tone)")}
+							role="img"
+							aria-label={`${placeName(place)}: ${intl.formatMessage({ id: state ?? GATES[reach as Reach].label })}`}
+							className={cn(
+								"mt-0.5 shrink-0",
+								!works || reach === "closed" || reach === "unknown" ? "text-mute" : "text-(--tone)",
+							)}
 						/>
-						<span>
-							{placeName(place)}: <T id={state ?? GATES[reach as Reach].label} />
+						<span className="wrap-anywhere min-w-0">
+							<b className="font-semibold">
+								{listId ? listName || <T id="ui.group.unnamed" /> : <T id="ui.group.public" />}
+							</b>{" "}
+							<span className="text-mute">
+								<T
+									{...(listId
+										? aboutList({ ...describeList(list), list }, getPlaces([...lists.values()]))
+										: { id: "ui.group.public.about" })}
+								/>
+							</span>
 						</span>
+					</li>
+				) : null}
+				{works && StateIcon && state ? (
+					<li className="flex items-center gap-2">
+						<StateIcon size={16} stroke={2.2} aria-hidden="true" className="shrink-0 text-mute" />
+						<T id={state} />
 					</li>
 				) : null}
 				{works && !proxy ? (

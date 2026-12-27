@@ -263,7 +263,8 @@ describe("HostsPage", () => {
 		expect(card).toHaveTextContent("http://photos.ts.example.com");
 		expect(card).toHaveTextContent("/api → http://api:81");
 		expect(card).toHaveTextContent("http://photos:80");
-		expect(card).toHaveTextContent("Internet: Asks for a login");
+		expect(card).toHaveTextContent("family Anyone with a login");
+		expect(within(card as HTMLElement).getByRole("img", { name: "Internet: Asks for a login" })).toBeVisible();
 
 		fireEvent.focus(await tile(/^broken/));
 		expect(await screen.findByText(/Open it to see why/)).toBeVisible();
