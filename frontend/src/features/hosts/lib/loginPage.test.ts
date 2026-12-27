@@ -24,7 +24,7 @@ describe("the login page in nginx config", () => {
 
 	it("asks for the logins of the right list, and is left out without one", () => {
 		const written = writeLoginPage("", 5);
-		expect(written.match(/\("\d+"/g)).toEqual(Array(6).fill('("5"'));
+		expect(written.match(/\("\d+"/g)).toEqual(Array(7).fill('("5"'));
 		expect(writeLoginPage("a on;", 0)).toBe("a on;");
 	});
 

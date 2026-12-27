@@ -67,9 +67,10 @@ const VERSION = `npm_login_${[...LUA].reduce((hash, char) => (hash * 33 + char.c
 const call = (name: string, ...args: string[]) =>
 	`local page = package.loaded.${VERSION} if page then page.${name}(${args.join(", ")}) end`;
 
-const endpoint = (path: string, name: string, list: number) =>
+const endpoint = (path: string, name: string, list: number, more: string[] = []) =>
 	[
 		`location = ${path} {`,
+		...more,
 		"  auth_basic off;",
 		"  client_max_body_size 32k;",
 		"  client_body_buffer_size 32k;",
@@ -80,8 +81,7 @@ const endpoint = (path: string, name: string, list: number) =>
 const write = (list: number): string =>
 	[
 		START,
-		'set $npm_login "";',
-		'set $npm_hints "";',
+		"uninitialized_variable_warn off;",
 		"error_page 401 @npm_login;",
 		"rewrite_by_lua_block {",
 		`  if not package.loaded.${VERSION} then`,
@@ -91,7 +91,7 @@ const write = (list: number): string =>
 		"  end",
 		`  ${call("check", `"${list}"`)}`,
 		"}",
-		`header_filter_by_lua_block { ${call("answer")} }`,
+		`header_filter_by_lua_block { ${call("answer", `"${list}"`)} }`,
 		"location @npm_login {",
 		"  auth_basic off;",
 		`  header_filter_by_lua_block { ${call("header")} }`,
@@ -107,7 +107,8 @@ const write = (list: number): string =>
 		"}",
 		endpoint("/.npm-login", "sign_in", list),
 		endpoint("/.npm-login/enter", "enter", list),
-		endpoint("/.npm-login/out", "sign_out", list),
+		// Makes these known to nginx. Anywhere else it would empty them when it starts over inside of a request.
+		endpoint("/.npm-login/out", "sign_out", list, ['  set $npm_login "";', '  set $npm_hints "";']),
 		endpoint("/.npm-login/ticket", "vouch", list),
 		END,
 	].join("\n");
@@ -142,7 +143,7 @@ const withoutComments = (config = "") => config.replace(/^\s*#.*$/gm, "");
  * In the config of a path, any page for errors replaces the ones of the whole host.
  */
 export const conflictsWithLoginPage = (config: string, paths: (string | undefined)[] = []): boolean =>
-	/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua\w*|proxy_intercept_errors\s+on|expires\s+(?!off)|add_header\s+["']?Cache-Control|error_page\s+(?:\d+\s+)*401\b|location\s*(?:=\s*)?\/\.npm-login|location\s*@npm_login)/.test(
+	/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua\w*|proxy_intercept_errors\s+on|expires\s+(?!off)|add_header\s+["']?Cache-Control|error_page\s+(?:\d+\s+)*401\b|location\s*(?:=\s*)?\/\.npm-login|location\s*@npm_login|uninitialized_variable_warn\s)/i.test(
 		withoutComments(config),
 	) ||
 	paths.some((path) =>

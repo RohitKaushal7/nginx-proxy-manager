@@ -13,10 +13,11 @@
  * changes whenever the list is saved, which ends every session.
  */
 export const LUA = String.raw`
-local M = { ends = 0, size = 0, count = {}, waiting = {} }
+local M = { ends = 0, size = 0, count = {}, good = {}, waiting = {} }
 local DAYS, TICKET = 30 * 24 * 60 * 60, 30
--- For each process of nginx: wrong logins in five minutes for a name from one address, for one address, for a name
-local WINDOW, NAME, ADDRESS, MANY, ROOM = 300, 10, 40, 50, 100000
+-- For each process of nginx: tries in five minutes for a name from one address, for one address, for a name,
+-- and through one proxy. Then how many things to remember.
+local WINDOW, NAME, ADDRESS, MANY, PROXY, ROOM = 300, 20, 40, 60, 2000, 100000
 
 -- The password file, unless NPM starts to write passwords in a way this page can't check
 local function passwords(list)
@@ -102,24 +103,58 @@ local function is_right(list, name, password)
   return apr1(password, salt) == hash
 end
 
--- Behind a proxy everyone has its address. Then what it says about the visitor has to do.
+local ffi = require("ffi")
+pcall(ffi.cdef, "int inet_pton(int af, const char *src, void *dst);")
+
+local function to_bytes(text)
+  local v6 = text:find(":", 1, true)
+  local buffer = ffi.new("unsigned char[16]")
+  return ffi.C.inet_pton(v6 and 10 or 2, text, buffer) == 1 and ffi.string(buffer, v6 and 16 or 4)
+end
+
+-- Private networks, and the ranges of Cloudflare and CloudFront that NPM keeps up to date
+local proxies = {}
+local function add_proxy(text)
+  local address, size = text:match("^([%x.:]+)/(%d+)$")
+  local base = address and to_bytes(address)
+  if base then proxies[#proxies + 1] = { base = base, size = tonumber(size) } end
+end
+for range in ("10.0.0.0/8 127.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10 ::1/128"):gmatch("%S+") do
+  add_proxy(range)
+end
+local ranges = io.open("/etc/nginx/conf.d/include/ip_ranges.conf", "r")
+for line in (ranges and ranges:read("*a") or ""):gmatch("[^\n]+") do add_proxy(line:match("^set_real_ip_from%s+([^;%s]+)") or "") end
+if ranges then ranges:close() end
+
+local function is_proxy(address)
+  for _, range in ipairs(proxies) do
+    local whole = math.floor(range.size / 8)
+    if #range.base == #address and range.base:sub(1, whole) == address:sub(1, whole) then
+      local rest = 2 ^ (8 - range.size % 8)
+      if rest == 256 or math.floor(range.base:byte(whole + 1) / rest) == math.floor(address:byte(whole + 1) / rest) then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- Behind a proxy everyone has its address. The last one it lists is the one it saw itself. The ones before
+-- that can be made up by the visitor.
 local function visitor()
   local address = ngx.var.binary_remote_addr
-  local a, b = address:byte(1, 2)
-  local forwarded = ""
-  if #address == 4 then
-    if a == 10 or a == 127 or (a == 172 and b >= 16 and b < 32) or (a == 192 and b == 168) then
-      forwarded = ngx.var.http_cf_connecting_ip or ngx.var.http_x_forwarded_for or ""
-    end
-  else
-    -- Someone with IPv6 has a whole network of addresses
-    address = address:sub(1, 8)
+  local proxy, seen = is_proxy(address) and ngx.md5(address), nil
+  if proxy then
+    local list = ngx.var.http_x_forwarded_for
+    seen = list and to_bytes(list:sub(-60):match("([%x.:]+)%s*$") or "")
   end
-  return ngx.md5(address .. forwarded:sub(1, 200))
+  address = seen or address
+  -- Someone with IPv6 has a whole network of addresses
+  return ngx.md5(#address == 16 and address:sub(1, 8) or address), seen and proxy
 end
 
 local function count(key, add)
-  if ngx.time() > M.ends then M.ends, M.size, M.count = ngx.time() + WINDOW, 0, {} end
+  if ngx.time() > M.ends then M.ends, M.size, M.count, M.good = ngx.time() + WINDOW, 0, {}, {} end
   local known = M.count[key]
   if add == 0 or (not known and M.size >= ROOM) then return known or 0 end
   if not known then M.size = M.size + 1 end
@@ -127,33 +162,46 @@ local function count(key, add)
   return M.count[key]
 end
 
+-- Someone who reaches nginx past the proxy can still make up addresses. After many tries it counts as one visitor.
+local function counted()
+  local who, proxy = visitor()
+  return proxy and count("p" .. proxy, 0) >= PROXY and proxy or who, proxy
+end
+
+local function pair(who, name) return ngx.md5(who .. ngx.md5(name)) end
+local function login_key(who, name, password) return ngx.md5(who .. ngx.md5(name) .. ngx.md5(password)) end
+
 local function is_blocked(name)
-  local who = visitor()
-  return count("a" .. who, 0) >= ADDRESS or count(ngx.md5(who .. name), 0) >= NAME
+  local who = counted()
+  return count("a" .. who, 0) >= ADDRESS or count(pair(who, name), 0) >= NAME
+end
+
+local function was_tried(name)
+  local who, proxy = counted()
+  count("a" .. who, 1)
+  count(pair(who, name), 1)
+  count("n" .. ngx.md5(name), 1)
+  if proxy then count("p" .. proxy, 1) end
 end
 
 -- An app that keeps sending the same old password counts once
 local function was_wrong(name, password)
-  local who = visitor()
-  if count(ngx.md5(who .. name .. "\n" .. password), 1) > 1 then return end
-  count("a" .. who, 1)
-  count(ngx.md5(who .. name), 1)
-  count("n" .. ngx.md5(name), 1)
+  if count(login_key(counted(), name, password), 1) == 1 then was_tried(name) end
 end
 
 -- Slows down guessing from many addresses. Returns false when too many are waiting already.
 local function wait(name)
-  local key = "n" .. ngx.md5(name)
+  local key, who = "n" .. ngx.md5(name), counted()
   if count(key, 0) < MANY then
     if M.size < ROOM then return true end
     -- Guesses from thousands of addresses. There is no room left to tell them apart.
     key = "all"
   end
-  local waiting = M.waiting[key] or 0
-  if waiting >= 5 then return false end
-  M.waiting[key] = waiting + 1
+  local mine = key .. who
+  if (M.waiting[key] or 0) >= 10 or M.waiting[mine] then return false end
+  M.waiting[key], M.waiting[mine] = (M.waiting[key] or 0) + 1, 1
   ngx.sleep(3)
-  M.waiting[key] = M.waiting[key] > 1 and M.waiting[key] - 1 or nil
+  M.waiting[key], M.waiting[mine] = M.waiting[key] > 1 and M.waiting[key] - 1 or nil, nil
   return true
 end
 
@@ -216,12 +264,8 @@ end
 
 -- Before anything else: takes the sealed login out of the cookies and gives it to the access list
 function M.check(list)
-  if ngx.var.npm_login ~= "" then return end
-  -- nginx starts over inside of a request that already has its login
-  if ngx.req.is_internal() then
-    ngx.var.npm_login = "inner"
-    return
-  end
+  -- nginx can start over inside of a request that already has its login
+  if (ngx.var.npm_login or "") ~= "" then return end
   ngx.var.npm_login = "none"
   local mine, plain, hints, others = {}, {}, {}, {}
   for part in (ngx.var.http_cookie or ""):gmatch("[^;]+") do
@@ -242,7 +286,10 @@ function M.check(list)
   local typed = basic()
   if typed then
     ngx.var.npm_login = "basic"
-    return is_blocked((split(typed))) and stop_tries()
+    local name, password = split(typed)
+    -- A login that worked a moment ago isn't a guess
+    if M.good[login_key(visitor(), name, password)] then return end
+    return (is_blocked(name) or not wait(name)) and stop_tries()
   end
   if #mine == 0 and not is_https() then mine = plain end
   for i = 1, math.min(#mine, 4) do
@@ -259,9 +306,18 @@ function M.check(list)
   ngx.var.npm_hints = table.concat(hints, " ", 1, math.min(#hints, 4))
 end
 
--- What is behind a login may only be kept by the browser that asked for it
-function M.answer()
-  local h = ngx.header
+-- Every answer of the host
+function M.answer(list)
+  local h, typed = ngx.header, ngx.var.npm_login == "basic" and ngx.var.upstream_addr and basic()
+  if typed then
+    -- With some lists the address alone is enough, so getting here says nothing about the login
+    local name, password = split(typed)
+    local key = login_key(visitor(), name, password)
+    if not M.good[key] then
+      if is_right(list, name, password) then M.good[key] = true else was_wrong(name, password) end
+    end
+  end
+  -- What is behind a login may only be kept by the browser that asked for it
   local rule = h["Cache-Control"]
   if type(rule) == "table" then rule = table.concat(rule, ", ") end
   local kept, own = {}, false
@@ -287,11 +343,7 @@ function M.refused(list, html)
     ngx.ctx.no_popup = true
     return say(401, "The app refused this request\n")
   end
-  if state == "basic" or state == "inner" then
-    local name, password = split(basic() or "")
-    was_wrong(name, password)
-    wait(name)
-  end
+  if state == "basic" then was_wrong(split(basic() or "")) end
   local agent = ngx.var.http_user_agent or ""
   local browser = ngx.var.http_sec_fetch_mode or (ngx.var.http_accept or ""):find("text/html", 1, true) or
     (agent:find("^Mozilla/5") and not agent:find("ffice"))
@@ -301,7 +353,7 @@ function M.refused(list, html)
 
   local host, near, seen = ngx.var.host, {}, {}
   if state == "none" then
-    for sealed in ngx.var.npm_hints:gmatch("%S+") do
+    for sealed in (ngx.var.npm_hints or ""):gmatch("%S+") do
       local hint = open(list, site(host) or "", sealed)
       local at = hint and hint.kind == "hint" and hint.text
       if at and at ~= host and not seen[at] and at:find("^[%w._-]+$") then
@@ -349,9 +401,9 @@ function M.sign_in(list)
   if type(name) == "string" and type(password) == "string" and #name < 256 and #password < 512 and not name:find("[:%c]") then
     if is_blocked(name) or not wait(name) then return stop_tries() end
     local right = is_right(list, name, password)
-    if not right then was_wrong(name, password) end
-    -- Both answers look the same. The next page tells, if the address rules let the visitor see it.
-    local host, expires = ngx.var.host, ngx.time() + (right and DAYS or 300)
+    -- Both answers look and count the same. The next page tells, if the address rules let the visitor see it.
+    was_tried(name)
+    local host, expires = ngx.var.host, ngx.time() + DAYS
     local value = seal(list, right and "session" or "refused", host, expires, name .. ":" .. password)
     local hint = value and site(host) and seal(list, "hint", site(host), ngx.time() + DAYS, host)
     if value then
