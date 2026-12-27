@@ -48,7 +48,7 @@ export default defineConfig({
 		}),
 	],
 	define: {
-		// Of this interface. NPM has its own.
+		// Such as 2.17.1-3: the third release of this interface for NPM 2.17.1
 		__APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? "dev"),
 	},
 	resolve: {

@@ -24,6 +24,10 @@ import { Languages } from "./Languages";
 
 const RELEASES = "https://github.com/NginxProxyManager/nginx-proxy-manager/releases";
 
+/** Ours is the version of NPM it was made for, with a dash and a number of our own */
+const ownVersion = (npm: string) =>
+	`v${__APP_VERSION__}`.startsWith(`${npm}-`) ? `v${__APP_VERSION__}` : `${npm} · UI ${__APP_VERSION__}`;
+
 export function AccountMenu({ className }: { className?: string }) {
 	const navigate = useNavigate();
 	const { data: user } = useUser("me");
@@ -93,8 +97,7 @@ export function AccountMenu({ className }: { className?: string }) {
 									rel="noopener noreferrer"
 									className="text-mute text-sm"
 								>
-									{version}
-									<span dir="ltr">{` · UI ${__APP_VERSION__}`}</span>
+									<span dir="ltr">{ownVersion(version)}</span>
 									{update?.updateAvailable ? (
 										<span className="text-text">
 											{" "}
