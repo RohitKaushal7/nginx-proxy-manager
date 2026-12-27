@@ -4,39 +4,46 @@
  * It never decides who gets in. All it does is hand a login to NPM's own access list, which checks it on every
  * request. Whatever goes wrong in here, the visitor simply has no login and is refused.
  *
- * A login that was typed in starts as a "try". Once the access list has accepted it, it becomes a "session".
+ * The form compares the login with the password file of the list. A right one becomes a "session" in a cookie.
  * Only a session can vouch for the visitor on other hosts, where it becomes a "guest". A guest can't vouch, so
- * an app on one host can't use its visitors to get into the others.
+ * an app on one host can't use its visitors to get into the others. A wrong one is kept as "refused", which
+ * looks the same from outside: visitors the address rules turn away can't find out which passwords are right.
  *
- * All of these are sealed with a key made from the password file of the list. That file never leaves the
- * server, and changes whenever the list is saved, which ends every session.
+ * All of these are sealed with a key made from the password file. That file never leaves the server, and
+ * changes whenever the list is saved, which ends every session.
  */
 export const LUA = String.raw`
-local M = { ends = 0, size = 0, count = {} }
-local DAYS, TRY, TICKET = 30 * 24 * 60 * 60, 300, 30
-local WINDOW, MAX_TRIES, MANY = 300, 10, 50
+local M = { ends = 0, size = 0, count = {}, waiting = {} }
+local DAYS, TICKET = 30 * 24 * 60 * 60, 30
+-- For each process of nginx: wrong logins in five minutes for a name from one address, for one address, for a name
+local WINDOW, NAME, ADDRESS, MANY, ROOM = 300, 10, 40, 50, 100000
 
-local function key(list)
+-- The password file, unless NPM starts to write passwords in a way this page can't check
+local function passwords(list)
   local file = io.open("/data/access/" .. list, "rb")
   local text = file and file:read("*a")
   if file then file:close() end
   if not text or text == "" then return nil end
-  local sha = require("resty.sha256"):new()
-  sha:update("npm login page 2\n" .. text)
-  return sha:final()
+  for line in text:gmatch("[^\n]+") do
+    if not line:find("^[^:]*:%$apr1%$[^$]+%$") then return nil end
+  end
+  return text
 end
 
 local function cipher(list, iv)
-  local k = key(list)
+  local text = passwords(list)
+  if not text then return nil end
+  local sha = require("resty.sha256"):new()
+  sha:update("npm login page 3\n" .. text)
   local aes = require("resty.aes")
-  return k and aes:new(k, nil, aes.cipher(256, "gcm"), { iv = iv })
+  return aes:new(sha:final(), nil, aes.cipher(256, "gcm"), { iv = iv })
 end
 
 -- Only good for one purpose, on one host, until a moment
-local function seal(list, kind, host, expires, login)
+local function seal(list, kind, host, expires, text)
   local iv = require("resty.random").bytes(12, true)
   local c = iv and cipher(list, iv)
-  local out = c and c:encrypt(table.concat({ kind, host, expires, login }, "\n"))
+  local out = c and c:encrypt(table.concat({ kind, host, expires, text }, "\n"))
   return out and ngx.encode_base64(iv .. out[2] .. out[1], true)
 end
 
@@ -46,30 +53,111 @@ local function open(list, host, sealed)
   local c = cipher(list, raw:sub(1, 12))
   local text = c and c:decrypt(raw:sub(29), raw:sub(13, 28))
   if not text then return nil end
-  local kind, at, expires, login = text:match("^(%a+)\n([^\n]*)\n(%d+)\n(.*)$")
+  local kind, at, expires, rest = text:match("^(%a+)\n([^\n]*)\n(%d+)\n(.*)$")
   if at ~= host or tonumber(expires) <= ngx.time() then return nil end
-  return { kind = kind, expires = tonumber(expires), login = login }
+  return { kind = kind, expires = tonumber(expires), text = rest }
 end
 
+local LETTERS = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+-- The way NPM stores passwords (Apache's variant of MD5 crypt)
+local function apr1(password, salt)
+  local md5, size = ngx.md5_bin, #password
+  local parts, inner = { password, "$apr1$", salt }, md5(password .. salt .. password)
+  for left = size, 1, -16 do parts[#parts + 1] = inner:sub(1, math.min(left, 16)) end
+  while size > 0 do
+    parts[#parts + 1] = size % 2 == 1 and "\0" or password:sub(1, 1)
+    size = math.floor(size / 2)
+  end
+  local sum = md5(table.concat(parts))
+  for i = 0, 999 do
+    local odd = i % 2 == 1
+    sum = md5((odd and password or sum) .. (i % 3 ~= 0 and salt or "") .. (i % 7 ~= 0 and password or "") ..
+      (odd and sum or password))
+  end
+  local out = {}
+  local function add(value, letters)
+    for _ = 1, letters do
+      out[#out + 1] = LETTERS:sub(value % 64 + 1, value % 64 + 1)
+      value = math.floor(value / 64)
+    end
+  end
+  for i = 1, 5 do
+    add(sum:byte(i) * 65536 + sum:byte(i + 6) * 256 + sum:byte(i == 5 and 6 or i + 12), 4)
+  end
+  add(sum:byte(12), 2)
+  return table.concat(out)
+end
+
+local function is_right(list, name, password)
+  -- An unknown name takes as long as a known one
+  local salt, hash = "nobody..", nil
+  for line in (passwords(list) or ""):gmatch("[^\n]+") do
+    local known, its_salt, its_hash = line:match("^([^:]*):%$apr1%$([^$]+)%$(%S+)")
+    if known == name then
+      salt, hash = its_salt:sub(1, 8), its_hash
+      break
+    end
+  end
+  return apr1(password, salt) == hash
+end
+
+-- Behind a proxy everyone has its address. Then what it says about the visitor has to do.
 local function visitor()
   local address = ngx.var.binary_remote_addr
-  -- Someone with IPv6 has a whole network of addresses
-  return ngx.md5(#address == 16 and address:sub(1, 8) or address)
-end
-
--- Counts refused logins, for a name from one address and for the name alone
-local function refusals(name, add)
-  if ngx.time() > M.ends or M.size > 5000 then M.ends, M.size, M.count = ngx.time() + WINDOW, 0, {} end
-  local found = {}
-  for i, k in ipairs({ ngx.md5(visitor() .. name), ngx.md5(name) }) do
-    if add > 0 and not M.count[k] then M.size = M.size + 1 end
-    found[i] = (M.count[k] or 0) + add
-    if add > 0 then M.count[k] = found[i] end
+  local a, b = address:byte(1, 2)
+  local forwarded = ""
+  if #address == 4 then
+    if a == 10 or a == 127 or (a == 172 and b >= 16 and b < 32) or (a == 192 and b == 168) then
+      forwarded = ngx.var.http_cf_connecting_ip or ngx.var.http_x_forwarded_for or ""
+    end
+  else
+    -- Someone with IPv6 has a whole network of addresses
+    address = address:sub(1, 8)
   end
-  return found[1], found[2]
+  return ngx.md5(address .. forwarded:sub(1, 200))
 end
 
-local function too_many(login) return (refusals(login:match("^[^:]*"), 0)) >= MAX_TRIES end
+local function count(key, add)
+  if ngx.time() > M.ends then M.ends, M.size, M.count = ngx.time() + WINDOW, 0, {} end
+  local known = M.count[key]
+  if add == 0 or (not known and M.size >= ROOM) then return known or 0 end
+  if not known then M.size = M.size + 1 end
+  M.count[key] = (known or 0) + add
+  return M.count[key]
+end
+
+local function is_blocked(name)
+  local who = visitor()
+  return count("a" .. who, 0) >= ADDRESS or count(ngx.md5(who .. name), 0) >= NAME
+end
+
+-- An app that keeps sending the same old password counts once
+local function was_wrong(name, password)
+  local who = visitor()
+  if count(ngx.md5(who .. name .. "\n" .. password), 1) > 1 then return end
+  count("a" .. who, 1)
+  count(ngx.md5(who .. name), 1)
+  count("n" .. ngx.md5(name), 1)
+end
+
+-- Slows down guessing from many addresses. Returns false when too many are waiting already.
+local function wait(name)
+  local key = "n" .. ngx.md5(name)
+  if count(key, 0) < MANY then
+    if M.size < ROOM then return true end
+    -- Guesses from thousands of addresses. There is no room left to tell them apart.
+    key = "all"
+  end
+  local waiting = M.waiting[key] or 0
+  if waiting >= 5 then return false end
+  M.waiting[key] = waiting + 1
+  ngx.sleep(3)
+  M.waiting[key] = M.waiting[key] > 1 and M.waiting[key] - 1 or nil
+  return true
+end
+
+local function split(login) return login:match("^([^:]*):?(.*)$") end
 
 local function basic()
   local sealed = (ngx.var.http_authorization or ""):match("^[Bb][Aa][Ss][Ii][Cc] +(%S+)")
@@ -104,7 +192,8 @@ local function login_cookie(list, value, age, secure)
   return cookie((secure and "__Host-" or "") .. "npm_login_" .. list, value, age, secure)
 end
 
--- Tells other hosts with this list where the visitor signed in, so they can ask there. It is no secret.
+-- Tells other hosts with this list where the visitor signed in, so they can ask there. It is sealed, so nobody
+-- can send visitors anywhere else.
 local function add_hints(cookies, list, at, age, secure)
   local parent = ngx.var.host:match("^[^.]+%.(.+)$")
   while parent and parent:find(".", 1, true) and #cookies < 6 do
@@ -128,15 +217,22 @@ end
 -- Before anything else: takes the sealed login out of the cookies and gives it to the access list
 function M.check(list)
   if ngx.var.npm_login ~= "" then return end
+  -- nginx starts over inside of a request that already has its login
+  if ngx.req.is_internal() then
+    ngx.var.npm_login = "inner"
+    return
+  end
   ngx.var.npm_login = "none"
-  local mine, plain, others, all = {}, {}, {}, ngx.var.http_cookie
-  for part in (all or ""):gmatch("[^;]+") do
+  local mine, plain, hints, others = {}, {}, {}, {}
+  for part in (ngx.var.http_cookie or ""):gmatch("[^;]+") do
     local name, value = part:match("^%s*([^=%s]+)=(.*)$")
     if name == "__Host-npm_login_" .. list then
       mine[#mine + 1] = value
     elseif name == "npm_login_" .. list then
       plain[#plain + 1] = value
-    elseif not (name and name:find("npm_login_%d+$")) then
+    elseif name == "npm_at_" .. list then
+      hints[#hints + 1] = value
+    elseif not (name and (name:find("npm_login_%d+$") or name:find("^npm_at_%d+$"))) then
       others[#others + 1] = part:gsub("^%s+", "")
     end
   end
@@ -146,51 +242,41 @@ function M.check(list)
   local typed = basic()
   if typed then
     ngx.var.npm_login = "basic"
-    return too_many(typed) and stop_tries()
+    return is_blocked((split(typed))) and stop_tries()
   end
-  local secure = #mine > 0
-  if not secure and not is_https() then mine = plain end
+  if #mine == 0 and not is_https() then mine = plain end
   for i = 1, math.min(#mine, 4) do
     local found = open(list, ngx.var.host, mine[i])
-    if found and found.kind ~= "ticket" then
-      if found.kind == "try" and too_many(found.login) then return stop_tries() end
-      found.secure = secure
-      ngx.req.set_header("Authorization", "Basic " .. ngx.encode_base64(found.login))
+    if found and (found.kind == "session" or found.kind == "guest" or found.kind == "refused") then
+      if found.kind ~= "refused" then
+        ngx.req.set_header("Authorization", "Basic " .. ngx.encode_base64(found.text))
+      end
       ngx.ctx.npm_login = found
       ngx.var.npm_login = found.kind
       return
     end
   end
+  ngx.var.npm_hints = table.concat(hints, " ", 1, math.min(#hints, 4))
 end
 
--- Every answer, after the access list let the visitor in
-function M.answer(list)
-  local h, known = ngx.header, ngx.ctx.npm_login
-  -- What is behind a login may only be kept by the browser that asked for it
+-- What is behind a login may only be kept by the browser that asked for it
+function M.answer()
+  local h = ngx.header
   local rule = h["Cache-Control"]
   if type(rule) == "table" then rule = table.concat(rule, ", ") end
-  local low = (rule or ""):lower()
-  if not low:find("no-store", 1, true) and not low:find("private", 1, true) then
-    local rest = low:gsub("public", ""):gsub("s%-maxage=%d+", ""):gsub("proxy%-revalidate", "")
-    local kept = { "private" }
-    for part in rest:gmatch("[^,]+") do
-      if part:find("%S") then kept[#kept + 1] = part:gsub("^%s+", "") end
+  local kept, own = {}, false
+  -- Quoted lists only speak about single headers
+  for part in (rule or ""):lower():gsub('=%b""', "=headers"):gmatch("[^,%s]+") do
+    if part == "private" or part == "no-store" then own = true end
+    if part ~= "public" and not part:find("^s%-maxage") and part ~= "proxy-revalidate" and not part:find("=headers$") then
+      kept[#kept + 1] = part
     end
+  end
+  if not own then
+    table.insert(kept, 1, "private")
     h["Cache-Control"] = table.concat(kept, ", ")
   end
   for _, name in ipairs({ "CDN-Cache-Control", "Cloudflare-CDN-Cache-Control", "Surrogate-Control" }) do h[name] = nil end
-
-  if known and known.kind == "try" and (ngx.var.upstream_addr or ngx.status < 400) then
-    local host = ngx.var.host
-    local value = seal(list, "session", host, ngx.time() + DAYS, known.login)
-    if value then
-      local cookies = { login_cookie(list, value, DAYS, known.secure) }
-      add_hints(cookies, list, host, DAYS, known.secure)
-      local before = h["Set-Cookie"]
-      for _, other in ipairs(type(before) == "table" and before or { before }) do cookies[#cookies + 1] = other end
-      h["Set-Cookie"] = cookies
-    end
-  end
 end
 
 -- The access list said no
@@ -201,22 +287,24 @@ function M.refused(list, html)
     ngx.ctx.no_popup = true
     return say(401, "The app refused this request\n")
   end
-  if state == "basic" or state == "try" then
-    local _, total = refusals((basic() or ""):match("^[^:]*"), 1)
-    -- Slows down guessing from many addresses, without locking anyone out
-    if total > MANY then ngx.sleep(2) end
+  if state == "basic" or state == "inner" then
+    local name, password = split(basic() or "")
+    was_wrong(name, password)
+    wait(name)
   end
   local agent = ngx.var.http_user_agent or ""
   local browser = ngx.var.http_sec_fetch_mode or (ngx.var.http_accept or ""):find("text/html", 1, true) or
     (agent:find("^Mozilla/5") and not agent:find("ffice"))
   -- Apps wait for the usual question before they send their login. So does everyone if the page can't work.
-  if not browser or not key(list) then return say(401, "Sign in first\n") end
+  if not browser or not passwords(list) then return say(401, "Sign in first\n") end
   ngx.ctx.no_popup = true
 
   local host, near, seen = ngx.var.host, {}, {}
   if state == "none" then
-    for at in (ngx.var.http_cookie or ""):gmatch("npm_at_" .. list .. "=([%w._-]+)") do
-      if at ~= host and not seen[at] and site(at) and site(at) == site(host) and #near < 4 then
+    for sealed in ngx.var.npm_hints:gmatch("%S+") do
+      local hint = open(list, site(host) or "", sealed)
+      local at = hint and hint.kind == "hint" and hint.text
+      if at and at ~= host and not seen[at] and at:find("^[%w._-]+$") then
         seen[at] = true
         near[#near + 1] = at
       end
@@ -233,7 +321,7 @@ function M.refused(list, html)
   for _, at in ipairs(near) do connect[#connect + 1] = (is_https() and "https" or "http") .. "://" .. at .. ":*" end
   local fill = {
     HOST = host, NEXT = to, NEAR = table.concat(near, " "), NONCE = nonce,
-    HIDDEN = (state == "try" or state == "basic") and "" or "hidden",
+    HIDDEN = (state == "refused" or state == "basic") and "" or "hidden",
   }
   ngx.header.content_type = "text/html; charset=utf-8"
   ngx.header["Cache-Control"] = "no-store"
@@ -250,7 +338,7 @@ function M.header()
   if ngx.ctx.no_popup then ngx.header["WWW-Authenticate"] = nil end
 end
 
--- The form. Whether the login is right only shows on the next page, where the access list looks at it.
+-- The form
 function M.sign_in(list)
   local from, text = origin()
   if ngx.req.get_method() ~= "POST" or (from and from ~= ngx.var.host) then return ngx.redirect("/", 303) end
@@ -258,11 +346,20 @@ function M.sign_in(list)
   local form = ngx.req.get_post_args(10) or {}
   local name, password, to = form.username, form.password, form.next
   if type(to) ~= "string" or not to:find("^/") or to:find("^/[/\\]") or to:find("%c") then to = "/" end
-  if type(name) == "string" and type(password) == "string" and #name + #password < 1500 and not name:find("[:%c]") then
-    local login, secure = name .. ":" .. password, is_https() or (text or ""):lower():sub(1, 8) == "https://"
-    if too_many(login) then return stop_tries() end
-    local value = seal(list, "try", ngx.var.host, ngx.time() + TRY, login)
-    if value then ngx.header["Set-Cookie"] = login_cookie(list, value, TRY, secure) end
+  if type(name) == "string" and type(password) == "string" and #name < 256 and #password < 512 and not name:find("[:%c]") then
+    if is_blocked(name) or not wait(name) then return stop_tries() end
+    local right = is_right(list, name, password)
+    if not right then was_wrong(name, password) end
+    -- Both answers look the same. The next page tells, if the address rules let the visitor see it.
+    local host, expires = ngx.var.host, ngx.time() + (right and DAYS or 300)
+    local value = seal(list, right and "session" or "refused", host, expires, name .. ":" .. password)
+    local hint = value and site(host) and seal(list, "hint", site(host), ngx.time() + DAYS, host)
+    if value then
+      local secure = is_https() or (text or ""):lower():sub(1, 8) == "https://"
+      local cookies = { login_cookie(list, value, DAYS, secure) }
+      if hint then add_hints(cookies, list, hint, DAYS, secure) end
+      ngx.header["Set-Cookie"] = cookies
+    end
   end
   ngx.redirect(to, 303)
 end
@@ -271,14 +368,14 @@ end
 function M.vouch(list)
   local host, from = origin()
   local known = ngx.ctx.npm_login
-  if not known or known.kind ~= "session" or not host or host == ngx.var.host or not site(host) or
+  if not known or known.kind == "guest" or not host or host == ngx.var.host or not site(host) or
     site(host) ~= site(ngx.var.host) then
     return say(403, "No\n")
   end
   ngx.header["Access-Control-Allow-Origin"] = from
   ngx.header["Access-Control-Allow-Credentials"] = "true"
   ngx.header["Vary"] = "Origin"
-  local about = visitor() .. "\n" .. known.expires .. "\n" .. known.login
+  local about = visitor() .. "\n" .. known.expires .. "\n" .. known.text
   say(200, seal(list, "ticket", host, ngx.time() + TICKET, about) or "")
 end
 
@@ -287,7 +384,7 @@ function M.enter(list)
   if ngx.req.get_method() ~= "POST" or origin() ~= ngx.var.host then return say(403, "No\n") end
   ngx.req.read_body()
   local ticket = open(list, ngx.var.host, ngx.req.get_body_data() or "")
-  local who, expires, login = ((ticket and ticket.kind == "ticket") and ticket.login or ""):match("^(%x+)\n(%d+)\n(.*)$")
+  local who, expires, login = ((ticket and ticket.kind == "ticket") and ticket.text or ""):match("^(%x+)\n(%d+)\n(.*)$")
   local value = who and who == visitor() and tonumber(expires) > ngx.time() and
     seal(list, "guest", ngx.var.host, expires, login)
   if not value then return say(403, "No\n") end

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decidesAccess } from "./accessConfig";
 import { conflictsWithLoginPage, readLoginPage, writeLoginPage } from "./loginPage";
+import { LUA } from "./loginPage.lua";
 
 describe("the login page in nginx config", () => {
 	it.each(["", "proxy_read_timeout 1h;", "client_max_body_size 0;\n\n", "# only a comment"])(
@@ -23,7 +24,7 @@ describe("the login page in nginx config", () => {
 
 	it("asks for the logins of the right list, and is left out without one", () => {
 		const written = writeLoginPage("", 5);
-		expect(written.match(/\("\d+"/g)).toEqual(Array(7).fill('("5"'));
+		expect(written.match(/\("\d+"/g)).toEqual(Array(6).fill('("5"'));
 		expect(writeLoginPage("a on;", 0)).toBe("a on;");
 	});
 
@@ -32,6 +33,19 @@ describe("the login page in nginx config", () => {
 		const calls = written.match(/local page = package\.loaded\.\w+ if page then page\.\w+\(/g);
 		expect(calls).toHaveLength(8);
 		expect(written).not.toMatch(/package\.loaded\.\w+\./);
+	});
+
+	it("has no line breaks inside of its texts, which Lua can't read", () => {
+		for (const line of LUA.split("\n")) {
+			const quotes =
+				line
+					.replace(/^\s*--.*$/, "")
+					.replace(/\\./g, "")
+					.replace(/'[^']*'/g, "")
+					.split('"').length - 1;
+			expect([line, quotes % 2]).toEqual([line, 0]);
+		}
+		expect(LUA).not.toMatch(/[^\n\x20-\x7e]/);
 	});
 
 	it("fits the limits nginx has for one text", () => {
@@ -49,6 +63,10 @@ describe("the login page in nginx config", () => {
 		expect(conflictsWithLoginPage("error_page 404 401 /login;")).toBe(true);
 		expect(conflictsWithLoginPage("rewrite_by_lua_block { return }")).toBe(true);
 		expect(conflictsWithLoginPage("proxy_intercept_errors on;")).toBe(true);
+		// These would let shared caches keep what is behind the login
+		expect(conflictsWithLoginPage("location /static { expires 30d; }")).toBe(true);
+		expect(conflictsWithLoginPage("", ["add_header Cache-Control public;"])).toBe(true);
+		expect(conflictsWithLoginPage("expires off;")).toBe(false);
 		expect(conflictsWithLoginPage("error_page 502 /down;\nerror_page 404 /401.html;\n# error_page 401 /x;")).toBe(
 			false,
 		);

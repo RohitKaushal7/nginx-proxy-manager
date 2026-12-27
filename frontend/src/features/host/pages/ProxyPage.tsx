@@ -81,7 +81,10 @@ function ProxyEditor({ id, data, access }: Props) {
 				: { ...draft, accessListId: findAccessList(hosts, domains) };
 			if (!chosen.has("loginPage")) {
 				suggested.loginPage =
-					may.config && loginListsOf(suggested, lists).length > 0 && !hasLoginConflict(suggested);
+					may.config &&
+					!suggested.cachingEnabled &&
+					loginListsOf(suggested, lists).length > 0 &&
+					!hasLoginConflict(suggested);
 			}
 			return chosen.has("certificateId")
 				? suggested

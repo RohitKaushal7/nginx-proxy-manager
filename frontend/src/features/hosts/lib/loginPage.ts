@@ -81,6 +81,7 @@ const write = (list: number): string =>
 	[
 		START,
 		'set $npm_login "";',
+		'set $npm_hints "";',
 		"error_page 401 @npm_login;",
 		"rewrite_by_lua_block {",
 		`  if not package.loaded.${VERSION} then`,
@@ -90,7 +91,7 @@ const write = (list: number): string =>
 		"  end",
 		`  ${call("check", `"${list}"`)}`,
 		"}",
-		`header_filter_by_lua_block { ${call("answer", `"${list}"`)} }`,
+		`header_filter_by_lua_block { ${call("answer")} }`,
 		"location @npm_login {",
 		"  auth_basic off;",
 		`  header_filter_by_lua_block { ${call("header")} }`,
@@ -141,11 +142,11 @@ const withoutComments = (config = "") => config.replace(/^\s*#.*$/gm, "");
  * In the config of a path, any page for errors replaces the ones of the whole host.
  */
 export const conflictsWithLoginPage = (config: string, paths: (string | undefined)[] = []): boolean =>
-	/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua\w*|proxy_intercept_errors\s+on|error_page\s+(?:\d+\s+)*401\b|location\s*(?:=\s*)?\/\.npm-login|location\s*@npm_login)/.test(
+	/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua\w*|proxy_intercept_errors\s+on|expires\s+(?!off)|add_header\s+["']?Cache-Control|error_page\s+(?:\d+\s+)*401\b|location\s*(?:=\s*)?\/\.npm-login|location\s*@npm_login)/.test(
 		withoutComments(config),
 	) ||
 	paths.some((path) =>
-		/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua|proxy_intercept_errors\s+on|error_page\s)/.test(
+		/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua|proxy_intercept_errors\s+on|expires\s+(?!off)|add_header\s+["']?Cache-Control|error_page\s)/i.test(
 			withoutComments(path),
 		),
 	);

@@ -26,8 +26,14 @@ const turnOn = async (id: number, lists: Map<number, AccessList>): Promise<Outco
 		const { enabled, meta } = await proxy.get(id);
 		return !enabled || meta?.nginxOnline === true;
 	};
-	if (await store({ ...before, loginPage: true, cachingEnabled: false })) {
-		return "done";
+	try {
+		if (await store({ ...before, loginPage: true, cachingEnabled: false })) {
+			return "done";
+		}
+	} catch (error) {
+		// NPM can store a host and fail later on
+		await store(before).catch(() => {});
+		throw error;
 	}
 	await store(before);
 	return "refused";
