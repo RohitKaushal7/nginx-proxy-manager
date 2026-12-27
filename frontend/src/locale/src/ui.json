@@ -35,11 +35,20 @@
 	"ui.certificate.expires": {
 		"defaultMessage": "Valid until {date}. This one doesn't renew by itself."
 	},
+	"ui.certificate.hint.expired": {
+		"defaultMessage": "expired on {date}"
+	},
+	"ui.certificate.hint.until": {
+		"defaultMessage": "valid until {date}"
+	},
 	"ui.certificate.mismatch": {
 		"defaultMessage": "This certificate doesn't cover {domains}, so browsers will warn visitors."
 	},
 	"ui.certificate.new": {
 		"defaultMessage": "New Let's Encrypt certificate"
+	},
+	"ui.certificate.new.hint": {
+		"defaultMessage": "Free, requested when you save"
 	},
 	"ui.certificate.new.text": {
 		"defaultMessage": "It's requested when you save. That can take a minute, and it renews by itself afterwards."

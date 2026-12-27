@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Select } from "src/components/ui/select";
 import { intl } from "src/locale";
 import { LineInput } from "./LineInput";
 import type { Problems } from "./lib/validate";
@@ -29,15 +30,17 @@ export function Destination({ value, onChange, problems, prefix = "", className 
 	return (
 		<div>
 			<div dir="ltr" className="flex max-w-full flex-wrap items-center rtl:justify-end">
-				<select
+				<Select
+					variant="inline"
+					className="-ms-2 me-0.5 text-lg"
 					aria-label={label("scheme")}
+					options={[
+						{ value: "http", label: "http://" },
+						{ value: "https", label: "https://" },
+					]}
 					value={value.forwardScheme}
-					onChange={(e) => onChange({ forwardScheme: e.target.value })}
-					className="field-sizing-content me-1 cursor-pointer appearance-none rounded-md bg-transparent py-1 text-lg text-mute transition-colors hover:text-text disabled:cursor-default"
-				>
-					<option value="http">http://</option>
-					<option value="https">https://</option>
-				</select>
+					onChange={(forwardScheme) => onChange({ forwardScheme })}
+				/>
 				<LineInput
 					className={className}
 					value={value.forwardHost}

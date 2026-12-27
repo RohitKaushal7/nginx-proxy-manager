@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Select } from "src/components/ui/select";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import type { Place } from "./lib/reach";
@@ -25,18 +26,18 @@ export function PlaceSwitch({ places, place, label = "ui.place.label", onChange 
 				<T id={label} />
 			</div>
 			{isMenu ? (
-				<select
-					aria-labelledby={id}
+				<Select
+					className="h-11.5 max-w-xs rounded-[14px]"
+					aria-labelledby={`${id} ${id}-value`}
+					id={`${id}-value`}
+					options={places.map((p) => ({
+						value: p.id,
+						label: placeName(p),
+						icon: <PlaceIcon place={p} size={18} />,
+					}))}
 					value={place.id}
-					onChange={(e) => onChange(e.target.value)}
-					className="h-11.5 w-full max-w-xs rounded-[14px] border bg-up px-3.5"
-				>
-					{places.map((p) => (
-						<option key={p.id} value={p.id}>
-							{placeName(p)}
-						</option>
-					))}
-				</select>
+					onChange={onChange}
+				/>
 			) : (
 				<div
 					role="group"

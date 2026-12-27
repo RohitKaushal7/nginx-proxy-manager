@@ -131,7 +131,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 	useEffect(() => {
 		const field = focus && page.current?.querySelector<HTMLElement>(`[data-field="${focus.field}"]`);
 		if (field) {
-			const target = field.matches("input,select,textarea") ? field : field.querySelector("input");
+			const target = field.matches("input,button,textarea") ? field : field.querySelector("input");
 			target?.focus();
 		}
 	}, [focus]);

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { AccessList, ProxyHost, User } from "src/api/backend";
+import { pick } from "src/components/ui/select.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HostsPage from "./HostsPage";
 
@@ -111,7 +112,7 @@ describe("HostsPage", () => {
 		]);
 		show();
 		expect(await screen.findByRole("combobox")).toBeVisible();
-		fireEvent.change(screen.getByRole("combobox"), { target: { value: "203.0.113.3" } });
+		pick(screen.getByRole("combobox"), "203.0.113.3");
 		expect(await group("b")).toHaveTextContent("Opens");
 		expect(await group("a")).toHaveTextContent("Turned away");
 	});

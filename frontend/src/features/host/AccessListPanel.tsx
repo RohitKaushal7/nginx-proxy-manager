@@ -168,15 +168,16 @@ function Panel({ open, onClose, onCreated }: Props) {
 						change({ clients: [...clients.slice(0, index), ...next, ...clients.slice(index + 1)] });
 					return (
 						<div key={index} className="flex gap-2">
-							<Select
-								className="w-26 shrink-0"
+							<Select<Rule["directive"]>
+								className="w-28 shrink-0"
 								aria-label={text("rule", index + 1)}
+								options={[
+									{ value: "allow", label: intl.formatMessage({ id: "action.allow" }) },
+									{ value: "deny", label: intl.formatMessage({ id: "action.deny" }) },
+								]}
 								value={rule.directive}
-								onChange={(e) => replace([{ ...rule, directive: e.target.value as Rule["directive"] }])}
-							>
-								<option value="allow">{intl.formatMessage({ id: "action.allow" })}</option>
-								<option value="deny">{intl.formatMessage({ id: "action.deny" })}</option>
-							</Select>
+								onChange={(directive) => replace([{ ...rule, directive }])}
+							/>
 							<Input
 								className="h-11 flex-1 rounded-xl"
 								dir="ltr"

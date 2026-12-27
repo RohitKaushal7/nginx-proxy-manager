@@ -124,19 +124,26 @@ function PathCard({ value, prefix, problems, lists, listNames, canConfigure, onC
 					<Select
 						id={`${id}-who`}
 						className="bg-bg"
+						options={[
+							{ value: 0, label: intl.formatMessage({ id: "ui.step.paths.same" }) },
+							...(accessListId && !listNames.has(accessListId)
+								? [
+										{
+											value: accessListId,
+											label: intl.formatMessage({ id: "ui.group.unnamed" }),
+											tone: "mute",
+										},
+									]
+								: []),
+							...[...listNames].map(([listId, label]) => ({
+								value: listId,
+								label,
+								tone: describeList(lists.get(listId)).tone,
+							})),
+						]}
 						value={accessListId}
-						onChange={(e) => onChange({ accessListId: Number(e.target.value) })}
-					>
-						<option value={0}>{intl.formatMessage({ id: "ui.step.paths.same" })}</option>
-						{accessListId && !listNames.has(accessListId) ? (
-							<option value={accessListId}>{intl.formatMessage({ id: "ui.group.unnamed" })}</option>
-						) : null}
-						{[...listNames].map(([listId, name]) => (
-							<option key={listId} value={listId}>
-								{name}
-							</option>
-						))}
-					</Select>
+						onChange={(next) => onChange({ accessListId: next })}
+					/>
 				</div>
 			</div>
 			{canConfigure && (configuring || advancedConfig) ? (

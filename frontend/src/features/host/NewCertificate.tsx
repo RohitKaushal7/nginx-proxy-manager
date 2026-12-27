@@ -69,26 +69,19 @@ function DnsFields({ meta, onChange, problems }: Props) {
 					id={`${id}-provider`}
 					data-field="meta.dnsProvider"
 					disabled={isLoading}
-					value={meta.dnsProvider ?? ""}
+					placeholder={intl.formatMessage({ id: "certificates.dns.provider.placeholder" })}
+					options={providers.map(({ id: value, name }) => ({ value, label: name }))}
+					value={meta.dnsProvider ?? null}
 					aria-invalid={provider ? true : undefined}
 					aria-describedby={`${id}-provider-problem`}
-					onChange={(e) =>
+					onChange={(dnsProvider) =>
 						onChange({
 							...meta,
-							dnsProvider: e.target.value,
-							dnsProviderCredentials: providers.find((known) => known.id === e.target.value)?.credentials,
+							dnsProvider,
+							dnsProviderCredentials: providers.find((known) => known.id === dnsProvider)?.credentials,
 						})
 					}
-				>
-					<option value="" disabled>
-						{intl.formatMessage({ id: "certificates.dns.provider.placeholder" })}
-					</option>
-					{providers.map((known) => (
-						<option key={known.id} value={known.id}>
-							{known.name}
-						</option>
-					))}
-				</Select>
+				/>
 				<FieldProblem id={`${id}-provider-problem`} problem={provider} />
 			</div>
 			{meta.dnsProvider ? (

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { AccessList, Certificate, ProxyHost, User } from "src/api/backend";
+import { pick } from "src/components/ui/select.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HostPage from "./HostPage";
 
@@ -211,20 +212,22 @@ describe("HostPage", () => {
 		expect(field("Host")).toHaveValue("memos");
 		expect(field("Port")).toHaveValue("5230");
 		expect(screen.getByRole("radio", { name: "tailnet" })).toBeChecked();
-		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveValue("new");
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent(
+			"New Let's Encrypt certificate",
+		);
 
 		type(field(/address/i), "notes.example.com");
-		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveValue("9");
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent("wild");
 		expect(screen.getByRole("radio", { name: "family" })).toBeChecked();
 	});
 
 	it("keeps what was picked by hand when the address changes", async () => {
 		await show("/hosts/proxy/new?add=notes.ts.example.com+memos:5230");
 		fireEvent.click(screen.getByRole("radio", { name: "Public" }));
-		fireEvent.change(screen.getByRole("combobox", { name: "Certificate" }), { target: { value: "10" } });
+		pick(screen.getByRole("combobox", { name: "Certificate" }), /^other/);
 		type(field(/address/i), "notes.example.com");
 		expect(screen.getByRole("radio", { name: "Public" })).toBeChecked();
-		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveValue("10");
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent("other");
 	});
 
 	it("asks who gets in when there is nothing to go by", async () => {
@@ -271,7 +274,9 @@ describe("HostPage", () => {
 		save();
 		await waitFor(() => expect(router.state.location.pathname).toBe("/hosts/proxy/8"));
 		expect(await screen.findByRole("alert")).toHaveTextContent("Some challenges have failed.");
-		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveValue("new");
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent(
+			"New Let's Encrypt certificate",
+		);
 		expect(screen.getByRole("switch", { name: "Cache assets" })).toBeChecked();
 		expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
 	});
@@ -339,7 +344,7 @@ describe("HostPage", () => {
 		const paths = step(/paths go/);
 		type(within(paths).getByRole("textbox", { name: "Host" }), "api");
 		type(within(paths).getByRole("textbox", { name: "Port" }), "81");
-		fireEvent.change(within(paths).getByRole("combobox", { name: "Who gets in" }), { target: { value: "2" } });
+		pick(within(paths).getByRole("combobox", { name: "Who gets in" }), "tailnet");
 		save();
 		await screen.findByText("Saved");
 		expect(api.updateProxyHost.mock.calls[0][0].locations).toEqual([
@@ -358,7 +363,7 @@ describe("HostPage", () => {
 
 	it("warns about certificates that don't fit and logins without HTTPS", async () => {
 		await show();
-		fireEvent.change(screen.getByRole("combobox", { name: "Certificate" }), { target: { value: "10" } });
+		pick(screen.getByRole("combobox", { name: "Certificate" }), /^other/);
 		expect(screen.getByText(/doesn't cover photos\.example\.com/)).toBeVisible();
 		fireEvent.click(screen.getByRole("radio", { name: "HTTP only" }));
 		expect(screen.getByText(/passwords can be read/i)).toBeVisible();
@@ -366,10 +371,10 @@ describe("HostPage", () => {
 
 	it("asks for DNS details for a new certificate", async () => {
 		await show();
-		fireEvent.change(screen.getByRole("combobox", { name: "Certificate" }), { target: { value: "new" } });
+		pick(screen.getByRole("combobox", { name: "Certificate" }), /^New Let's Encrypt certificate/);
 		fireEvent.click(screen.getByRole("radio", { name: "DNS record" }));
-		await screen.findByRole("option", { name: "Cloudflare" });
-		fireEvent.change(screen.getByRole("combobox", { name: "DNS Provider" }), { target: { value: "cf" } });
+		await waitFor(() => expect(screen.getByRole("combobox", { name: "DNS Provider" })).toBeEnabled());
+		pick(screen.getByRole("combobox", { name: "DNS Provider" }), "Cloudflare");
 		expect(field("Credentials File Content")).toHaveValue("token = x");
 		save();
 		await screen.findByText("Saved");

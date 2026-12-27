@@ -2,7 +2,7 @@ import { IconLock, IconLockOpen } from "@tabler/icons-react";
 import { useId, useRef, useState } from "react";
 import type { AccessList, Certificate } from "src/api/backend";
 import { Pills } from "src/components/ui/pills";
-import { Select } from "src/components/ui/select";
+import { Select, type SelectOption } from "src/components/ui/select";
 import { getLocale, intl, parseDate, T } from "src/locale";
 import { TextButton } from "../DomainsField";
 import { type HostDraft, withCertificate } from "../lib/draft";
@@ -53,6 +53,39 @@ export function EncryptionStep(props: Props) {
 	const all =
 		current && !certificates.some((known) => known.id === current.id) ? [current, ...certificates] : certificates;
 	const certificate = all.find((known) => known.id === certificateId);
+	const options: SelectOption<number | "new">[] = [
+		...(canRequest || certificateId === "new"
+			? [
+					{
+						value: "new" as const,
+						label: intl.formatMessage({ id: "ui.certificate.new" }),
+						hint: intl.formatMessage({ id: "ui.certificate.new.hint" }),
+					},
+				]
+			: []),
+		...(secure && certificateId !== "new" && !certificate
+			? [{ value: certificateId, label: intl.formatMessage({ id: "ui.certificate.current" }) }]
+			: []),
+		...all.map((known) => {
+			const domains = known.domainNames.join(", ");
+			const label = known.niceName || domains;
+			return {
+				value: known.id,
+				label,
+				hint: [
+					label === domains ? "" : domains,
+					known.expiresOn
+						? intl.formatMessage(
+								{ id: isExpired(known) ? "ui.certificate.hint.expired" : "ui.certificate.hint.until" },
+								{ date: formatDay(known.expiresOn) },
+							)
+						: "",
+				]
+					.filter(Boolean)
+					.join(" · "),
+			};
+		}),
+	];
 	const asksForLogin = [draft.accessListId, ...draft.locations.map((path) => path.accessListId)].some(
 		(listId) => listId && lists.get(listId)?.items?.length,
 	);
@@ -129,28 +162,15 @@ export function EncryptionStep(props: Props) {
 						<label htmlFor={id} className="mb-1.5 block text-mute text-sm">
 							<T id="ui.certificate" />
 						</label>
-						<Select
+						<Select<number | "new">
 							id={id}
 							data-field="certificateId"
+							options={options}
 							value={certificateId}
 							aria-invalid={problems.certificateId ? true : undefined}
 							aria-describedby={`${id}-about`}
-							onChange={(e) => pick(e.target.value === "new" ? "new" : Number(e.target.value))}
-						>
-							{canRequest || certificateId === "new" ? (
-								<option value="new">{intl.formatMessage({ id: "ui.certificate.new" })}</option>
-							) : null}
-							{certificateId !== "new" && !certificate ? (
-								<option value={certificateId}>
-									{intl.formatMessage({ id: "ui.certificate.current" })}
-								</option>
-							) : null}
-							{all.map((known) => (
-								<option key={known.id} value={known.id}>
-									{known.niceName || known.domainNames.join(", ")}
-								</option>
-							))}
-						</Select>
+							onChange={pick}
+						/>
 					</div>
 					<div id={`${id}-about`}>
 						<p className="mt-1.5 max-w-[58ch] text-mute text-sm">
