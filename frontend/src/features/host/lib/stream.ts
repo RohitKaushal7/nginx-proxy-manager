@@ -13,8 +13,8 @@ export interface StreamDraft extends CertificateDraft {
 	domainNames: string[];
 }
 
-/** nginx listens here for websites and for NPM itself, so a stream never gets anything */
-export const NGINX_PORTS = [80, 81, 443];
+/** nginx listens here for websites and for NPM itself. NPM accepts a stream here, but nginx then refuses to reload. */
+const NGINX_PORTS = [80, 81, 443];
 
 // backend/schema/components/stream-object.json
 const HOST = /^(?=[^\s\p{Cc};{}"'#\\$/]+$)[^.*]+(?:\.[^.*]+)*\.?[^.]$/u;
@@ -66,6 +66,8 @@ export const validateStream = (draft: StreamDraft): Problems => {
 	const problems: Problems = {};
 	if (!isPort(draft.incomingPort)) {
 		problems.incomingPort = { id: "ui.problem.port" };
+	} else if (draft.tcpForwarding && NGINX_PORTS.includes(Number(draft.incomingPort))) {
+		problems.incomingPort = { id: "ui.problem.port-nginx", data: { port: String(draft.incomingPort) } };
 	}
 	if (draft.certificateId === "new") {
 		const invalid = draft.domainNames.find((domain) => !isDomain(domain));

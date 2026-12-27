@@ -197,13 +197,14 @@ describe("the pages of redirects, streams and 404 pages", () => {
 		expect(screen.queryByRole("combobox", { name: "Certificate" })).toBeNull();
 	});
 
-	it("refuses a port another stream uses, and warns about nginx's own", async () => {
+	it("refuses a port that nginx or another stream uses", async () => {
 		await show("/hosts/stream/new");
 		type(field("Incoming port"), "443");
-		expect(screen.getByText(/nginx already uses port 443/)).toBeVisible();
-		type(field("Incoming port"), "5432");
 		type(field("Host"), "other");
 		type(field("Port"), "1");
+		click("Add stream");
+		expect(await screen.findByText(/nginx already uses port 443/)).toBeVisible();
+		type(field("Incoming port"), "5432");
 		click("Add stream");
 		expect(await screen.findByText("Port 5432 is already used by the stream to db:5433.")).toBeVisible();
 		expect(api.createStream).not.toHaveBeenCalled();

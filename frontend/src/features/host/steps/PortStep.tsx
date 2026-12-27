@@ -3,8 +3,8 @@ import { useId } from "react";
 import { Pills } from "src/components/ui/pills";
 import { intl, T } from "src/locale";
 import { LineInput } from "../LineInput";
-import { NGINX_PORTS, type StreamDraft } from "../lib/stream";
-import { FieldProblem, Note, Step } from "../Step";
+import type { StreamDraft } from "../lib/stream";
+import { FieldProblem, Step } from "../Step";
 import type { StepProps } from "./props";
 
 const PROTOCOLS = {
@@ -64,11 +64,6 @@ export function PortStep({ draft, onChange, problems, state, refused }: StepProp
 			<p className="mt-2 max-w-[58ch] text-mute text-sm">
 				<T id={`ui.step.port.${protocolOf(draft)}.text`} />
 			</p>
-			{draft.tcpForwarding && NGINX_PORTS.includes(Number(draft.incomingPort)) ? (
-				<Note>
-					<T id="ui.step.port.nginx" data={{ port: String(draft.incomingPort) }} />
-				</Note>
-			) : null}
 		</Step>
 	);
 }

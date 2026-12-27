@@ -479,6 +479,9 @@
 	"ui.problem.port": {
 		"defaultMessage": "Use a port from 1 to 65535."
 	},
+	"ui.problem.port-nginx": {
+		"defaultMessage": "nginx already uses port {port} itself. A stream here would keep nginx from applying any later change, also to other hosts."
+	},
 	"ui.problem.port-taken": {
 		"defaultMessage": "Port {port} is already used by the stream to {target}."
 	},
@@ -677,6 +680,9 @@
 	"ui.step.extras.path.text": {
 		"defaultMessage": "For example, /api can go to a different app than the rest of the site."
 	},
+	"ui.step.extras.site.text": {
+		"defaultMessage": "Extras nginx applies before it answers."
+	},
 	"ui.step.extras.text": {
 		"defaultMessage": "Extras nginx applies before passing the visit on."
 	},
@@ -737,9 +743,6 @@
 	"ui.step.port.field": {
 		"defaultMessage": "Incoming port"
 	},
-	"ui.step.port.nginx": {
-		"defaultMessage": "nginx already uses port {port} itself, so this stream won't work. NPM doesn't notice that when saving."
-	},
 	"ui.step.port.tcp.text": {
 		"defaultMessage": "What most programs use, such as databases, SSH and mail."
 	},
@@ -762,7 +765,7 @@
 		"defaultMessage": "300 Multiple choices"
 	},
 	"ui.step.target.300.text": {
-		"defaultMessage": "Doesn't redirect: nginx shows the new address as plain text."
+		"defaultMessage": "Doesn't redirect: nginx only sends the new address as a small text file."
 	},
 	"ui.step.target.301": {
 		"defaultMessage": "301 Moved for good"

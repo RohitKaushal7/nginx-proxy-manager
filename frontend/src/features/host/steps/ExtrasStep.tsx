@@ -69,7 +69,7 @@ export function ConfigStep({ draft, onChange, state, refused }: StepProps<Pick<S
 			state={state}
 			refused={refused}
 			title={<T id="ui.step.extras" />}
-			text={<T id="ui.step.extras.text" />}
+			text={<T id="ui.step.extras.site.text" />}
 		>
 			<Options>
 				<ConfigRow value={draft.advancedConfig} onChange={(advancedConfig) => onChange({ advancedConfig })} />
