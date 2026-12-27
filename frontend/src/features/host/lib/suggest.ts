@@ -1,0 +1,77 @@
+import { isPast } from "date-fns";
+import type { Certificate, ProxyHost } from "src/api/backend";
+import type { NewHost } from "src/features/hosts/lib/addInput";
+import { parseDate } from "src/locale";
+import type { HostDraft } from "./draft";
+
+/** Whether a certificate is valid for a domain. A wildcard stands for exactly one level. */
+export const covers = (certificate: Certificate, domain: string): boolean => {
+	const name = domain.toLowerCase();
+	return certificate.domainNames.some((covered) => {
+		const pattern = covered.toLowerCase();
+		return pattern === name || (pattern.startsWith("*.") && pattern.slice(1) === name.slice(name.indexOf(".")));
+	});
+};
+
+const expiry = ({ expiresOn }: Certificate) => (expiresOn ? parseDate(expiresOn) : null);
+
+export const isExpired = (certificate: Certificate): boolean => {
+	const date = expiry(certificate);
+	return date !== null && isPast(date);
+};
+
+/** The certificate that covers every domain and lasts longest */
+export const findCertificate = (certificates: Certificate[], domains: string[]): Certificate | null => {
+	if (!domains.length) {
+		return null;
+	}
+	const time = (certificate: Certificate) => expiry(certificate)?.getTime() ?? 0;
+	const [best] = certificates
+		.filter((certificate) => !isExpired(certificate) && domains.every((domain) => covers(certificate, domain)))
+		.sort((a, b) => time(b) - time(a));
+	return best ?? null;
+};
+
+/** "ts.example.com" for "photos.ts.example.com". Null when only a top-level domain would be left. */
+const parentOf = (domain?: string): string | null => {
+	const parent = domain?.toLowerCase().split(".").slice(1).join(".");
+	return parent?.includes(".") ? parent : null;
+};
+
+/** The access list most hosts under the same parent domain use, so a new host fits in with its neighbours */
+export const findAccessList = (hosts: ProxyHost[], domains: string[]): number | null => {
+	const parent = parentOf(domains[0]);
+	if (!parent) {
+		return null;
+	}
+	const uses = new Map<number, number>();
+	for (const host of hosts) {
+		if (host.domainNames.some((domain) => parentOf(domain) === parent)) {
+			const id = host.accessListId || 0;
+			uses.set(id, (uses.get(id) ?? 0) + 1);
+		}
+	}
+	// On a tie public loses, so a host never ends up open by accident
+	const [best] = [...uses].sort(([idA, a], [idB, b]) => b - a || Number(!idA) - Number(!idB));
+	return best ? best[0] : null;
+};
+
+export const newDraft = (add: NewHost | null): HostDraft => ({
+	domainNames: add ? [add.domain] : [],
+	forwardScheme: add?.scheme ?? "http",
+	forwardHost: add?.host ?? "",
+	forwardPort: add?.port ?? "",
+	accessListId: null,
+	cachingEnabled: false,
+	blockExploits: true,
+	allowWebsocketUpgrade: true,
+	locations: [],
+	certificateId: "new",
+	sslForced: true,
+	http2Support: true,
+	hstsEnabled: false,
+	hstsSubdomains: false,
+	trustForwardedProto: false,
+	advancedConfig: "",
+	meta: {},
+});

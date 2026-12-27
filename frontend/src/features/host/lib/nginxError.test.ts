@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { readNginxError } from "./nginxError";
+
+const read = (nginxErr: string, data = {}) =>
+	readNginxError({
+		id: 5,
+		meta: { nginxOnline: false, nginxErr },
+		locations: [],
+		advancedConfig: "",
+		...data,
+	} as any);
+
+describe("readNginxError", () => {
+	it("says nothing while nginx is happy", () => {
+		expect(
+			readNginxError({ id: 5, meta: { nginxOnline: true, nginxErr: null }, advancedConfig: "" } as any),
+		).toBeNull();
+		expect(readNginxError({ id: 5, meta: {}, advancedConfig: "" } as any)).toBeNull();
+	});
+
+	it("points at the custom path whose destination can't be found", () => {
+		const message = 'nginx: [emerg] host not found in upstream "api" in /data/nginx/proxy_host/5.conf:40';
+		expect(read(message, { locations: [{ path: "/api", forwardHost: "api" }] })).toMatchObject({
+			step: "paths",
+			otherHost: null,
+		});
+		expect(read(message)).toMatchObject({ step: null });
+	});
+
+	it("points at the nginx config or the certificate", () => {
+		expect(
+			read('nginx: [emerg] unknown directive "nonsense" in /data/nginx/proxy_host/5.conf:33', {
+				advancedConfig: "nonsense on;",
+			}),
+		).toMatchObject({ step: "config" });
+		expect(
+			read(
+				'nginx: [emerg] cannot load certificate "/etc/letsencrypt/live/npm-3/fullchain.pem": BIO_new_file() failed',
+			),
+		).toMatchObject({
+			step: "certificate",
+		});
+	});
+
+	it("notices when another host is to blame", () => {
+		expect(
+			read('nginx: [emerg] unknown directive "x" in /data/nginx/proxy_host/12.conf:3', {
+				advancedConfig: "x on;",
+			}),
+		).toMatchObject({
+			step: null,
+			otherHost: 12,
+		});
+	});
+
+	it("keeps a message it can't place", () => {
+		expect(read("something odd")).toEqual({ message: "something odd", step: null, otherHost: null });
+		expect(read("")).toMatchObject({ message: "" });
+	});
+});
