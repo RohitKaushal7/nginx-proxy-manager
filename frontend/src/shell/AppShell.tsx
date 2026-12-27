@@ -34,11 +34,11 @@ function TopBar({ items }: { items: NavItem[] }) {
 	const current = items.find((item) => isCurrent(item, pathname));
 
 	return (
-		<header className="top-bar sticky top-0 z-30 h-(--bar) pt-[env(safe-area-inset-top)]">
+		<header className="top-bar pointer-events-none sticky top-0 z-30 h-(--bar) pt-[env(safe-area-inset-top)]">
 			<BarEdge shown={scrolled} />
 			<div
 				style={{ viewTransitionName: "app-bar" }}
-				className="relative flex h-full items-center gap-3 px-4 sm:px-6 lg:px-9"
+				className="pointer-events-auto relative flex h-full items-center gap-3 px-4 sm:px-6 lg:px-9"
 			>
 				<NavLink
 					to="/"

@@ -11,7 +11,7 @@ import { Logo } from "src/shell/Logo";
 /** The page around a form for someone who isn't signed in yet */
 export function SignInPage({ children }: { children: ReactNode }) {
 	return (
-		<main className="mx-auto grid min-h-dvh max-w-sm content-center px-6 py-12">
+		<main className="mx-auto grid min-h-dvh max-w-sm content-center px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))]">
 			<Logo className="mb-8 size-10" />
 			{children}
 			<Preferences />
