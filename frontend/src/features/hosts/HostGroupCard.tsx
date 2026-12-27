@@ -1,20 +1,11 @@
-import { IconBan, IconCheck, IconDevices, IconKey, IconQuestionMark } from "@tabler/icons-react";
 import { type ReactNode, useId } from "react";
 import type { AccessList } from "src/api/backend";
 import { cn } from "src/lib/utils";
-import { getLocale, T } from "src/locale";
+import { T } from "src/locale";
+import { aboutList, GATES } from "./describe";
 import { HostTile } from "./HostTile";
 import type { HostGroup } from "./lib/groups";
 import { listReach, type Place, type Reach } from "./lib/reach";
-import { placePhrase } from "./PlaceIcon";
-
-const GATES: Record<Reach, { icon: typeof IconCheck; label: string }> = {
-	open: { icon: IconCheck, label: "ui.gate.open" },
-	login: { icon: IconKey, label: "ui.gate.login" },
-	closed: { icon: IconBan, label: "ui.gate.closed" },
-	some: { icon: IconDevices, label: "ui.gate.some" },
-	unknown: { icon: IconQuestionMark, label: "ui.gate.unknown" },
-};
 
 /** Redirects, streams and 404 pages have no access list in NPM, so they have no gate either */
 export const isGated = ({ kind }: HostGroup) => kind === "public" || kind === "list";
@@ -22,45 +13,8 @@ export const isGated = ({ kind }: HostGroup) => kind === "public" || kind === "l
 export const groupReach = (group: HostGroup, place: Place): Reach =>
 	group.kind === "list" ? listReach(group.list, place) : "open";
 
-const MAX_NAMES = 3;
-
-/** Who gets in, in words */
-const describe = (
-	{ kind, tone, hidden, list }: HostGroup,
-	places: Place[],
-): { id: string; data?: { places: string } } => {
-	if (kind !== "list") {
-		return { id: `ui.group.${kind}.about` };
-	}
-	if (hidden) {
-		return { id: "ui.group.hidden.about" };
-	}
-	if (tone === "pub") {
-		const blocks = list?.clients?.some((rule) => rule.directive === "deny");
-		return { id: blocks ? "ui.group.public.except.about" : "ui.group.public.about" };
-	}
-	const hasLogins = !!list?.items?.length;
-	if (hasLogins && !list?.clients?.length) {
-		return { id: "ui.group.pw.about" };
-	}
-
-	// With satisfy any, a login works from everywhere. The places that matter are those that don't need one.
-	const lets = (reach: Reach) => (tone === "pw" ? reach === "open" : reach !== "closed");
-	const names = places.filter((place) => place.kind !== "internet" && lets(listReach(list, place))).map(placePhrase);
-	if (!names.length && listReach(list, places[0]) !== "some") {
-		return { id: tone === "pw" ? "ui.group.pw.about" : "ui.group.nobody.about" };
-	}
-	const about = tone === "pw" ? "either" : hasLogins ? "ip-pw" : "ip";
-	// Allowed ranges can also cover a part of the internet, which has no name
-	const partOfInternet = listReach(list, places[0]) === "some";
-	if (partOfInternet || names.length > MAX_NAMES) {
-		return { id: `ui.group.${about}.many.about` };
-	}
-	return {
-		id: `ui.group.${about}.about`,
-		data: { places: new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(names) },
-	};
-};
+const about = (group: HostGroup, places: Place[]) =>
+	group.kind === "list" ? aboutList(group, places) : { id: `ui.group.${group.kind}.about` };
 
 interface Props {
 	group: HostGroup;
@@ -108,7 +62,7 @@ export function HostGroupCard({ group, lists, place, places, empty }: Props) {
 					)}
 				</h2>
 				<p className="text-mute text-sm">
-					<T {...describe(group, places)} />
+					<T {...about(group, places)} />
 				</p>
 				{gated ? (
 					<p

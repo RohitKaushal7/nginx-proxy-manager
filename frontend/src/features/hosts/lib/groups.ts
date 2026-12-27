@@ -102,7 +102,7 @@ const arrange = (hosts: HostItem[]): HostItem[] => {
 };
 
 /** How closed a list is, and the colour that goes with it */
-const describeList = (list: AccessList | undefined): { rank: number; tone: Tone; hidden: boolean } => {
+export const describeList = (list: AccessList | undefined): { rank: number; tone: Tone; hidden: boolean } => {
 	switch (listReach(list, INTERNET)) {
 		case "unknown":
 			return { rank: 5, tone: "mute", hidden: true };

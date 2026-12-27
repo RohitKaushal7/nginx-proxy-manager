@@ -10,12 +10,13 @@ import { parseAdd } from "./lib/addInput";
 import { countHosts, filterGroups, type HostGroup } from "./lib/groups";
 import { PlaceSwitch } from "./PlaceSwitch";
 import { type LoadError, useHostMap } from "./useHostMap";
+import { usePlace } from "./usePlace";
 
 const nothingYet: HostGroup = { id: "public", kind: "public", tone: "pub", hidden: false, hosts: [] };
 
 export default function HostsPage() {
 	const { groups, lists, places, errors, canAdd, isLoading } = useHostMap();
-	const [placeId, setPlaceId] = useState("internet");
+	const [place, setPlace] = usePlace(places);
 	const [moves, setMoves] = useState(0);
 	const [query, setQuery] = useState("");
 
@@ -23,7 +24,6 @@ export default function HostsPage() {
 		return <Loading />;
 	}
 
-	const place = places.find((p) => p.id === placeId) ?? places[0];
 	const hosts = groups.flatMap((group) => group.hosts);
 	const isEmpty = !hosts.length && !errors.length;
 	// The map stays as it is while a new host is typed
@@ -51,7 +51,7 @@ export default function HostsPage() {
 						places={places}
 						place={place}
 						onChange={(id) => {
-							setPlaceId(id);
+							setPlace(id);
 							setMoves(moves + 1);
 						}}
 					/>

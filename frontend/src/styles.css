@@ -108,6 +108,58 @@
 	}
 }
 
+/* Panels and dialogs */
+.overlay-in {
+	animation: overlay-in 0.18s ease-out;
+}
+
+.sheet-in {
+	animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[dir="rtl"] .sheet-in {
+	--sheet-from: -2rem;
+}
+
+@keyframes overlay-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes sheet-in {
+	from {
+		opacity: 0;
+		transform: translateX(var(--sheet-from, 2rem));
+	}
+}
+
+.save-bar {
+	animation: save-bar 0.28s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes save-bar {
+	from {
+		opacity: 0;
+		transform: translateY(1.75rem);
+	}
+}
+
+/* The icon and name of a host move between the homepage and its page */
+::view-transition-group(host-icon),
+::view-transition-group(host-name) {
+	animation-duration: 0.4s;
+	animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

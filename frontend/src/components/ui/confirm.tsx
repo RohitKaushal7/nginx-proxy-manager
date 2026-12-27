@@ -1,0 +1,50 @@
+import { AlertDialog } from "radix-ui";
+import type { ReactNode } from "react";
+import { Button } from "./button";
+
+interface Props {
+	open: boolean;
+	title: ReactNode;
+	children?: ReactNode;
+	confirm: ReactNode;
+	cancel: ReactNode;
+	onConfirm: () => void;
+	onCancel: () => void;
+	busy?: boolean;
+}
+
+/** Asks before something that can't be undone */
+export function Confirm({ open, title, children, confirm, cancel, onConfirm, onCancel, busy }: Props) {
+	return (
+		<AlertDialog.Root open={open} onOpenChange={(next) => !next && onCancel()}>
+			<AlertDialog.Portal>
+				<AlertDialog.Overlay className="overlay-in fixed inset-0 z-50 bg-black/50" />
+				<AlertDialog.Content
+					{...(children ? {} : { "aria-describedby": undefined })}
+					className="overlay-in fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border bg-up p-6 shadow-2xl outline-none"
+				>
+					<AlertDialog.Title className="font-semibold text-2xl leading-tight tracking-[-0.03em]">
+						{title}
+					</AlertDialog.Title>
+					{children ? (
+						<AlertDialog.Description asChild>
+							<div className="mt-2 text-mute">{children}</div>
+						</AlertDialog.Description>
+					) : null}
+					<div className="mt-6 flex justify-end gap-2">
+						<AlertDialog.Cancel asChild>
+							<Button>{cancel}</Button>
+						</AlertDialog.Cancel>
+						<Button
+							disabled={busy}
+							onClick={onConfirm}
+							className="bg-bad font-semibold text-bg hover:bg-bad hover:opacity-90"
+						>
+							{confirm}
+						</Button>
+					</div>
+				</AlertDialog.Content>
+			</AlertDialog.Portal>
+		</AlertDialog.Root>
+	);
+}

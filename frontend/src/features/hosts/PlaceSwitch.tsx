@@ -7,17 +7,18 @@ import { PlaceIcon, placeName } from "./PlaceIcon";
 interface Props {
 	places: Place[];
 	place: Place;
+	label?: string;
 	onChange: (id: string) => void;
 }
 
 /** Where the visitor is. Becomes a menu when there are many places. */
-export function PlaceSwitch({ places, place, onChange }: Props) {
+export function PlaceSwitch({ places, place, label = "ui.place.label", onChange }: Props) {
 	const id = useId();
 
 	return (
 		<div>
 			<div id={id} className="mb-1.5 text-mute text-sm">
-				<T id="ui.place.label" />
+				<T id={label} />
 			</div>
 			{places.length > 4 ? (
 				<select

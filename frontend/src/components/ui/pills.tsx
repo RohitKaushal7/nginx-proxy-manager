@@ -1,0 +1,51 @@
+import { type ReactNode, useId } from "react";
+import { cn } from "src/lib/utils";
+
+interface Props<V extends string | number> {
+	/** Names the group for screen readers */
+	label: string;
+	options: { value: V; label: ReactNode }[];
+	value: V | null;
+	onChange: (value: V) => void;
+	invalid?: boolean;
+	describedBy?: string;
+	children?: ReactNode;
+	className?: string;
+}
+
+/** Pick one of a few */
+export function Pills<V extends string | number>(props: Props<V>) {
+	const { label, options, value, onChange, invalid, describedBy, children, className } = props;
+	const name = useId();
+	return (
+		<div
+			role="radiogroup"
+			aria-label={label}
+			aria-invalid={invalid || undefined}
+			aria-describedby={describedBy}
+			className={cn("flex flex-wrap gap-1.5", className)}
+		>
+			{options.map((option) => (
+				<label
+					key={option.value}
+					className={cn(
+						"flex min-h-9.5 max-w-full cursor-pointer items-center rounded-full border-[1.5px] px-3.5 font-medium text-mute transition-colors",
+						"hover:border-mute hover:text-text has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-text has-focus-visible:outline-offset-2",
+						"has-checked:border-(--tone,var(--solid)) has-checked:bg-(--tone,var(--solid)) has-checked:font-semibold has-checked:text-bg",
+						invalid && "border-bad",
+					)}
+				>
+					<input
+						type="radio"
+						name={name}
+						className="sr-only"
+						checked={option.value === value}
+						onChange={() => onChange(option.value)}
+					/>
+					<span className="wrap-anywhere">{option.label}</span>
+				</label>
+			))}
+			{children}
+		</div>
+	);
+}
