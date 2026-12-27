@@ -1,4 +1,4 @@
-import type { DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
+import type { AccessList, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
 import * as api from "src/api/backend";
 import { parseAdd } from "src/features/hosts/lib/addInput";
 import type { HostType } from "src/features/hosts/lib/groups";
@@ -40,7 +40,7 @@ export interface Kind<H extends AnyHost, D extends CertificateDraft> {
 	/** As it is saved */
 	normalize: (draft: D, saved?: D) => D;
 	validate: (draft: D, saved?: D) => Problems;
-	toPayload: (draft: D, isAdmin: boolean) => Record<string, any>;
+	toPayload: (draft: D, isAdmin: boolean, lists?: Map<number, AccessList>) => Record<string, any>;
 	/** Whether this host was made from the draft */
 	isFrom: (host: H, draft: D) => boolean;
 	/** Whether the server can request a certificate for a host that already exists */

@@ -63,14 +63,16 @@ if(let_in.ok&&!form.username.value&&!form.password.value){location.replace(form.
 /** Changes with the code, so a host saved with an older version keeps using its own */
 const VERSION = `npm_login_${[...LUA].reduce((hash, char) => (hash * 33 + char.charCodeAt(0)) >>> 0, 5381).toString(36)}`;
 
-const call = (name: string, ...args: string[]) => `package.loaded.${VERSION}.${name}(${args.join(", ")})`;
+// It isn't loaded yet when nginx answers before looking at logins, for example with a redirect to HTTPS
+const call = (name: string, ...args: string[]) =>
+	`local page = package.loaded.${VERSION} if page then page.${name}(${args.join(", ")}) end`;
 
-const endpoint = (path: string, name: string, list: number, more: string[] = ["auth_basic off;"]) =>
+const endpoint = (path: string, name: string, list: number) =>
 	[
 		`location = ${path} {`,
-		...more.map((line) => `  ${line}`),
-		"  client_max_body_size 8k;",
-		"  client_body_buffer_size 8k;",
+		"  auth_basic off;",
+		"  client_max_body_size 32k;",
+		"  client_body_buffer_size 32k;",
 		`  content_by_lua_block { ${call(name, `"${list}"`)} }`,
 		"}",
 	].join("\n");
@@ -88,6 +90,7 @@ const write = (list: number): string =>
 		"  end",
 		`  ${call("check", `"${list}"`)}`,
 		"}",
+		`header_filter_by_lua_block { ${call("answer", `"${list}"`)} }`,
 		"location @npm_login {",
 		"  auth_basic off;",
 		`  header_filter_by_lua_block { ${call("header")} }`,
@@ -104,21 +107,18 @@ const write = (list: number): string =>
 		endpoint("/.npm-login", "sign_in", list),
 		endpoint("/.npm-login/enter", "enter", list),
 		endpoint("/.npm-login/out", "sign_out", list),
-		// Only a login the access list accepts is worth something on other hosts
-		endpoint("/.npm-login/ticket", "vouch", list, [
-			'auth_basic "Authorization required";',
-			`auth_basic_user_file /data/access/${list};`,
-		]),
+		endpoint("/.npm-login/ticket", "vouch", list),
 		END,
 	].join("\n");
 
-/** Takes the login page out of a host's nginx config */
-export const readLoginPage = (stored: string): { config: string; loginPage: boolean } => {
+/** Takes the login page out of a host's nginx config. `loginList` is the list it was written for. */
+export const readLoginPage = (stored: string): { config: string; loginPage: boolean; loginList: number } => {
 	const start = stored.indexOf(START);
 	const end = stored.indexOf(END, start);
 	if (start < 0 || end < 0) {
-		return { config: stored, loginPage: false };
+		return { config: stored, loginPage: false, loginList: 0 };
 	}
+	const [, list] = stored.slice(start, end).match(/\.check\("(\d+)"\)/) ?? [];
 	const parts = [stored.slice(0, start), stored.slice(end + END.length)];
 	return {
 		config: parts
@@ -126,6 +126,7 @@ export const readLoginPage = (stored: string): { config: string; loginPage: bool
 			.filter(Boolean)
 			.join("\n"),
 		loginPage: true,
+		loginList: Number(list ?? 0),
 	};
 };
 
@@ -133,8 +134,18 @@ export const readLoginPage = (stored: string): { config: string; loginPage: bool
 export const writeLoginPage = (config: string, list: number): string =>
 	list ? [config, write(list)].filter(Boolean).join("\n") : config;
 
-/** Whether nginx config already does something the login page needs, which nginx refuses or which would break it */
-export const conflictsWithLoginPage = (config: string): boolean =>
-	/(?:^|[;{}\s])(?:rewrite_by_lua\w*|error_page\s[^;]*\b401\b|location\s*(?:=\s*)?\/\.npm-login|location\s*@npm_login)/.test(
-		config.replace(/^\s*#.*$/gm, ""),
+const withoutComments = (config = "") => config.replace(/^\s*#.*$/gm, "");
+
+/**
+ * Whether nginx config already does something the login page needs, which nginx refuses or which would break it.
+ * In the config of a path, any page for errors replaces the ones of the whole host.
+ */
+export const conflictsWithLoginPage = (config: string, paths: (string | undefined)[] = []): boolean =>
+	/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua\w*|proxy_intercept_errors\s+on|error_page\s+(?:\d+\s+)*401\b|location\s*(?:=\s*)?\/\.npm-login|location\s*@npm_login)/.test(
+		withoutComments(config),
+	) ||
+	paths.some((path) =>
+		/(?:^|[;{}\s])(?:(?:rewrite|header_filter)_by_lua|proxy_intercept_errors\s+on|error_page\s)/.test(
+			withoutComments(path),
+		),
 	);

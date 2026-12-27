@@ -12,9 +12,11 @@ interface Props extends StepProps {
 	canConfigure: boolean;
 	/** Missing once there are custom paths, which have a step of their own */
 	onAddPath?: () => void;
+	/** Visitors sign in on a page */
+	hasLoginPage: boolean;
 }
 
-export function ExtrasStep({ draft, onChange, state, refused, canConfigure, onAddPath }: Props) {
+export function ExtrasStep({ draft, onChange, state, refused, canConfigure, onAddPath, hasLoginPage }: Props) {
 	return (
 		<Step
 			id="extras"
@@ -36,6 +38,7 @@ export function ExtrasStep({ draft, onChange, state, refused, canConfigure, onAd
 					text="ui.step.extras.cache.text"
 					checked={draft.cachingEnabled}
 					onChange={(cachingEnabled) => onChange({ cachingEnabled })}
+					needs={hasLoginPage && !draft.cachingEnabled && "ui.login-page.cache"}
 				/>
 				{onAddPath ? (
 					<OptionRow

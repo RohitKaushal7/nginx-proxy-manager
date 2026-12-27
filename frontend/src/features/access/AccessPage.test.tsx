@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { AccessList, ProxyHost, User } from "src/api/backend";
+import { readLoginPage } from "src/features/hosts/lib/loginPage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AccessPage from "./AccessPage";
 
@@ -152,10 +153,31 @@ describe("AccessPage", () => {
 		fireEvent.click(card("family").getByRole("button", { name: "Use a login page on all" }));
 		expect(api.updateProxyHost).not.toHaveBeenCalled();
 		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn on" }));
-		expect(await card("family").findByRole("alert")).toHaveTextContent("didn't work for own.example.com");
+		expect(await card("family").findByRole("alert")).toHaveTextContent("Left out own.example.com");
 		expect(api.updateProxyHost).toHaveBeenCalledTimes(1);
 		expect(api.updateProxyHost.mock.calls[0][0]).toMatchObject({ id: 5, forwardHost: "immich", accessListId: 1 });
-		expect(api.updateProxyHost.mock.calls[0][0].advancedConfig).toContain("/data/access/1;");
+		expect(readLoginPage(api.updateProxyHost.mock.calls[0][0].advancedConfig).loginList).toBe(1);
+	});
+
+	it("puts a host back and stops when nginx refuses the login page", async () => {
+		const [first, second] = [5, 7].map((id) =>
+			host({
+				id,
+				domainNames: [`${id}.example.com`],
+				accessListId: 1,
+				advancedConfig: "include /x;",
+				meta: { nginxOnline: false },
+			}),
+		);
+		api.getProxyHosts.mockResolvedValue([first, second]);
+		api.getProxyHost.mockResolvedValue(first);
+		await show();
+		fireEvent.click(card("family").getByRole("button", { name: "Use a login page on all" }));
+		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn on" }));
+		expect(await card("family").findByRole("alert")).toHaveTextContent("nginx refused it for 5.example.com");
+		const sent = api.updateProxyHost.mock.calls.map(([values]) => values);
+		expect(sent.map(({ id }) => id)).toEqual([5, 5]);
+		expect(sent[1].advancedConfig).toBe("include /x;");
 	});
 
 	it("keeps passwords that weren't touched", async () => {

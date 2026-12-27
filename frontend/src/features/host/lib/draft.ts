@@ -1,5 +1,5 @@
-import type { ProxyHost, ProxyLocation } from "src/api/backend";
-import { readLoginPage, writeLoginPage } from "src/features/hosts/lib/loginPage";
+import type { AccessList, ProxyHost, ProxyLocation } from "src/api/backend";
+import { conflictsWithLoginPage, readLoginPage, writeLoginPage } from "src/features/hosts/lib/loginPage";
 import { isBlank, readDomains } from "./validate";
 
 export interface CertificateDraft {
@@ -32,18 +32,33 @@ export interface HostDraft extends SiteDraft {
 	locations: ProxyLocation[];
 	/** Asks for logins with a page instead of the popup of the browser */
 	loginPage: boolean;
+	/** The access list the stored page was written for */
+	loginList: number;
 }
 
 const withLoginPage = (stored: string) => {
-	const { config, loginPage } = readLoginPage(stored);
-	return { advancedConfig: config, loginPage };
+	const { config, loginPage, loginList } = readLoginPage(stored);
+	return { advancedConfig: config, loginPage, loginList };
 };
 
-/** The access list whose logins the login page asks for: the one of the site, or else of its first path with one */
-export const loginListOf = ({ accessListId, locations }: Pick<HostDraft, "accessListId" | "locations">): number => {
+type Lists = Map<number, AccessList>;
+
+/** Every access list of a host that asks for logins, the one of the site first */
+export const loginListsOf = (
+	{ accessListId, locations }: Pick<HostDraft, "accessListId" | "locations">,
+	lists: Lists,
+): number[] => {
 	const root = locations.find(({ path }) => path.trim() === "/")?.accessListId;
-	return root || accessListId || locations.find((path) => path.accessListId)?.accessListId || 0;
+	const all = new Set([root || accessListId, ...locations.map((path) => path.accessListId)]);
+	return [...all].filter((id): id is number => !!id && !!lists.get(id)?.items?.length);
 };
+
+/** Whether the host can't have a login page because of its own nginx config */
+export const hasLoginConflict = ({ advancedConfig, locations }: HostDraft): boolean =>
+	conflictsWithLoginPage(
+		advancedConfig,
+		locations.map((path) => path.advancedConfig),
+	);
 
 export const toDraft = (host: ProxyHost): HostDraft => ({
 	domainNames: host.domainNames ?? [],
@@ -93,9 +108,13 @@ export const normalize = (draft: HostDraft, saved?: HostDraft): HostDraft => {
  * What the server is sent. Only admins may send nginx config. The config of a custom path is always sent
  * back as it was, because the server refuses changes to it and would otherwise think it was removed.
  */
-export const toPayload = (draft: HostDraft, isAdmin: boolean): Record<string, any> => {
-	const { advancedConfig, loginPage, ...rest } = draft;
-	const config = loginPage ? writeLoginPage(advancedConfig, loginListOf(draft)) : advancedConfig;
+export const toPayload = (draft: HostDraft, isAdmin: boolean, lists: Lists = new Map()): Record<string, any> => {
+	const { advancedConfig, loginPage, loginList, ...rest } = draft;
+	// A list this user can't see stays the one it was written for
+	const used = [draft.accessListId, ...draft.locations.map((path) => path.accessListId)];
+	const known = used.every((id) => !id || lists.has(id));
+	const [list = known ? 0 : loginList] = loginPage ? loginListsOf(draft, lists) : [0];
+	const config = writeLoginPage(advancedConfig, list);
 	return {
 		...rest,
 		...(isAdmin ? { advancedConfig: config } : {}),

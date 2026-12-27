@@ -639,14 +639,16 @@ describe("HostPage", () => {
 	});
 
 	it("offers a login page where a list asks for logins, and only to admins", async () => {
+		api.getProxyHost.mockResolvedValue(host({ cachingEnabled: true }));
 		await show();
 		fireEvent.click(screen.getByRole("switch", { name: "Ask with a login page" }));
+		expect(screen.getByRole("switch", { name: "Cache assets" })).toBeDisabled();
 		save();
 		await screen.findByText("Saved");
 		const [sent] = api.updateProxyHost.mock.calls[0];
 		expect(sent).not.toHaveProperty("loginPage");
-		expect(readLoginPage(sent.advancedConfig)).toEqual({ config: "", loginPage: true });
-		expect(sent.advancedConfig).toContain("/data/access/1;");
+		expect(readLoginPage(sent.advancedConfig)).toEqual({ config: "", loginPage: true, loginList: 1 });
+		expect(sent.cachingEnabled).toBe(false);
 		fireEvent.click(screen.getByRole("radio", { name: "tailnet" }));
 		expect(screen.queryByRole("switch", { name: "Ask with a login page" })).toBeNull();
 		cleanup();
@@ -665,11 +667,22 @@ describe("HostPage", () => {
 		type(field(/^Nginx config$/), "error_page 401 /own;");
 		save();
 		expect(screen.getByText(/already does something with logins/)).toBeVisible();
-		type(field(/^Nginx config$/), "");
+		// Without logins there is no login page to be in the way of
 		fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+		expect(screen.queryByText(/already does something with logins/)).toBeNull();
 		save();
 		await waitFor(() => expect(api.updateProxyHost).toHaveBeenCalled());
-		expect(api.updateProxyHost.mock.calls[0][0].advancedConfig).toBe("");
+		expect(api.updateProxyHost.mock.calls[0][0].advancedConfig).toBe("error_page 401 /own;");
+	});
+
+	it("notices when the login page asks for the wrong list", async () => {
+		api.getProxyHost.mockResolvedValue(host({ advancedConfig: writeLoginPage("", 77) }));
+		await show();
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+		click("Update the login page");
+		save();
+		await waitFor(() => expect(api.updateProxyHost).toHaveBeenCalled());
+		expect(readLoginPage(api.updateProxyHost.mock.calls[0][0].advancedConfig).loginList).toBe(1);
 	});
 
 	it("says who has to sign in when an address is also enough", async () => {

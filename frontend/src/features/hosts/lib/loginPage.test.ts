@@ -7,7 +7,7 @@ describe("the login page in nginx config", () => {
 		"goes in and out without touching %j",
 		(config) => {
 			const written = writeLoginPage(config, 5);
-			expect(readLoginPage(written)).toEqual({ config, loginPage: true });
+			expect(readLoginPage(written)).toEqual({ config, loginPage: true, loginList: 5 });
 			expect(writeLoginPage(readLoginPage(written).config, 5)).toBe(written);
 		},
 	);
@@ -16,15 +16,22 @@ describe("the login page in nginx config", () => {
 		expect(readLoginPage(`a on;\n${writeLoginPage("", 5)}\nb on;`)).toEqual({
 			config: "a on;\nb on;",
 			loginPage: true,
+			loginList: 5,
 		});
-		expect(readLoginPage("a on;")).toEqual({ config: "a on;", loginPage: false });
+		expect(readLoginPage("a on;")).toEqual({ config: "a on;", loginPage: false, loginList: 0 });
 	});
 
 	it("asks for the logins of the right list, and is left out without one", () => {
 		const written = writeLoginPage("", 5);
-		expect(written).toContain("auth_basic_user_file /data/access/5;");
-		expect(written).not.toMatch(/\/data\/access\/(?!5;|" \.\. list)/);
+		expect(written.match(/\("\d+"/g)).toEqual(Array(7).fill('("5"'));
 		expect(writeLoginPage("a on;", 0)).toBe("a on;");
+	});
+
+	it("survives answers nginx gives before it was loaded", () => {
+		const written = writeLoginPage("", 5);
+		const calls = written.match(/local page = package\.loaded\.\w+ if page then page\.\w+\(/g);
+		expect(calls).toHaveLength(8);
+		expect(written).not.toMatch(/package\.loaded\.\w+\./);
 	});
 
 	it("fits the limits nginx has for one text", () => {
@@ -41,6 +48,12 @@ describe("the login page in nginx config", () => {
 	it("notices config that does the same thing", () => {
 		expect(conflictsWithLoginPage("error_page 404 401 /login;")).toBe(true);
 		expect(conflictsWithLoginPage("rewrite_by_lua_block { return }")).toBe(true);
-		expect(conflictsWithLoginPage("error_page 502 /down;\n# error_page 401 /x;")).toBe(false);
+		expect(conflictsWithLoginPage("proxy_intercept_errors on;")).toBe(true);
+		expect(conflictsWithLoginPage("error_page 502 /down;\nerror_page 404 /401.html;\n# error_page 401 /x;")).toBe(
+			false,
+		);
+		// In a path, any page for errors replaces those of the whole host
+		expect(conflictsWithLoginPage("", ["error_page 502 /down;"])).toBe(true);
+		expect(conflictsWithLoginPage("", [undefined, "proxy_read_timeout 1h;"])).toBe(false);
 	});
 });

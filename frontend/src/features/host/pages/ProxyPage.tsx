@@ -6,10 +6,11 @@ import { customPaths, mainDestination, securityOf, toUrl } from "src/features/ho
 import type { Route } from "src/features/hosts/RouteLines";
 import { usePlace } from "src/features/hosts/usePlace";
 import { EditorPage } from "../EditorPage";
-import { type HostDraft, loginListOf, normalize } from "../lib/draft";
+import { type HostDraft, hasLoginConflict, loginListsOf, normalize } from "../lib/draft";
 import { journey, type StepId } from "../lib/journey";
 import { proxy } from "../lib/kinds";
 import { findAccessList, suggestCertificate } from "../lib/suggest";
+import type { Problems } from "../lib/validate";
 import { Ready } from "../Ready";
 import { AccessStep } from "../steps/AccessStep";
 import { AddressStep } from "../steps/AddressStep";
@@ -57,18 +58,30 @@ interface Props {
 function ProxyEditor({ id, data, access }: Props) {
 	const { may, host, hosts, certificates } = data;
 	const { lists, listNames } = access;
+	// The login page has to know which lists have logins
+	const kind = useMemo(
+		() => ({
+			...proxy,
+			toPayload: (draft: HostDraft, isAdmin: boolean) => proxy.toPayload(draft, isAdmin, lists),
+		}),
+		[lists],
+	);
 	const editor = useEditor({
-		kind: proxy,
+		kind,
 		id,
 		data,
+		check: (draft): Problems =>
+			draft.loginPage && loginListsOf(draft, lists).length && hasLoginConflict(draft)
+				? { loginPage: { id: "ui.problem.login-page" } }
+				: {},
 		suggest: (draft, chosen) => {
 			const domains = normalize(draft).domainNames;
 			const suggested = chosen.has("accessListId")
 				? { ...draft }
 				: { ...draft, accessListId: findAccessList(hosts, domains) };
-			const list = lists.get(loginListOf(suggested));
 			if (!chosen.has("loginPage")) {
-				suggested.loginPage = may.config && !!list?.items?.length;
+				suggested.loginPage =
+					may.config && loginListsOf(suggested, lists).length > 0 && !hasLoginConflict(suggested);
 			}
 			return chosen.has("certificateId")
 				? suggested
@@ -153,10 +166,12 @@ function ProxyEditor({ id, data, access }: Props) {
 				place={place}
 				canAdd={access.canAdd}
 				canConfigure={may.config}
+				saved={saved}
 				failed={!!access.error}
 			/>
 			<ExtrasStep
 				{...step("extras")}
+				hasLoginPage={draft.loginPage && loginListsOf(draft, lists).length > 0}
 				refused={refusal?.step === "config"}
 				canConfigure={may.config}
 				onAddPath={draft.locations.length || editor.viewOnly ? undefined : addPath}

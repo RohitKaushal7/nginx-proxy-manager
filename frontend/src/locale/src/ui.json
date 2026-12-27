@@ -762,22 +762,34 @@
 		"defaultMessage": "Use a login page on {count, plural, one {this host} other {# hosts}}?"
 	},
 	"ui.login-page.ask.text": {
-		"defaultMessage": "Visitors get a page that password managers can fill in, instead of the popup of the browser. They sign in once for all hosts with this list and stay signed in for 30 days. The same logins keep working. You can turn it off again on the page of each host."
+		"defaultMessage": "Visitors get a page that password managers can fill in, instead of the popup of the browser. They sign in once for all hosts with this list, and stay signed in for 30 days or until the list is saved again. The same logins keep working. \"Cache assets\" is turned off on these hosts. You can turn the login page off again on the page of each host."
 	},
 	"ui.login-page.busy": {
 		"defaultMessage": "Turning it on, {done} of {total}…"
 	},
+	"ui.login-page.cache": {
+		"defaultMessage": "Doesn't go together with a login page."
+	},
+	"ui.login-page.conflicts": {
+		"defaultMessage": "Left out {hosts}: the nginx config there already does something with logins or error pages."
+	},
 	"ui.login-page.count": {
 		"defaultMessage": "{count, plural, =0 {Logins are asked for in the popup of the browser} other {Login page on {count} of {total} {total, plural, one {host} other {hosts}}}}"
-	},
-	"ui.login-page.failed": {
-		"defaultMessage": "It didn't work for {hosts}. Open them to see why."
 	},
 	"ui.login-page.lists": {
 		"defaultMessage": "Some paths have an access list with other logins. Whoever signs in there is signed out of the rest of the site."
 	},
+	"ui.login-page.refresh": {
+		"defaultMessage": "Update the login page"
+	},
+	"ui.login-page.stale": {
+		"defaultMessage": "The access list was changed outside of this page, so the login page still asks for the logins of the old one. Visitors can't sign in until it is updated."
+	},
+	"ui.login-page.stopped": {
+		"defaultMessage": "nginx refused it for {host}, so that host got back what it had. The hosts after it weren't changed."
+	},
 	"ui.login-page.text": {
-		"defaultMessage": "A page that password managers can fill in, instead of the popup of the browser. Visitors stay signed in for 30 days, also on your other hosts with this list. To sign out, open /.npm-login/out."
+		"defaultMessage": "A page that password managers can fill in, instead of the popup of the browser. Visitors sign in once for all hosts with this list, and stay signed in for 30 days or until the list is saved again. To sign out, open /.npm-login/out."
 	},
 	"ui.logs.access": {
 		"defaultMessage": "Visits"
@@ -954,7 +966,7 @@
 		"defaultMessage": "Put the port in its own field, next to this one."
 	},
 	"ui.problem.login-page": {
-		"defaultMessage": "Your own nginx config below already does something with logins, so the login page can't be added. Turn one of them off."
+		"defaultMessage": "Your own nginx config, here or at a path, already does something with logins or error pages, so the login page can't be added. Turn one of them off."
 	},
 	"ui.problem.page-acme": {
 		"defaultMessage": "Let's Encrypt needs this address to renew certificates."

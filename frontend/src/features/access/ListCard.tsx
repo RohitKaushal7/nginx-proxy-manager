@@ -87,7 +87,9 @@ export function ListCard({ list, lists, places, hosts, paths, unseen, complete, 
 							))}
 						</Facts>
 					) : null}
-					{items.length && sites.length ? <LoginPages hosts={sites} canEdit={canConfigure} /> : null}
+					{items.length && sites.length ? (
+						<LoginPages hosts={sites} lists={lists} canEdit={canConfigure} />
+					) : null}
 					{clients.length ? (
 						<Facts title="ui.list.rules" ordered>
 							{clients.map(({ address, directive }, index) => (

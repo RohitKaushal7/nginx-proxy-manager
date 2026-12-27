@@ -98,4 +98,5 @@ export const newDraft = (add: NewHost | null): HostDraft => ({
 	allowWebsocketUpgrade: true,
 	locations: [],
 	loginPage: false,
+	loginList: 0,
 });
