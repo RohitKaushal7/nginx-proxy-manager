@@ -10,6 +10,7 @@ import type { Place } from "src/features/hosts/lib/reach";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
 import { GateDrawing } from "./GateDrawing";
+import { LoginPages } from "./LoginPages";
 
 interface Props {
 	list: AccessList;
@@ -26,14 +27,17 @@ interface Props {
 	/** Set when the list belongs to someone else */
 	owner?: string;
 	canEdit: boolean;
+	/** Whether this user may change the login page of the hosts */
+	canConfigure: boolean;
 }
 
 /** An access list as a gate: who comes from where, what they get, and what is behind it */
-export function ListCard({ list, lists, places, hosts, paths, unseen, complete, owner, canEdit }: Props) {
+export function ListCard({ list, lists, places, hosts, paths, unseen, complete, owner, canEdit, canConfigure }: Props) {
 	const id = useId();
 	const about = describeList(list);
 	const items = list.items ?? [];
 	const clients = list.clients ?? [];
+	const sites = hosts.flatMap(({ proxy }) => proxy ?? []);
 	// Without an allowed address there is still the login
 	const either = !!list.satisfyAny && items.length > 0;
 
@@ -83,6 +87,7 @@ export function ListCard({ list, lists, places, hosts, paths, unseen, complete, 
 							))}
 						</Facts>
 					) : null}
+					{items.length && sites.length ? <LoginPages hosts={sites} canEdit={canConfigure} /> : null}
 					{clients.length ? (
 						<Facts title="ui.list.rules" ordered>
 							{clients.map(({ address, directive }, index) => (

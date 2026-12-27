@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { AccessList, Certificate, ProxyHost, User } from "src/api/backend";
 import { pick } from "src/components/ui/select.testing";
+import { readLoginPage, writeLoginPage } from "src/features/hosts/lib/loginPage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HostPage from "./HostPage";
 
@@ -635,6 +636,40 @@ describe("HostPage", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(router.state.location.pathname).toBe("/hosts/proxy/5");
 		expect(field("Host")).toHaveValue("edited");
+	});
+
+	it("offers a login page where a list asks for logins, and only to admins", async () => {
+		await show();
+		fireEvent.click(screen.getByRole("switch", { name: "Ask with a login page" }));
+		save();
+		await screen.findByText("Saved");
+		const [sent] = api.updateProxyHost.mock.calls[0];
+		expect(sent).not.toHaveProperty("loginPage");
+		expect(readLoginPage(sent.advancedConfig)).toEqual({ config: "", loginPage: true });
+		expect(sent.advancedConfig).toContain("/data/access/1;");
+		fireEvent.click(screen.getByRole("radio", { name: "tailnet" }));
+		expect(screen.queryByRole("switch", { name: "Ask with a login page" })).toBeNull();
+		cleanup();
+
+		api.getUser.mockResolvedValue({ id: 2, roles: [], permissions: { proxyHosts: "manage", accessLists: "view" } });
+		await show();
+		expect(screen.getByRole("switch", { name: "Ask with a login page" })).toBeDisabled();
+	});
+
+	it("keeps the login page out of the config field, and follows the list", async () => {
+		api.getProxyHost.mockResolvedValue(host({ advancedConfig: writeLoginPage("proxy_read_timeout 1h;", 1) }));
+		await show();
+		expect(field(/^Nginx config$/)).toHaveValue("proxy_read_timeout 1h;");
+		expect(screen.getByRole("switch", { name: "Ask with a login page" })).toBeChecked();
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+		type(field(/^Nginx config$/), "error_page 401 /own;");
+		save();
+		expect(screen.getByText(/already does something with logins/)).toBeVisible();
+		type(field(/^Nginx config$/), "");
+		fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+		save();
+		await waitFor(() => expect(api.updateProxyHost).toHaveBeenCalled());
+		expect(api.updateProxyHost.mock.calls[0][0].advancedConfig).toBe("");
 	});
 
 	it("says who has to sign in when an address is also enough", async () => {

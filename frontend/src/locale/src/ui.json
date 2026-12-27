@@ -749,6 +749,36 @@
 	"ui.list.unseen.more": {
 		"defaultMessage": "And {count, plural, one {one host} other {# hosts}} you can't see."
 	},
+	"ui.login-page": {
+		"defaultMessage": "Ask with a login page"
+	},
+	"ui.login-page.admins": {
+		"defaultMessage": "Only admins can change this."
+	},
+	"ui.login-page.all": {
+		"defaultMessage": "{count, plural, one {Use a login page} other {Use a login page on all}}"
+	},
+	"ui.login-page.ask": {
+		"defaultMessage": "Use a login page on {count, plural, one {this host} other {# hosts}}?"
+	},
+	"ui.login-page.ask.text": {
+		"defaultMessage": "Visitors get a page that password managers can fill in, instead of the popup of the browser. They sign in once for all hosts with this list and stay signed in for 30 days. The same logins keep working. You can turn it off again on the page of each host."
+	},
+	"ui.login-page.busy": {
+		"defaultMessage": "Turning it on, {done} of {total}…"
+	},
+	"ui.login-page.count": {
+		"defaultMessage": "{count, plural, =0 {Logins are asked for in the popup of the browser} other {Login page on {count} of {total} {total, plural, one {host} other {hosts}}}}"
+	},
+	"ui.login-page.failed": {
+		"defaultMessage": "It didn't work for {hosts}. Open them to see why."
+	},
+	"ui.login-page.lists": {
+		"defaultMessage": "Some paths have an access list with other logins. Whoever signs in there is signed out of the rest of the site."
+	},
+	"ui.login-page.text": {
+		"defaultMessage": "A page that password managers can fill in, instead of the popup of the browser. Visitors stay signed in for 30 days, also on your other hosts with this list. To sign out, open /.npm-login/out."
+	},
 	"ui.logs.access": {
 		"defaultMessage": "Visits"
 	},
@@ -923,6 +953,9 @@
 	"ui.problem.host-port": {
 		"defaultMessage": "Put the port in its own field, next to this one."
 	},
+	"ui.problem.login-page": {
+		"defaultMessage": "Your own nginx config below already does something with logins, so the login page can't be added. Turn one of them off."
+	},
 	"ui.problem.page-acme": {
 		"defaultMessage": "Let's Encrypt needs this address to renew certificates."
 	},
@@ -1012,6 +1045,9 @@
 	},
 	"ui.security.https": {
 		"defaultMessage": "HTTPS"
+	},
+	"ui.sign-in.wrong": {
+		"defaultMessage": "That login didn't work."
 	},
 	"ui.step.access.config": {
 		"defaultMessage": "Your nginx config below also decides who gets in, so this list may not have the last word."

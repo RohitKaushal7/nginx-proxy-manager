@@ -6,7 +6,7 @@ import { customPaths, mainDestination, securityOf, toUrl } from "src/features/ho
 import type { Route } from "src/features/hosts/RouteLines";
 import { usePlace } from "src/features/hosts/usePlace";
 import { EditorPage } from "../EditorPage";
-import { type HostDraft, normalize } from "../lib/draft";
+import { type HostDraft, loginListOf, normalize } from "../lib/draft";
 import { journey, type StepId } from "../lib/journey";
 import { proxy } from "../lib/kinds";
 import { findAccessList, suggestCertificate } from "../lib/suggest";
@@ -64,8 +64,12 @@ function ProxyEditor({ id, data, access }: Props) {
 		suggest: (draft, chosen) => {
 			const domains = normalize(draft).domainNames;
 			const suggested = chosen.has("accessListId")
-				? draft
+				? { ...draft }
 				: { ...draft, accessListId: findAccessList(hosts, domains) };
+			const list = lists.get(loginListOf(suggested));
+			if (!chosen.has("loginPage")) {
+				suggested.loginPage = may.config && !!list?.items?.length;
+			}
 			return chosen.has("certificateId")
 				? suggested
 				: suggestCertificate(suggested, domains, certificates, may.addCertificates);
@@ -148,6 +152,7 @@ function ProxyEditor({ id, data, access }: Props) {
 				places={places}
 				place={place}
 				canAdd={access.canAdd}
+				canConfigure={may.config}
 				failed={!!access.error}
 			/>
 			<ExtrasStep

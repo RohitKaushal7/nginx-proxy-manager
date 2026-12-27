@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
 	getUser: vi.fn(),
 	getAccessLists: vi.fn(),
 	getProxyHosts: vi.fn(),
+	getProxyHost: vi.fn(),
+	updateProxyHost: vi.fn(),
 	getRedirectionHosts: vi.fn(),
 	getStreams: vi.fn(),
 	getDeadHosts: vi.fn(),
@@ -136,6 +138,24 @@ describe("AccessPage", () => {
 			fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
 			expect(names()).toEqual(found);
 		}
+	});
+
+	it("gives every host of a list a login page, and says where that failed", async () => {
+		const hosts = [
+			host({ accessListId: 1 }),
+			host({ id: 7, domainNames: ["own.example.com"], accessListId: 1, advancedConfig: "error_page 401 /own;" }),
+		];
+		api.getProxyHosts.mockResolvedValue(hosts);
+		api.getProxyHost.mockImplementation(async (id) => hosts.find((known) => known.id === id));
+		await show();
+		expect(card("tailnet").queryByText(/popup/)).toBeNull();
+		fireEvent.click(card("family").getByRole("button", { name: "Use a login page on all" }));
+		expect(api.updateProxyHost).not.toHaveBeenCalled();
+		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn on" }));
+		expect(await card("family").findByRole("alert")).toHaveTextContent("didn't work for own.example.com");
+		expect(api.updateProxyHost).toHaveBeenCalledTimes(1);
+		expect(api.updateProxyHost.mock.calls[0][0]).toMatchObject({ id: 5, forwardHost: "immich", accessListId: 1 });
+		expect(api.updateProxyHost.mock.calls[0][0].advancedConfig).toContain("/data/access/1;");
 	});
 
 	it("keeps passwords that weren't touched", async () => {

@@ -10,7 +10,7 @@ import { describeList } from "src/features/hosts/lib/groups";
 import { useHostMap } from "src/features/hosts/useHostMap";
 import { usePermissions } from "src/features/usePermissions";
 import { getLocale, intl, T } from "src/locale";
-import { ACCESS_LISTS, MANAGE, VIEW } from "src/modules/Permissions";
+import { ACCESS_LISTS, isAdmin, MANAGE, VIEW } from "src/modules/Permissions";
 import { Loading, NoPermission } from "src/shell/Message";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
 import { ListCard } from "./ListCard";
@@ -21,7 +21,7 @@ import { type ListUses, usesOfList } from "./lib/lists";
 export default function AccessPage() {
 	const { id } = useParams();
 	const navigate = useNavigate();
-	const { me, may } = usePermissions();
+	const { me, may, roles } = usePermissions();
 	const { lists, places, groups, proxyHosts, errors, isLoading, listsLoaded } = useHostMap();
 	const [query, setQuery] = useState("");
 	const [opened, setOpened] = useState<AccessList | null>(null);
@@ -130,6 +130,7 @@ export default function AccessPage() {
 							complete={complete}
 							owner={list.owner && list.owner.id !== me.data?.id ? list.owner.name : undefined}
 							canEdit={canEdit}
+							canConfigure={isAdmin(roles)}
 						/>
 					);
 				})}

@@ -85,7 +85,9 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 	useEffect(() => {
 		const field = focus && page.current?.querySelector<HTMLElement>(`[data-field="${focus.field}"]`);
 		if (field) {
-			const target = field.matches("input,button,textarea") ? field : field.querySelector("input");
+			const target = field.matches("input,button,textarea")
+				? field
+				: field.querySelector<HTMLElement>("input,button");
 			target?.focus();
 		}
 	}, [focus]);

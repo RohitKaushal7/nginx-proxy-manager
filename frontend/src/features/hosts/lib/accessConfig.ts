@@ -1,3 +1,5 @@
+import { readLoginPage } from "./loginPage";
+
 // Directives that decide who gets in, or that may hide such directives in another file
 const ACCESS =
 	/^(?:auth_request|auth_basic|auth_jwt|allow|deny|satisfy|include|return|js_access|access_by_lua\S*)(?:\s|$)/;
@@ -8,7 +10,9 @@ const OWN_ROOT = /^location\s+(?:\^~\s*)?\/$/;
  * Whether a host's own nginx config has a say in who gets in, next to or instead of its access list.
  * Only looks at the top level: rules for one location, such as hiding .htaccess, don't change the host.
  */
-export const decidesAccess = (config: string): boolean => {
+export const decidesAccess = (stored: string): boolean => {
+	// The login page only passes logins on to the access list
+	const { config } = readLoginPage(stored);
 	let depth = 0;
 	let statement = "";
 	let block = "";

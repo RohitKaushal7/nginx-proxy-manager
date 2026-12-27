@@ -1,4 +1,5 @@
 import type { ProxyLocation } from "src/api/backend";
+import { conflictsWithLoginPage } from "src/features/hosts/lib/loginPage";
 import type { HostDraft, SiteDraft } from "./draft";
 
 export interface Problem {
@@ -92,6 +93,9 @@ export const validate = (draft: HostDraft): Problems => {
 
 	if (draft.accessListId === null) {
 		problems.accessListId = { id: "ui.problem.access" };
+	}
+	if (draft.loginPage && conflictsWithLoginPage(draft.advancedConfig)) {
+		problems.loginPage = { id: "ui.problem.login-page" };
 	}
 	checkDestination(draft.forwardHost, draft.forwardPort, "", problems);
 	return problems;

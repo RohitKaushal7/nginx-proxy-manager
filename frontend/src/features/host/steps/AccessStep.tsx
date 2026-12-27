@@ -11,6 +11,7 @@ import { listReach, type Place } from "src/features/hosts/lib/reach";
 import { placeName } from "src/features/hosts/PlaceIcon";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
+import { Option, Options } from "../Option";
 import { FieldProblem, Note, Step } from "../Step";
 import type { StepProps } from "./props";
 
@@ -20,12 +21,14 @@ interface Props extends StepProps {
 	places: Place[];
 	place: Place;
 	canAdd: boolean;
+	/** The login page is nginx config, which only admins may change */
+	canConfigure: boolean;
 	/** The access lists didn't load */
 	failed: boolean;
 }
 
 export function AccessStep(props: Props) {
-	const { draft, onChange, problems, state, lists, listNames, places, place, canAdd, failed } = props;
+	const { draft, onChange, problems, state, lists, listNames, places, place, canAdd, canConfigure, failed } = props;
 	const id = useId();
 	const [adding, setAdding] = useState(false);
 	const { accessListId } = draft;
@@ -37,6 +40,10 @@ export function AccessStep(props: Props) {
 
 	// An allowed address is enough, so not everyone has to sign in
 	const either = !!list?.satisfyAny && !!list.items?.length && !!list.clients?.length && about.tone !== "pub";
+
+	const loginLists = [...new Set([accessListId, ...draft.locations.map((path) => path.accessListId)])].filter(
+		(known) => known && lists.get(known)?.items?.length,
+	);
 
 	let title = <T id="ui.step.access.none" />;
 	if (accessListId) {
@@ -121,6 +128,25 @@ export function AccessStep(props: Props) {
 				<Note>
 					<T id="ui.step.access.root" />
 				</Note>
+			) : null}
+			{loginLists.length ? (
+				<div data-field="loginPage">
+					<Options>
+						<Option
+							title="ui.login-page"
+							text="ui.login-page.text"
+							checked={draft.loginPage}
+							onChange={(loginPage) => onChange({ loginPage })}
+							needs={!canConfigure && "ui.login-page.admins"}
+						/>
+					</Options>
+					<FieldProblem id={`${id}-login-page`} problem={problems.loginPage} />
+					{draft.loginPage && loginLists.length > 1 ? (
+						<Note>
+							<T id="ui.login-page.lists" />
+						</Note>
+					) : null}
+				</div>
 			) : null}
 			{adding ? (
 				<ListPanel

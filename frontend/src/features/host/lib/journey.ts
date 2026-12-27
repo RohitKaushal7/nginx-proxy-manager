@@ -60,6 +60,6 @@ export const journey = ({ draft, host, lists, place }: Args): Journey => {
 	if (draft.accessListId === null) {
 		return { verdict: "choose", stop: "access" };
 	}
-	const verdict = hostReach({ ...draft } as ProxyHost, lists, place);
+	const verdict = hostReach({ ...draft } as unknown as ProxyHost, lists, place);
 	return { verdict, stop: verdict === "closed" || verdict === "unknown" ? "access" : null };
 };

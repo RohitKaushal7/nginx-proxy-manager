@@ -1,4 +1,5 @@
 import type { ProxyHost, ProxyLocation } from "src/api/backend";
+import { readLoginPage, writeLoginPage } from "src/features/hosts/lib/loginPage";
 import { isBlank, readDomains } from "./validate";
 
 export interface CertificateDraft {
@@ -29,7 +30,20 @@ export interface HostDraft extends SiteDraft {
 	blockExploits: boolean;
 	allowWebsocketUpgrade: boolean;
 	locations: ProxyLocation[];
+	/** Asks for logins with a page instead of the popup of the browser */
+	loginPage: boolean;
 }
+
+const withLoginPage = (stored: string) => {
+	const { config, loginPage } = readLoginPage(stored);
+	return { advancedConfig: config, loginPage };
+};
+
+/** The access list whose logins the login page asks for: the one of the site, or else of its first path with one */
+export const loginListOf = ({ accessListId, locations }: Pick<HostDraft, "accessListId" | "locations">): number => {
+	const root = locations.find(({ path }) => path.trim() === "/")?.accessListId;
+	return root || accessListId || locations.find((path) => path.accessListId)?.accessListId || 0;
+};
 
 export const toDraft = (host: ProxyHost): HostDraft => ({
 	domainNames: host.domainNames ?? [],
@@ -47,8 +61,8 @@ export const toDraft = (host: ProxyHost): HostDraft => ({
 	hstsEnabled: !!host.hstsEnabled,
 	hstsSubdomains: !!host.hstsSubdomains,
 	trustForwardedProto: !!host.trustForwardedProto,
-	advancedConfig: host.advancedConfig ?? "",
 	meta: host.meta ?? {},
+	...withLoginPage(host.advancedConfig ?? ""),
 });
 
 export const tidyDomains = (draft: SiteDraft, saved?: SiteDraft): string[] => [
@@ -80,10 +94,11 @@ export const normalize = (draft: HostDraft, saved?: HostDraft): HostDraft => {
  * back as it was, because the server refuses changes to it and would otherwise think it was removed.
  */
 export const toPayload = (draft: HostDraft, isAdmin: boolean): Record<string, any> => {
-	const { advancedConfig, ...rest } = draft;
+	const { advancedConfig, loginPage, ...rest } = draft;
+	const config = loginPage ? writeLoginPage(advancedConfig, loginListOf(draft)) : advancedConfig;
 	return {
 		...rest,
-		...(isAdmin ? { advancedConfig } : {}),
+		...(isAdmin ? { advancedConfig: config } : {}),
 		locations: draft.locations.filter((location) => location.path?.trim()),
 	};
 };

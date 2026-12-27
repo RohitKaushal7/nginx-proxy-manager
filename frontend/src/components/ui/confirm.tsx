@@ -1,5 +1,6 @@
 import { AlertDialog } from "radix-ui";
 import type { ReactNode } from "react";
+import { cn } from "src/lib/utils";
 import { Button } from "./button";
 import { useReturnFocus } from "./useReturnFocus";
 
@@ -12,10 +13,12 @@ interface Props {
 	onConfirm: () => void;
 	onCancel: () => void;
 	busy?: boolean;
+	/** Nothing gets lost */
+	harmless?: boolean;
 }
 
 /** Asks before something that can't be undone */
-export function Confirm({ open, title, children, confirm, cancel, onConfirm, onCancel, busy }: Props) {
+export function Confirm({ open, title, children, confirm, cancel, onConfirm, onCancel, busy, harmless }: Props) {
 	const returnFocus = useReturnFocus();
 	return (
 		<AlertDialog.Root open={open} onOpenChange={(next) => !next && onCancel()}>
@@ -41,7 +44,8 @@ export function Confirm({ open, title, children, confirm, cancel, onConfirm, onC
 						<Button
 							disabled={busy}
 							onClick={onConfirm}
-							className="bg-bad font-semibold text-bg hover:bg-bad hover:opacity-90"
+							variant={harmless ? "solid" : undefined}
+							className={cn(!harmless && "bg-bad font-semibold text-bg hover:bg-bad hover:opacity-90")}
 						>
 							{confirm}
 						</Button>
