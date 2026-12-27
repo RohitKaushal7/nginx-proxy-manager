@@ -26,7 +26,10 @@ function App() {
 						</AuthProvider>
 						{Devtools ? (
 							<Suspense>
-								<Devtools buttonPosition="bottom-left" />
+								{/* On a phone the button would be on top of the tabs */}
+								<div className="max-md:hidden">
+									<Devtools buttonPosition="bottom-left" />
+								</div>
 							</Suspense>
 						) : null}
 					</QueryClientProvider>
