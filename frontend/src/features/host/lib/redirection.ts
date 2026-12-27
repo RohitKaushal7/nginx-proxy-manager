@@ -97,7 +97,7 @@ type SiteHost = Pick<
 	| "meta"
 >;
 
-/** The fields that redirects and 404 pages share */
+/** The fields that redirects and pages share */
 export const toSite = (host: SiteHost): SiteDraft => ({
 	domainNames: host.domainNames ?? [],
 	certificateId: host.certificateId || 0,

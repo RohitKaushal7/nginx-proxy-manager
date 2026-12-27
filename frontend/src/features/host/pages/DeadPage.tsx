@@ -1,28 +1,30 @@
-import { IconFileUnknown } from "@tabler/icons-react";
 import type { DeadHost } from "src/api/backend";
+import { describePage, missing } from "src/features/hosts/lib/page";
 import { securityOf } from "src/features/hosts/lib/url";
 import type { Route } from "src/features/hosts/RouteLines";
-import { T } from "src/locale";
 import { EditorPage } from "../EditorPage";
-import { type SiteDraft, tidyDomains } from "../lib/draft";
+import { type DeadDraft, STARTER } from "../lib/dead";
+import { tidyDomains } from "../lib/draft";
 import { plainJourney, type StepId } from "../lib/journey";
 import { dead } from "../lib/kinds";
 import { suggestCertificate } from "../lib/suggest";
 import { Ready } from "../Ready";
-import { Step } from "../Step";
 import { AddressStep } from "../steps/AddressStep";
+import { AnswerStep } from "../steps/AnswerStep";
 import { EncryptionStep } from "../steps/EncryptionStep";
 import { ConfigStep } from "../steps/ExtrasStep";
+import { PagesStep } from "../steps/PagesStep";
 import { stepState, useEditor } from "../useEditor";
 import { type HostData, type HostId, useHostData } from "../useHostData";
 
-const STEPS: StepId[] = ["address", "encryption", "extras", "destination"];
+const STEPS: StepId[] = ["address", "encryption", "paths", "extras", "destination"];
+const VERDICTS = { missing: "missing", html: "page", folder: "files" } as const;
 
-const routeOf = (draft: SiteDraft): Route => ({
-	from: draft.domainNames,
+const routeOf = ({ domainNames, page, pages, ...draft }: DeadDraft): Route => ({
+	from: domainNames,
 	security: securityOf(draft),
-	paths: [],
-	target: null,
+	paths: pages.map((at) => ({ path: at.path, target: describePage(at) })),
+	target: describePage(page),
 });
 
 export function DeadPage({ id }: { id: HostId }) {
@@ -51,7 +53,14 @@ function DeadEditor({ id, data }: { id: HostId; data: HostData<DeadHost> }) {
 				: suggestCertificate(draft, tidyDomains(draft), certificates, may.addCertificates),
 	});
 	const { draft, cleaned, saved, refusal } = editor;
-	const visit = plainJourney(host, "missing", cleaned.advancedConfig);
+	const visit = plainJourney(host, VERDICTS[cleaned.page.kind], cleaned.advancedConfig);
+	const security = securityOf(cleaned);
+	const domain = (cleaned.domainNames[0] ?? "example.com").replace(/^\*/, "www");
+	const answer = { canEdit: may.config, domain, security };
+	const addPage = () => {
+		editor.change({ pages: [...draft.pages, { ...missing, kind: "html", html: STARTER, path: "" }] });
+		editor.focusOn(`pages.${draft.pages.length}.path`);
+	};
 	const step = (name: StepId) => ({
 		draft,
 		onChange: editor.change,
@@ -72,14 +81,12 @@ function DeadEditor({ id, data }: { id: HostId; data: HostData<DeadHost> }) {
 				canRequest={may.addCertificates}
 				failed={!!data.certificatesError}
 			/>
+			{draft.pages.length ? <PagesStep {...step("paths")} {...answer} onAdd={addPage} /> : null}
 			{may.config ? <ConfigStep {...step("extras")} refused={refusal?.step === "config"} /> : null}
-			<Step
-				id="destination"
-				last
-				icon={IconFileUnknown}
-				state={stepState(STEPS, visit.stop, "destination")}
-				title={<T id="ui.step.missing" />}
-				text={<T id="ui.step.missing.text" />}
+			<AnswerStep
+				{...step("destination")}
+				{...answer}
+				onAddPage={draft.pages.length || !may.config || editor.viewOnly ? undefined : addPage}
 			/>
 		</EditorPage>
 	);

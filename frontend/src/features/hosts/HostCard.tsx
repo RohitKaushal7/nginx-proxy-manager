@@ -8,7 +8,6 @@ import type { HostProps } from "./HostTile";
 import { hostState } from "./hostState";
 import { describeList } from "./lib/groups";
 import { getPlaces, hostReach, mainListId, type Reach } from "./lib/reach";
-import { customPaths } from "./lib/url";
 import { placeName } from "./PlaceIcon";
 import { RouteLines } from "./RouteLines";
 import { SecurityIcon } from "./SecurityIcon";
@@ -55,8 +54,8 @@ export function HostCard({ host, lists, place }: HostProps) {
 					route={{
 						from: domains.length ? domains : [name],
 						security,
-						paths: proxy ? customPaths(proxy) : [],
-						target: type === "dead" ? null : target,
+						paths: host.paths,
+						target,
 					}}
 				/>
 			</div>

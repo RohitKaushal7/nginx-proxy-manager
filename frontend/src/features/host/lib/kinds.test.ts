@@ -166,3 +166,35 @@ describe("streams", () => {
 		expect(stream.isFrom({ ...saved, forwardingHost: "other" }, draft)).toBe(false);
 	});
 });
+
+describe("folders and addresses of pages", () => {
+	const check = (data: object) =>
+		dead.validate(dead.tidy({ ...dead.toDraft(site as DeadHost), ...data } as ReturnType<typeof dead.toDraft>));
+
+	it("never leaves the folder for pages", () => {
+		const folder = (name: string) =>
+			check({ page: { kind: "folder", folder: name, html: "", status: 200 } })["page.folder"]?.id;
+		for (const name of ["site", "my-site/v2", "/data/pages/site/", "a.b"]) {
+			expect(folder(name), name).toBeUndefined();
+		}
+		for (const name of ["..", "../keys", "a/../../x", ".git", "a//b", "a b", "a;b", "$x", "/"]) {
+			expect(folder(name), name).toBeDefined();
+		}
+	});
+
+	it("only takes addresses nginx reads as plain text", () => {
+		const path = (text: string) =>
+			check({ pages: [{ kind: "html", html: "x", status: 200, folder: "", path: text }] })["pages.0.path"]?.id;
+		for (const text of ["/hello", "hello", "/a/b.html", "/über/"]) {
+			expect(path(text), text).toBeUndefined();
+		}
+		for (const text of ["", "/", "/a b", "/a{", "/a;", "/$x", '/"', "//x", "/a?b=1"]) {
+			expect(path(text), text).toBeDefined();
+		}
+	});
+
+	it("refuses pages that are too big to store", () => {
+		const page = { kind: "html", html: "x".repeat(50_000), status: 200, folder: "" };
+		expect(check({ page })["page.kind"]?.id).toBe("ui.problem.page-size");
+	});
+});

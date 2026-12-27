@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { Certificate, User } from "src/api/backend";
 import { pick } from "src/components/ui/select.testing";
+import { missing, readPages, writePages } from "src/features/hosts/lib/page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HostPage from "./HostPage";
 
@@ -92,7 +93,7 @@ const type = (element: HTMLElement, value: string) => fireEvent.change(element, 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const radio = (name: string) => screen.getByRole("radio", { name });
 
-describe("the pages of redirects, streams and 404 pages", () => {
+describe("the pages of redirects, streams and pages without an app", () => {
 	beforeEach(() => {
 		api.getUser.mockResolvedValue(admin);
 		api.getCertificates.mockResolvedValue(certificates);
@@ -301,7 +302,7 @@ describe("the pages of redirects, streams and 404 pages", () => {
 		expect(await screen.findByText("All hosts here")).toBeVisible();
 	});
 
-	it("shows a 404 page, and turns it off", async () => {
+	it("shows a domain without an app, and turns it off", async () => {
 		await show("/hosts/dead/6");
 		expect(screen.getByRole("status")).toHaveTextContent('Sees a "not found" page');
 		expect(screen.queryByText("Block common exploits")).toBeNull();
@@ -312,10 +313,89 @@ describe("the pages of redirects, streams and 404 pages", () => {
 		expect(api.toggleDeadHost).toHaveBeenCalledWith(6, false);
 	});
 
-	it("says when nginx config changes what a 404 page does", async () => {
+	it("says when nginx config changes what visitors see", async () => {
 		api.getDeadHost.mockResolvedValue(dead({ advancedConfig: "return 302 https://example.com;" }));
 		await show("/hosts/dead/6");
 		expect(screen.getByRole("status")).toHaveTextContent("Your nginx config decides what happens");
+	});
+
+	it("shows a page of your own, and keeps it apart from the nginx config", async () => {
+		api.getDeadHost.mockResolvedValue(dead({ advancedConfig: "client_max_body_size 1g;" }));
+		api.updateDeadHost.mockImplementation(async (values) => ({ ...dead(), ...values }));
+		await show("/hosts/dead/6");
+		expect(radio("Not found")).toBeChecked();
+		fireEvent.click(radio("Your own page"));
+		expect((field("HTML") as HTMLTextAreaElement).value).toContain("Back soon");
+		type(field("HTML"), "<h1>Hello $5</h1>");
+		expect(screen.getByTitle("Preview")).toHaveAttribute("sandbox", "");
+		await waitFor(() => expect(screen.getByTitle("Preview")).toHaveAttribute("srcdoc", "<h1>Hello $5</h1>"));
+		pick(screen.getByRole("combobox", { name: "Answers as" }), /^Temporarily/);
+		expect(screen.getByRole("status")).toHaveTextContent("Sees your own page");
+		click("Save");
+		await screen.findByText("Saved");
+		const { advancedConfig, ...sent } = api.updateDeadHost.mock.calls[0][0];
+		expect(sent).not.toHaveProperty("page");
+		expect(sent).not.toHaveProperty("pages");
+		expect(readPages(advancedConfig)).toMatchObject({
+			config: "client_max_body_size 1g;",
+			page: { kind: "html", html: "<h1>Hello $5</h1>", status: 503 },
+		});
+		// Read back from what was saved
+		expect(field("HTML")).toHaveValue("<h1>Hello $5</h1>");
+		expect(field("Nginx config")).toHaveValue("client_max_body_size 1g;");
+
+		fireEvent.click(radio("Not found"));
+		click("Save");
+		await waitFor(() => expect(api.updateDeadHost).toHaveBeenCalledTimes(2));
+		expect(api.updateDeadHost.mock.calls[1][0].advancedConfig).toBe("client_max_body_size 1g;");
+	});
+
+	it("adds a page at one address, from a folder", async () => {
+		api.updateDeadHost.mockImplementation(async (values) => ({ ...dead(), ...values }));
+		await show("/hosts/dead/6");
+		click("Add a page");
+		await waitFor(() => expect(field("Path")).toHaveFocus());
+		const card = screen.getByRole("region", { name: "Some addresses have their own page" });
+		fireEvent.click(within(card).getByRole("radio", { name: "Files from a folder" }));
+		type(field("Folder"), "../keys");
+		click("Save");
+		expect(await within(card).findByText("This is required")).toBeVisible();
+		expect(within(card).getByText(/Use a folder name/)).toBeVisible();
+		expect(api.updateDeadHost).not.toHaveBeenCalled();
+		type(field("Path"), "docs/");
+		type(field("Folder"), "/data/pages/docs");
+		click("Save");
+		await screen.findByText("Saved");
+		expect(readPages(api.updateDeadHost.mock.calls[0][0].advancedConfig).pages).toMatchObject([
+			{ path: "/docs", kind: "folder", folder: "docs" },
+		]);
+		expect(screen.getByRole("region", { name: "In short" })).toHaveTextContent("/docs → /data/pages/docs");
+		click("Remove path /docs");
+		expect(screen.queryByRole("region", { name: "Some addresses have their own page" })).toBeNull();
+	});
+
+	it("doesn't let a page and your own nginx config both answer for the domain", async () => {
+		api.getDeadHost.mockResolvedValue(dead({ advancedConfig: "location / { return 403; }" }));
+		await show("/hosts/dead/6");
+		fireEvent.click(radio("Your own page"));
+		click("Save");
+		expect(await screen.findByText(/already answers for the whole domain/)).toBeVisible();
+		expect(api.updateDeadHost).not.toHaveBeenCalled();
+	});
+
+	it("shows pages to people who aren't admins, but keeps them from changing them", async () => {
+		const advancedConfig = writePages("", { page: { ...missing, kind: "html", html: "<p>x</p>" }, pages: [] });
+		api.getUser.mockResolvedValue({ ...admin, roles: [], permissions: { deadHosts: "manage" } });
+		api.getDeadHost.mockResolvedValue(dead({ advancedConfig, certificateId: 0, sslForced: false }));
+		api.updateDeadHost.mockImplementation(async (values) => ({ ...dead({ advancedConfig }), ...values }));
+		await show("/hosts/dead/6");
+		expect(field("HTML")).toBeDisabled();
+		expect(screen.getByText(/Only admins can choose/)).toBeVisible();
+		expect(screen.queryByRole("button", { name: "Add a page" })).toBeNull();
+		type(field(/^Address/), "other.example.com");
+		click("Save");
+		await screen.findByText("Saved");
+		expect(api.updateDeadHost.mock.calls[0][0]).not.toHaveProperty("advancedConfig");
 	});
 
 	it("hides nginx config from non-admins, and everything that changes from people who may only look", async () => {

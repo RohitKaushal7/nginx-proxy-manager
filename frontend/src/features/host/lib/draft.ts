@@ -6,7 +6,7 @@ export interface CertificateDraft {
 	meta: Record<string, any>;
 }
 
-/** What every website has, whether it's passed on, redirected or a 404 page */
+/** What every website has, whether it's passed on, redirected or a page */
 export interface SiteDraft extends CertificateDraft {
 	domainNames: string[];
 	sslForced: boolean;

@@ -12,8 +12,8 @@ export interface Route {
 	security: Security | null;
 	/** Custom paths and where they go */
 	paths: { path: string; target: string }[];
-	/** Empty when nothing is filled in yet. Null when there is no destination at all. */
-	target: string | null;
+	/** Empty when nothing is filled in yet */
+	target: string;
 }
 
 interface Props {
@@ -31,17 +31,15 @@ export function RouteLines({ route, arrives, isLive = () => false }: Props) {
 
 	return (
 		<div className="relative ps-6.5">
-			{target === null ? null : (
-				<span
-					aria-hidden="true"
-					className={cn(
-						"absolute start-[5px] top-2.5 bottom-2.5 w-0.5",
-						arrives
-							? "bg-(--tone)"
-							: "bg-[repeating-linear-gradient(var(--mute)_0_4px,transparent_4px_9px)] opacity-60",
-					)}
-				/>
-			)}
+			<span
+				aria-hidden="true"
+				className={cn(
+					"absolute start-[5px] top-2.5 bottom-2.5 w-0.5",
+					arrives
+						? "bg-(--tone)"
+						: "bg-[repeating-linear-gradient(var(--mute)_0_4px,transparent_4px_9px)] opacity-60",
+				)}
+			/>
 			<div className="relative">
 				<Dot className={arrives ? "border-(--tone)" : "border-mute"} />
 				<ul className="grid gap-1">
@@ -93,23 +91,21 @@ export function RouteLines({ route, arrives, isLive = () => false }: Props) {
 					))}
 				</ul>
 			) : null}
-			{target === null ? null : (
-				<p className="relative mt-3">
-					<Dot className={arrives ? "border-(--tone) bg-(--tone)" : "border-mute"} />
-					<span className="sr-only">
-						<T id="ui.host.goes-to" />{" "}
+			<p className="relative mt-3">
+				<Dot className={arrives ? "border-(--tone) bg-(--tone)" : "border-mute"} />
+				<span className="sr-only">
+					<T id="ui.host.goes-to" />{" "}
+				</span>
+				{target ? (
+					<span dir="ltr" className="wrap-anywhere font-semibold">
+						{target}
 					</span>
-					{target ? (
-						<span dir="ltr" className="wrap-anywhere font-semibold">
-							{target}
-						</span>
-					) : (
-						<span className="text-mute">
-							<T id="ui.summary.destination" />
-						</span>
-					)}
-				</p>
-			)}
+				) : (
+					<span className="text-mute">
+						<T id="ui.summary.destination" />
+					</span>
+				)}
+			</p>
 		</div>
 	);
 }

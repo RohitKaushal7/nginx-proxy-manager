@@ -53,7 +53,7 @@ export function HostTile({ host, lists, place }: HostProps) {
 					<span className="flex items-center gap-1 text-[12.5px] text-mute">
 						{security ? <SecurityIcon security={security} size={13} /> : null}
 						<span className={cn("truncate", broken && "font-semibold text-bad")}>
-							{state ? <T id={state} /> : <bdi>{to || suffix.slice(1)}</bdi>}
+							{state ? <T id={state} /> : <bdi>{to}</bdi>}
 						</span>
 					</span>
 				</span>

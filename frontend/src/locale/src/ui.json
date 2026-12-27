@@ -9,7 +9,7 @@
 		"defaultMessage": "Add a host"
 	},
 	"ui.add.dead": {
-		"defaultMessage": "Add 404 page"
+		"defaultMessage": "Add page"
 	},
 	"ui.add.proxy": {
 		"defaultMessage": "Add host"
@@ -108,7 +108,7 @@
 		"defaultMessage": "Couldn't load the certificates"
 	},
 	"ui.error.dead": {
-		"defaultMessage": "Couldn't load the 404 pages"
+		"defaultMessage": "Couldn't load the pages"
 	},
 	"ui.error.host": {
 		"defaultMessage": "Couldn't load this host"
@@ -159,10 +159,10 @@
 		"defaultMessage": "Rules hidden"
 	},
 	"ui.group.dead": {
-		"defaultMessage": "404 pages"
+		"defaultMessage": "Pages"
 	},
 	"ui.group.dead.about": {
-		"defaultMessage": "Always answer with \"not found\""
+		"defaultMessage": "nginx answers itself, without an app"
 	},
 	"ui.group.either.about": {
 		"defaultMessage": "Anyone with a login, or from {places}"
@@ -399,7 +399,7 @@
 		"defaultMessage": "Access"
 	},
 	"ui.new.dead": {
-		"defaultMessage": "New 404 page"
+		"defaultMessage": "New page"
 	},
 	"ui.new.proxy": {
 		"defaultMessage": "New host"
@@ -443,6 +443,60 @@
 	"ui.not-found.text": {
 		"defaultMessage": "Nothing lives at this address."
 	},
+	"ui.page.add": {
+		"defaultMessage": "Add a page"
+	},
+	"ui.page.admins": {
+		"defaultMessage": "Only admins can choose what visitors see here."
+	},
+	"ui.page.code": {
+		"defaultMessage": "HTML"
+	},
+	"ui.page.folder": {
+		"defaultMessage": "Files from a folder"
+	},
+	"ui.page.folder.field": {
+		"defaultMessage": "Folder"
+	},
+	"ui.page.folder.text": {
+		"defaultMessage": "Put the files in pages, inside the folder you mount as /data. It needs an index.html. NPM can't check whether the folder exists: if it doesn't, visitors see \"not found\"."
+	},
+	"ui.page.html": {
+		"defaultMessage": "Your own page"
+	},
+	"ui.page.missing": {
+		"defaultMessage": "Not found"
+	},
+	"ui.page.pick": {
+		"defaultMessage": "What the visitor sees"
+	},
+	"ui.page.preview": {
+		"defaultMessage": "Preview"
+	},
+	"ui.page.preview.text": {
+		"defaultMessage": "Scripts don't run in the preview, but they do for visitors."
+	},
+	"ui.page.status": {
+		"defaultMessage": "Answers as"
+	},
+	"ui.page.status.200": {
+		"defaultMessage": "A normal page (200)"
+	},
+	"ui.page.status.200.text": {
+		"defaultMessage": "Search engines may list it."
+	},
+	"ui.page.status.404": {
+		"defaultMessage": "Not found (404)"
+	},
+	"ui.page.status.404.text": {
+		"defaultMessage": "Your page, but search engines leave it out."
+	},
+	"ui.page.status.503": {
+		"defaultMessage": "Temporarily unavailable (503)"
+	},
+	"ui.page.status.503.text": {
+		"defaultMessage": "Search engines come back later. Good during maintenance."
+	},
 	"ui.place.internet": {
 		"defaultMessage": "Internet"
 	},
@@ -473,11 +527,23 @@
 	"ui.problem.domains": {
 		"defaultMessage": "Add the address visitors will use, such as photos.example.com."
 	},
+	"ui.problem.folder": {
+		"defaultMessage": "Use a folder name with letters, numbers, dots, dashes and slashes."
+	},
 	"ui.problem.host": {
 		"defaultMessage": "Use a name or address this server can reach, without http:// or spaces."
 	},
 	"ui.problem.host-port": {
 		"defaultMessage": "Put the port in its own field, next to this one."
+	},
+	"ui.problem.page-config": {
+		"defaultMessage": "Your nginx config already answers for the whole domain. Remove its \"location /\" first, or pick \"Not found\"."
+	},
+	"ui.problem.page-path": {
+		"defaultMessage": "Use an address on this domain, such as /hello."
+	},
+	"ui.problem.page-size": {
+		"defaultMessage": "The pages are too big to store in NPM. Put them in a folder instead."
 	},
 	"ui.problem.path": {
 		"defaultMessage": "This isn't a path nginx understands. Try something like /api."
@@ -605,6 +671,24 @@
 	"ui.step.address.text": {
 		"defaultMessage": "The domain has to point to this server for the visit to get here."
 	},
+	"ui.step.answer.folder": {
+		"defaultMessage": "The visitor gets files from a folder"
+	},
+	"ui.step.answer.folder.text": {
+		"defaultMessage": "For a small website with its own images and styles. nginx serves the files itself, no app is involved."
+	},
+	"ui.step.answer.html": {
+		"defaultMessage": "The visitor sees your own page"
+	},
+	"ui.step.answer.html.text": {
+		"defaultMessage": "nginx shows it at every address of this domain, no app is involved."
+	},
+	"ui.step.answer.missing": {
+		"defaultMessage": "The visitor sees a \"not found\" page"
+	},
+	"ui.step.answer.missing.text": {
+		"defaultMessage": "nginx answers itself, no app is involved. Handy for a domain you own but don't use yet."
+	},
 	"ui.step.destination": {
 		"defaultMessage": "The visit reaches your app"
 	},
@@ -701,11 +785,17 @@
 	"ui.step.extras.websockets.text": {
 		"defaultMessage": "Keeps a live connection open for things that update instantly, like chat, dashboards and web terminals. Without it those parts of an app stop working."
 	},
-	"ui.step.missing": {
-		"defaultMessage": "The visitor sees a \"not found\" page"
+	"ui.step.pages": {
+		"defaultMessage": "Some addresses have their own page"
 	},
-	"ui.step.missing.text": {
-		"defaultMessage": "nginx answers itself, no app is involved. Handy for a domain you own but don't use yet."
+	"ui.step.pages.option": {
+		"defaultMessage": "A page at one address"
+	},
+	"ui.step.pages.option.text": {
+		"defaultMessage": "For example, /hello can show something else than the rest of the domain."
+	},
+	"ui.step.pages.text": {
+		"defaultMessage": "Everything else gets what is chosen at the end."
 	},
 	"ui.step.paths": {
 		"defaultMessage": "Some paths go their own way"
@@ -962,6 +1052,9 @@
 	"ui.visit.custom": {
 		"defaultMessage": "Your nginx config decides who gets in"
 	},
+	"ui.visit.files": {
+		"defaultMessage": "Gets files from a folder"
+	},
 	"ui.visit.label": {
 		"defaultMessage": "Try a visit from"
 	},
@@ -982,6 +1075,9 @@
 	},
 	"ui.visit.override": {
 		"defaultMessage": "Your nginx config decides what happens"
+	},
+	"ui.visit.page": {
+		"defaultMessage": "Sees your own page"
 	},
 	"ui.visit.path": {
 		"defaultMessage": "Depends on the path"

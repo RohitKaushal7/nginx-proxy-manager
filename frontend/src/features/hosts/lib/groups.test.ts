@@ -88,7 +88,7 @@ describe("buildGroups", () => {
 		]);
 		expect(groups[7].hosts[0]).toMatchObject({ name: "old", suffix: ".example.com", to: "new.example.com" });
 		expect(groups[8].hosts[0]).toMatchObject({ name: "5432", suffix: "", to: "db:5433", href: "/hosts/stream/1" });
-		expect(groups[9].hosts[0]).toMatchObject({ name: "gone", to: "", href: "/hosts/dead/1" });
+		expect(groups[9].hosts[0]).toMatchObject({ name: "gone", to: "Not found", href: "/hosts/dead/1" });
 	});
 
 	it("keeps the list name when only its rules are hidden", () => {

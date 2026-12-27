@@ -1,7 +1,8 @@
 import type { AccessList, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
 import { decidesAccess } from "./accessConfig";
+import { describePage, readPages } from "./page";
 import { hostReach, listReach, mainListId, type Place } from "./reach";
-import { hostAndPort, joinPort, mainDestination, type Security, securityOf, toUrl } from "./url";
+import { customPaths, hostAndPort, joinPort, mainDestination, type Security, securityOf, toUrl } from "./url";
 
 export type HostType = "proxy" | "redirection" | "stream" | "dead";
 
@@ -29,7 +30,9 @@ export interface HostItem {
 	enabled: boolean;
 	/** nginx rejected the config, or was never given one */
 	broken: boolean;
-	/** What a redirect or 404 page does instead of what its type says */
+	/** Addresses that go their own way */
+	paths: { path: string; target: string }[];
+	/** What a redirect or page does instead of what its type says */
 	exception: string | null;
 	search: string;
 	/** Host it goes to, which often names the app */
@@ -115,6 +118,7 @@ const toItem = (
 		to,
 		target,
 		forwardHost,
+		paths: [],
 		security:
 			type === "stream"
 				? null
@@ -174,6 +178,7 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 					listName,
 					forwardHost: host.forwardHost,
 				}),
+				paths: customPaths(host),
 				proxy: host,
 			}));
 			const { rank, ...about } = id ? describeList(list) : { rank: 0, tone: "pub" as const, hidden: false };
@@ -213,7 +218,16 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 				}),
 			),
 		],
-		["dead", data.dead.map((host) => toItem("dead", host, { to: "" }))],
+		[
+			"dead",
+			data.dead.map((host) => {
+				const { config, page, pages } = readPages(host.advancedConfig ?? "");
+				return {
+					...toItem("dead", { ...host, advancedConfig: config }, { to: describePage(page) }),
+					paths: pages.map((at) => ({ path: at.path, target: describePage(at) })),
+				};
+			}),
+		],
 	];
 
 	return [

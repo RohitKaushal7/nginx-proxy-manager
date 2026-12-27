@@ -13,7 +13,7 @@ import { SecurityIcon } from "./SecurityIcon";
 
 /** One line per host: its full address, and where it goes */
 export function HostRow({ host, lists, place }: HostProps) {
-	const { name, domains, extra, target, href, enabled, broken, proxy, security } = host;
+	const { name, domains, extra, target, href, enabled, broken, security } = host;
 	const state = hostState(host, lists, place);
 	const moving = useViewTransitionState(href);
 	const address = domains[0] ?? name;
@@ -85,6 +85,6 @@ export function HostRow({ host, lists, place }: HostProps) {
 		</Link>
 	);
 	// Most rows already say everything
-	const hasMore = extra > 0 || broken || !!proxy?.locations?.length;
+	const hasMore = extra > 0 || broken || host.paths.length > 0;
 	return hasMore ? <HoverCard card={<HostCard host={host} lists={lists} place={place} />}>{row}</HoverCard> : row;
 }

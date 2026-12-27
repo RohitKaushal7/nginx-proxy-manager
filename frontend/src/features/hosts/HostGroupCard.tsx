@@ -9,7 +9,7 @@ import { HostTile } from "./HostTile";
 import type { HostGroup } from "./lib/groups";
 import { listReach, type Place, type Reach } from "./lib/reach";
 
-/** Redirects, streams and 404 pages have no access list in NPM, so they have no gate either */
+/** Redirects, streams and pages have no access list in NPM, so they have no gate either */
 export const isGated = ({ kind }: HostGroup) => kind === "public" || kind === "list";
 
 export const groupReach = (group: HostGroup, place: Place): Reach =>

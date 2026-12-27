@@ -3,28 +3,19 @@ import * as api from "src/api/backend";
 import { parseAdd } from "src/features/hosts/lib/addInput";
 import type { HostType } from "src/features/hosts/lib/groups";
 import { DEAD_HOSTS, PROXY_HOSTS, REDIRECTION_HOSTS, type Section, STREAMS } from "src/modules/Permissions";
-import {
-	type CertificateDraft,
-	type HostDraft,
-	normalize,
-	type SiteDraft,
-	tidy,
-	tidyDomains,
-	toDraft,
-	toPayload,
-} from "./draft";
+import { type DeadDraft, newDead, tidyDead, toDeadDraft, toDeadPayload, validateDead } from "./dead";
+import { type CertificateDraft, type HostDraft, normalize, tidy, toDraft, toPayload } from "./draft";
 import {
 	newRedirect,
 	type RedirectDraft,
 	tidyRedirect,
 	toRedirectDraft,
-	toSite,
 	toSitePayload,
 	validateRedirect,
 } from "./redirection";
 import { newStream, type StreamDraft, tidyStream, toStreamDraft, toStreamPayload, validateStream } from "./stream";
-import { newDraft, newSite } from "./suggest";
-import { type Problems, validate, validateSite } from "./validate";
+import { newDraft } from "./suggest";
+import { type Problems, validate } from "./validate";
 
 export type AnyHost = ProxyHost | RedirectionHost | Stream | DeadHost;
 
@@ -101,12 +92,7 @@ export const redirection: Kind<RedirectionHost, RedirectDraft> = {
 	canRequestLater: true,
 };
 
-const tidySite = (draft: SiteDraft, saved?: SiteDraft): SiteDraft => ({
-	...draft,
-	domainNames: tidyDomains(draft, saved),
-});
-
-export const dead: Kind<DeadHost, SiteDraft> = {
+export const dead: Kind<DeadHost, DeadDraft> = {
 	type: "dead",
 	section: DEAD_HOSTS,
 	key: "dead-host",
@@ -117,12 +103,12 @@ export const dead: Kind<DeadHost, SiteDraft> = {
 	update: (payload) => api.updateDeadHost(payload),
 	toggle: (id, enabled) => api.toggleDeadHost(id, enabled),
 	remove: (id) => api.deleteDeadHost(id),
-	toDraft: toSite,
-	newDraft: () => newSite,
-	tidy: tidySite,
-	normalize: tidySite,
-	validate: validateSite,
-	toPayload: toSitePayload,
+	toDraft: toDeadDraft,
+	newDraft: newDead,
+	tidy: tidyDead,
+	normalize: tidyDead,
+	validate: validateDead,
+	toPayload: toDeadPayload,
 	isFrom: sameDomains,
 	canRequestLater: true,
 };
