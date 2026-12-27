@@ -47,7 +47,7 @@ export function ContentField({ value, onChange, problems, prefix, canBeMissing, 
 			/>
 			<FieldProblem id={`${id}-kind`} problem={problem("kind")} />
 			{kind === "html" ? (
-				<div className="mt-4 grid max-w-2xl gap-4">
+				<div className="mt-4 grid max-w-2xl grid-cols-1 gap-4">
 					<div>
 						<label htmlFor={`${id}-html`} className="mb-1.5 block text-mute text-sm">
 							<T id="ui.page.code" />
@@ -107,6 +107,15 @@ export function ContentField({ value, onChange, problems, prefix, canBeMissing, 
 	);
 }
 
+/** Loads images and styles from the site instead of from NPM, and keeps links from opening anything */
+const forPreview = (html: string, address: string): string => {
+	const own = /<base\s/i.test(html);
+	const base = `<base${own ? "" : ` href="${address.replace(/"/g, "%22")}"`} target="_blank">`;
+	// Anything before the doctype would change how browsers draw the page
+	const [before = ""] = html.match(/^\s*(?:<!doctype[^>]*>)?\s*(?:<html[^>]*>)?\s*(?:<head[^>]*>)?/i) ?? [];
+	return before + base + html.slice(before.length);
+};
+
 /** The page the way a visitor gets it. Kept apart from this one, so its scripts can't run. */
 function Preview({ html, address, security }: { html: string; address: string; security: Security }) {
 	const shown = useDeferredValue(html);
@@ -124,7 +133,7 @@ function Preview({ html, address, security }: { html: string; address: string; s
 			<iframe
 				title={intl.formatMessage({ id: "ui.page.preview" })}
 				sandbox=""
-				srcDoc={shown}
+				srcDoc={forPreview(shown, address)}
 				// White or dark, like the empty page of a browser. Pages without a dark side stay white.
 				className="block h-72 w-full bg-[Canvas]"
 			/>

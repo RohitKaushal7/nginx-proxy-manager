@@ -53,7 +53,7 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 	const changed = Object.keys(edits).length > 0 && !isSame(cleaned, start);
 	const check = (): Problems => {
 		const tidied = kind.tidy(draft, start);
-		return { ...checkMore(tidied), ...kind.validate(tidied) };
+		return { ...checkMore(tidied), ...kind.validate(tidied, start) };
 	};
 	const problems = checking ? check() : {};
 

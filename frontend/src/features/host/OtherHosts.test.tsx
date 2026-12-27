@@ -328,7 +328,12 @@ describe("the pages of redirects, streams and pages without an app", () => {
 		expect((field("HTML") as HTMLTextAreaElement).value).toContain("Back soon");
 		type(field("HTML"), "<h1>Hello $5</h1>");
 		expect(screen.getByTitle("Preview")).toHaveAttribute("sandbox", "");
-		await waitFor(() => expect(screen.getByTitle("Preview")).toHaveAttribute("srcdoc", "<h1>Hello $5</h1>"));
+		await waitFor(() =>
+			expect(screen.getByTitle("Preview")).toHaveAttribute(
+				"srcdoc",
+				'<base href="https://gone.example.com" target="_blank"><h1>Hello $5</h1>',
+			),
+		);
 		pick(screen.getByRole("combobox", { name: "Answers as" }), /^Temporarily/);
 		expect(screen.getByRole("status")).toHaveTextContent("Sees your own page");
 		click("Save");
@@ -372,6 +377,18 @@ describe("the pages of redirects, streams and pages without an app", () => {
 		expect(screen.getByRole("region", { name: "In short" })).toHaveTextContent("/docs → /data/pages/docs");
 		click("Remove path /docs");
 		expect(screen.queryByRole("region", { name: "Some addresses have their own page" })).toBeNull();
+	});
+
+	it("has nothing to save after a choice is changed back", async () => {
+		const pages = [{ path: "/hello", ...missing, kind: "html" as const, html: "x" }];
+		const page = { ...missing, kind: "folder" as const, folder: "site" };
+		api.getDeadHost.mockResolvedValue(dead({ advancedConfig: writePages("", { page, pages }) }));
+		await show("/hosts/dead/6");
+		const last = screen.getByRole("region", { name: "The visitor gets files from a folder" });
+		fireEvent.click(within(last).getByRole("radio", { name: "Your own page" }));
+		expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+		fireEvent.click(within(last).getByRole("radio", { name: "Files from a folder" }));
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 	});
 
 	it("doesn't let a page and your own nginx config both answer for the domain", async () => {

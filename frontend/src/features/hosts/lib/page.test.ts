@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answersEverything, missing, type PageContent, type Pages, readPages, writePages } from "./page";
+import { answersEverything, hasLocation, missing, type PageContent, type Pages, readPages, writePages } from "./page";
 
 const html = (text: string, status = 200): PageContent => ({ ...missing, kind: "html", html: text, status });
 const folder = (name: string): PageContent => ({ ...missing, kind: "folder", folder: name });
@@ -29,7 +29,7 @@ describe("pages in nginx config", () => {
 			{
 				page: missing,
 				pages: [
-					{ path: "/hello", ...html(nasty) },
+					{ path: "/über", ...html(nasty) },
 					{ path: "/docs/new", ...folder("docs/v2") },
 				],
 			},
@@ -52,6 +52,26 @@ describe("pages in nginx config", () => {
 		expect(answersEverything(writePages("", { page: html(nasty), pages: [] }))).toBe(true);
 		expect(answersEverything("a on; location / {")).toBe(true);
 		expect(answersEverything("location /api {")).toBe(false);
+	});
+
+	it("read back in the order they are compared in", () => {
+		const pages = [{ path: "/b", ...html("b") }];
+		const stored = writePages("", { page: folder("a"), pages });
+		expect(JSON.stringify(readPages(stored).pages)).toBe(JSON.stringify(pages));
+	});
+
+	it("finds locations that nginx would refuse to have twice", () => {
+		const page = { path: "/a.b", ...html("x") };
+		const files = { path: "/a.b", ...folder("x") };
+		for (const config of ["location = /a.b {", "x on;location =/a.b/ {"]) {
+			expect(hasLocation(config, page), config).toBe(true);
+			expect(hasLocation(config, files), config).toBe(true);
+		}
+		for (const config of ["location /a.b/ {", "location ^~ /a.b/ {"]) {
+			expect(hasLocation(config, page), config).toBe(false);
+			expect(hasLocation(config, files), config).toBe(true);
+		}
+		expect(hasLocation("location = /axb { }\nlocation /a.b { }", files)).toBe(false);
 	});
 
 	it("leaves everything in the config once it was changed by hand", () => {

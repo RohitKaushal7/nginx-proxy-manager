@@ -39,7 +39,7 @@ export interface Kind<H extends AnyHost, D extends CertificateDraft> {
 	tidy: (draft: D, saved?: D) => D;
 	/** As it is saved */
 	normalize: (draft: D, saved?: D) => D;
-	validate: (draft: D) => Problems;
+	validate: (draft: D, saved?: D) => Problems;
 	toPayload: (draft: D, isAdmin: boolean) => Record<string, any>;
 	/** Whether this host was made from the draft */
 	isFrom: (host: H, draft: D) => boolean;

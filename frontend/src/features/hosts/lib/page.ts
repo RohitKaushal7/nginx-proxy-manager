@@ -60,23 +60,30 @@ const writeHtml = (location: string, { html, status }: PageContent): string => {
 	].join("\n");
 };
 
+// Without the domain, so visitors keep the port and protocol they came with
+const RELATIVE = "  absolute_redirect off;\n";
+
+const writeRedirect = (from: string, to: string): string =>
+	`location = ${from} {\n${RELATIVE}  return 301 ${encodeURI(to)};\n}`;
+
 const writeFolder = (path: string, folder: string): string =>
 	path === "/"
-		? `location / {\n  root ${PAGES_FOLDER}${folder};\n  index index.html;\n}`
+		? `location / {\n${RELATIVE}  root ${PAGES_FOLDER}${folder};\n  index index.html;\n}`
 		: [
-				`location = ${path} {\n  absolute_redirect off;\n  return 301 ${path}/;\n}`,
-				`location ^~ ${path}/ {\n  alias ${PAGES_FOLDER}${folder}/;\n  index index.html;\n}`,
+				writeRedirect(path, `${path}/`),
+				`location ^~ ${path}/ {\n${RELATIVE}  alias ${PAGES_FOLDER}${folder}/;\n  index index.html;\n}`,
 			].join("\n");
 
 const writeOne = ({ path, ...content }: PageAt): string[] => {
 	if (content.kind === "missing") {
 		return [];
 	}
-	return [
-		content.kind === "folder"
-			? writeFolder(path, content.folder)
-			: writeHtml(path === "/" ? "/" : `= ${path}`, content),
-	];
+	if (content.kind === "folder") {
+		return [writeFolder(path, content.folder)];
+	}
+	return path === "/"
+		? [writeHtml("/", content)]
+		: [writeHtml(`= ${path}`, content), writeRedirect(`${path}/`, path)];
 };
 
 /** Adds the pages to the host's own nginx config */
@@ -86,10 +93,11 @@ export const writePages = (config: string, { page, pages }: Pages): string => {
 };
 
 const HTML =
-	/^location (?:= )?(\/\S*) \{\n {2}content_by_lua_block \{\n {4}ngx\.status = (\d{3})\n {4}ngx\.header[^\n]*\n {4}ngx\.print[^\n]*\n((?: {6}"[^"\n]*",\n)*) {4}\}\)\)\)\n {2}\}\n\}\n/;
-const ROOT = /^location \/ \{\n {2}root \/data\/pages\/([^\s;]+);\n {2}index index\.html;\n\}\n/;
+	/^location (?:= )?(\/\S*) \{\n {2}content_by_lua_block \{\n {4}ngx\.status = (\d{3})\n {4}ngx\.header[^\n]*\n {4}ngx\.print[^\n]*\n((?: {6}"[^"\n]*",\n)*) {4}\}\)\)\)\n {2}\}\n\}\n(?:location = [^\n]*\n {2}absolute_redirect off;\n {2}return 301 [^\n]*\n\}\n)?/;
+const ROOT =
+	/^location \/ \{\n {2}absolute_redirect off;\n {2}root \/data\/pages\/([^\s;]+);\n {2}index index\.html;\n\}\n/;
 const FOLDER =
-	/^location = (\/\S+) \{\n {2}absolute_redirect off;\n {2}return 301 [^\n]*\n\}\nlocation \^~ [^\n]*\n {2}alias \/data\/pages\/([^\s;]+)\/;\n {2}index index\.html;\n\}\n/;
+	/^location = (\/\S+) \{\n {2}absolute_redirect off;\n {2}return 301 [^\n]*\n\}\nlocation \^~ [^\n]*\n {2}absolute_redirect off;\n {2}alias \/data\/pages\/([^\s;]+)\/;\n {2}index index\.html;\n\}\n/;
 
 const readOne = (text: string): { length: number; at: PageAt } | null => {
 	const html = text.match(HTML);
@@ -97,16 +105,16 @@ const readOne = (text: string): { length: number; at: PageAt } | null => {
 		const encoded = html[3].replace(/[^A-Za-z0-9+/=]/g, "");
 		return {
 			length: html[0].length,
-			at: { ...missing, kind: "html", path: html[1], status: Number(html[2]), html: decode(encoded) },
+			at: { path: html[1], ...missing, kind: "html", status: Number(html[2]), html: decode(encoded) },
 		};
 	}
 	const root = text.match(ROOT);
 	if (root) {
-		return { length: root[0].length, at: { ...missing, kind: "folder", path: "/", folder: root[1] } };
+		return { length: root[0].length, at: { path: "/", ...missing, kind: "folder", folder: root[1] } };
 	}
 	const folder = text.match(FOLDER);
 	return folder
-		? { length: folder[0].length, at: { ...missing, kind: "folder", path: folder[1], folder: folder[2] } }
+		? { length: folder[0].length, at: { path: folder[1], ...missing, kind: "folder", folder: folder[2] } }
 		: null;
 };
 
@@ -141,6 +149,17 @@ export const readPages = (stored: string): Pages & { config: string } => {
 		pages: found.filter(({ path }) => path !== "/"),
 	};
 	return writePages(read.config, read) === stored ? read : asConfig;
+};
+
+/** Whether there are pages in here that were changed by hand, which this page can't read any more */
+export const hasLostPages = (config: string): boolean => config.includes(START);
+
+/** Whether nginx config already has one of the locations a page would add, which nginx refuses */
+export const hasLocation = (config: string, { path, kind }: PageAt): boolean => {
+	const name = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const exact = `=\\s*${name}/?`;
+	const prefix = kind === "folder" ? `|(?:\\^~\\s*)?${name}/` : "";
+	return new RegExp(`(?:^|[;{}\\s])location\\s*(?:${exact}${prefix})\\s*\\{`).test(config);
 };
 
 /** Whether nginx config answers for the whole domain itself, the way NPM looks for it */

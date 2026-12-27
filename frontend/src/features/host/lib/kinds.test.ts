@@ -1,4 +1,5 @@
 import type { DeadHost, RedirectionHost, Stream } from "src/api/backend";
+import { missing } from "src/features/hosts/lib/page";
 import { describe, expect, it } from "vitest";
 import { dead, redirection, stream } from "./kinds";
 import { findLoop, newRedirect, readTarget } from "./redirection";
@@ -185,16 +186,55 @@ describe("folders and addresses of pages", () => {
 	it("only takes addresses nginx reads as plain text", () => {
 		const path = (text: string) =>
 			check({ pages: [{ kind: "html", html: "x", status: 200, folder: "", path: text }] })["pages.0.path"]?.id;
-		for (const text of ["/hello", "hello", "/a/b.html", "/über/"]) {
+		for (const text of ["/hello", "hello", "/a/b.html", "/über/", "/%C3%BCber", "/.well-known/x"]) {
 			expect(path(text), text).toBeUndefined();
 		}
-		for (const text of ["", "/", "/a b", "/a{", "/a;", "/$x", '/"', "//x", "/a?b=1"]) {
+		for (const text of [
+			"",
+			"/",
+			"/a b",
+			"/a{",
+			"/a;",
+			"/$x",
+			'/"',
+			"//x",
+			"/a?b=1",
+			"/a%20b",
+			"/.",
+			"/a/../b",
+			"/.well-known/acme-challenge",
+		]) {
 			expect(path(text), text).toBeDefined();
 		}
 	});
 
-	it("refuses pages that are too big to store", () => {
-		const page = { kind: "html", html: "x".repeat(50_000), status: 200, folder: "" };
-		expect(check({ page })["page.kind"]?.id).toBe("ui.problem.page-size");
+	it("keeps an address decoded, the way nginx compares it", () => {
+		const draft = { ...dead.newDraft(""), pages: [{ ...missing, kind: "html" as const, path: "/%C3%BCber/" }] };
+		expect(dead.tidy(draft).pages[0].path).toBe("/über");
+	});
+
+	it("refuses pages that are too big to store, at the one that is big", () => {
+		const big = { kind: "html", html: "x".repeat(50_000), status: 200, folder: "" };
+		expect(check({ page: big })["page.kind"]?.id).toBe("ui.problem.page-size");
+		expect(check({ pages: [{ ...big, path: "/big" }] })["pages.0.kind"]?.id).toBe("ui.problem.page-size");
+	});
+
+	it("never stands in the way of config that is stored already", () => {
+		const saved = dead.toDraft({ ...site, advancedConfig: "allow 10.0.0.1;\n".repeat(5_000) } as DeadHost);
+		expect(dead.validate({ ...saved, domainNames: ["new.example.com"] }, saved)).toEqual({});
+		const lost = dead.toDraft({
+			...site,
+			advancedConfig: "# Pages: start. Made on the page of this host, so change them there.\nx",
+		} as DeadHost);
+		expect(dead.validate(lost, lost)).toEqual({});
+		const page = { ...missing, kind: "html" as const, html: "x" };
+		expect(dead.validate({ ...lost, page }, lost)["page.kind"]?.id).toBe("ui.problem.page-changed");
+	});
+
+	it("refuses an address the host's own config already has", () => {
+		const pages = [{ ...missing, kind: "html", html: "x", path: "/hello" }];
+		expect(check({ pages, advancedConfig: "location = /hello { }" })["pages.0.path"]?.id).toBe(
+			"ui.problem.page-location",
+		);
 	});
 });

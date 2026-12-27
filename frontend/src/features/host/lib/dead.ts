@@ -1,6 +1,8 @@
 import type { DeadHost } from "src/api/backend";
 import {
 	answersEverything,
+	hasLocation,
+	hasLostPages,
 	missing,
 	type PageAt,
 	type PageContent,
@@ -11,7 +13,7 @@ import {
 import { type SiteDraft, tidyDomains } from "./draft";
 import { toSite, toSitePayload } from "./redirection";
 import { newSite } from "./suggest";
-import { type Problems, required, validateSite } from "./validate";
+import { type Problem, type Problems, required, validateSite } from "./validate";
 
 export interface DeadDraft extends SiteDraft, Pages {}
 
@@ -42,8 +44,17 @@ const tidyContent = ({ kind, html, status, folder }: PageContent): PageContent =
 		: {}),
 });
 
+/** nginx compares addresses decoded, while browsers copy them encoded */
+const decodePath = (path: string): string => {
+	try {
+		return decodeURIComponent(path);
+	} catch {
+		return path;
+	}
+};
+
 const tidyPath = (path: string): string => {
-	const trimmed = path.trim().replace(/\/+$/, "");
+	const trimmed = decodePath(path.trim()).replace(/\/+$/, "");
 	return trimmed && !trimmed.startsWith("/") ? `/${trimmed}` : trimmed;
 };
 
@@ -66,28 +77,56 @@ const checkContent = ({ kind, html, folder }: PageContent, prefix: string, probl
 	}
 };
 
-export const validateDead = (draft: DeadDraft): Problems => {
+const checkPath = (at: PageAt, others: Set<string>, config: string): Problem | undefined => {
+	const { path } = at;
+	if (!path) {
+		return required;
+	}
+	if (!PATH.test(path) || /\/\.\.?(?:\/|$)/.test(path)) {
+		return { id: "ui.problem.page-path" };
+	}
+	if (/^\/\.well-known\/acme-challenge(?:\/|$)/.test(path)) {
+		return { id: "ui.problem.page-acme" };
+	}
+	if (others.has(path)) {
+		return { id: "ui.problem.path-twice" };
+	}
+	return hasLocation(config, at) ? { id: "ui.problem.page-location" } : undefined;
+};
+
+/** The choice that takes the most room, which is the one to change when everything is too big */
+const findBiggest = ({ page, pages }: Pages): string =>
+	pages.reduce(
+		(biggest, { html }, index) =>
+			html.length > biggest.size ? { field: `pages.${index}.kind`, size: html.length } : biggest,
+		{ field: "page.kind", size: page.html.length },
+	).field;
+
+export const validateDead = (draft: DeadDraft, saved?: DeadDraft): Problems => {
 	const { page, pages, advancedConfig } = draft;
 	const problems = validateSite(draft);
 	const paths = new Set<string>();
-	pages.forEach(({ path, ...content }, index) => {
-		const field = `pages.${index}.path`;
-		if (!path) {
-			problems[field] = required;
-		} else if (!PATH.test(path)) {
-			problems[field] = { id: "ui.problem.page-path" };
-		} else if (paths.has(path)) {
-			problems[field] = { id: "ui.problem.path-twice" };
+	pages.forEach((at, index) => {
+		const problem = checkPath(at, paths, advancedConfig);
+		if (problem) {
+			problems[`pages.${index}.path`] = problem;
 		}
-		paths.add(path);
-		checkContent(content, `pages.${index}.`, problems);
+		paths.add(at.path);
+		checkContent(at, `pages.${index}.`, problems);
 	});
-	if (page.kind !== "missing" && answersEverything(advancedConfig)) {
-		problems["page.kind"] = { id: "ui.problem.page-config" };
-	}
 	checkContent(page, "page.", problems);
-	if (writePages(advancedConfig, draft).length > MAX_CONFIG) {
-		problems["page.kind"] = { id: "ui.problem.page-size" };
+
+	const written = writePages(advancedConfig, draft);
+	// What is stored already fits, and someone else's config is none of this page's business
+	if (written === advancedConfig || (saved && written === writePages(saved.advancedConfig, saved))) {
+		return problems;
+	}
+	if (hasLostPages(advancedConfig)) {
+		problems["page.kind"] = { id: "ui.problem.page-changed" };
+	} else if (page.kind !== "missing" && answersEverything(advancedConfig)) {
+		problems["page.kind"] = { id: "ui.problem.page-config" };
+	} else if (written.length > MAX_CONFIG) {
+		problems[findBiggest(draft)] = { id: "ui.problem.page-size" };
 	}
 	return problems;
 };

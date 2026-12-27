@@ -474,7 +474,7 @@
 		"defaultMessage": "Preview"
 	},
 	"ui.page.preview.text": {
-		"defaultMessage": "Scripts don't run in the preview, but they do for visitors."
+		"defaultMessage": "Links and scripts don't work in the preview, but they do for visitors."
 	},
 	"ui.page.status": {
 		"defaultMessage": "Answers as"
@@ -536,8 +536,17 @@
 	"ui.problem.host-port": {
 		"defaultMessage": "Put the port in its own field, next to this one."
 	},
+	"ui.problem.page-acme": {
+		"defaultMessage": "Let's Encrypt needs this address to renew certificates."
+	},
+	"ui.problem.page-changed": {
+		"defaultMessage": "The pages of this host were changed by hand in its nginx config. Remove everything there from \"# Pages: start\" to \"# Pages: end\" first."
+	},
 	"ui.problem.page-config": {
 		"defaultMessage": "Your nginx config already answers for the whole domain. Remove its \"location /\" first, or pick \"Not found\"."
+	},
+	"ui.problem.page-location": {
+		"defaultMessage": "Your nginx config below already has something for this address."
 	},
 	"ui.problem.page-path": {
 		"defaultMessage": "Use an address on this domain, such as /hello."
