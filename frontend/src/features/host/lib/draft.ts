@@ -1,4 +1,5 @@
 import type { ProxyHost, ProxyLocation } from "src/api/backend";
+import { readDomains } from "./validate";
 
 /** The part of a proxy host that can be edited. Nothing is stored until it is saved. */
 export interface HostDraft {
@@ -40,6 +41,24 @@ export const toDraft = (host: ProxyHost): HostDraft => ({
 	trustForwardedProto: !!host.trustForwardedProto,
 	advancedConfig: host.advancedConfig ?? "",
 	meta: host.meta ?? {},
+});
+
+/** The draft without empty lines and stray spaces. What came from the server is left alone. */
+export const normalize = (draft: HostDraft, saved?: HostDraft): HostDraft => ({
+	...draft,
+	domainNames: [
+		...new Set(
+			draft.domainNames.flatMap((domain) => (saved?.domainNames.includes(domain) ? domain : readDomains(domain))),
+		),
+	],
+	forwardHost: draft.forwardHost.trim(),
+	locations: draft.locations
+		.map((location) =>
+			saved?.locations.includes(location)
+				? location
+				: { ...location, path: location.path.trim(), forwardHost: location.forwardHost.trim() },
+		)
+		.filter(({ path, forwardHost, advancedConfig }) => path || forwardHost || advancedConfig),
 });
 
 /**

@@ -21,7 +21,7 @@ export interface HostItem {
 	to: string;
 	href: string;
 	enabled: boolean;
-	/** nginx rejected the config */
+	/** nginx rejected the config, or was never given one */
 	broken: boolean;
 	search: string;
 	proxy?: ProxyHost;
@@ -81,7 +81,7 @@ const toItem = (type: HostType, host: Source, to: string, listName = "", title?:
 		to,
 		href: `/hosts/${type}/${host.id}`,
 		enabled: host.enabled,
-		broken: host.enabled && host.meta?.nginxOnline === false,
+		broken: host.enabled && host.meta?.nginxOnline !== true,
 		search: [full, ...domains, to, listName].join(" ").toLowerCase(),
 	};
 };

@@ -1,12 +1,22 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { type ComponentType, lazy, Suspense, useState } from "react";
+import {
+	BrowserRouter,
+	createBrowserRouter,
+	Navigate,
+	Outlet,
+	type RouteObject,
+	RouterProvider,
+	ScrollRestoration,
+} from "react-router-dom";
 import { useAuthState } from "src/context";
 import { useHealth } from "src/hooks";
 import { AppShell } from "src/shell/AppShell";
 import { Loading, NotBuilt, NotFound, Unhealthy } from "src/shell/Message";
 
 const Login = lazy(() => import("src/pages/Login"));
-const HostsPage = lazy(() => import("src/features/hosts/HostsPage"));
+
+/** The page is downloaded before the address changes, so there is no loading screen in between */
+const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default });
 
 // Addresses of the previous interface
 const moved = {
@@ -20,6 +30,30 @@ const moved = {
 };
 
 const notBuilt = ["/hosts/:type/:id", "/certificates", "/access", "/logs/*", "/settings/*", "/account"];
+
+const routes: RouteObject[] = [
+	{
+		element: (
+			<AppShell>
+				<Outlet />
+				<ScrollRestoration />
+			</AppShell>
+		),
+		hydrateFallbackElement: <Loading />,
+		children: [
+			{ path: "/", lazy: page(() => import("src/features/hosts/HostsPage")) },
+			{ path: "/hosts/proxy/:id", lazy: page(() => import("src/features/host/HostPage")) },
+			...notBuilt.map((path) => ({ path, element: <NotBuilt /> })),
+			...Object.entries(moved).map(([path, to]) => ({ path, element: <Navigate to={to} replace /> })),
+			{ path: "*", element: <NotFound /> },
+		],
+	},
+];
+
+function Pages() {
+	const [router] = useState(() => createBrowserRouter(routes));
+	return <RouterProvider router={router} />;
+}
 
 function Router() {
 	const health = useHealth();
@@ -49,24 +83,7 @@ function Router() {
 		);
 	}
 
-	return (
-		<BrowserRouter>
-			<AppShell>
-				<Suspense fallback={<Loading />}>
-					<Routes>
-						<Route path="/" element={<HostsPage />} />
-						{notBuilt.map((path) => (
-							<Route key={path} path={path} element={<NotBuilt />} />
-						))}
-						{Object.entries(moved).map(([from, to]) => (
-							<Route key={from} path={from} element={<Navigate to={to} replace />} />
-						))}
-						<Route path="*" element={<NotFound />} />
-					</Routes>
-				</Suspense>
-			</AppShell>
-		</BrowserRouter>
-	);
+	return <Pages />;
 }
 
 export default Router;

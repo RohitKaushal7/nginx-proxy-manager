@@ -9,18 +9,21 @@ interface Props<V extends string | number> {
 	onChange: (value: V) => void;
 	invalid?: boolean;
 	describedBy?: string;
+	/** Lets the page find this field when it has a problem */
+	field?: string;
 	children?: ReactNode;
 	className?: string;
 }
 
 /** Pick one of a few */
 export function Pills<V extends string | number>(props: Props<V>) {
-	const { label, options, value, onChange, invalid, describedBy, children, className } = props;
+	const { label, options, value, onChange, invalid, describedBy, field, children, className } = props;
 	const name = useId();
 	return (
 		<div
 			role="radiogroup"
 			aria-label={label}
+			data-field={field}
 			aria-invalid={invalid || undefined}
 			aria-describedby={describedBy}
 			className={cn("flex flex-wrap gap-1.5", className)}

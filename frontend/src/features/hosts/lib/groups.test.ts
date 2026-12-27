@@ -13,7 +13,7 @@ const proxy = (id: number, domain: string, data: Partial<ProxyHost> = {}) =>
 		accessListId: 0,
 		advancedConfig: "",
 		enabled: true,
-		meta: {},
+		meta: { nginxOnline: true },
 		...data,
 	}) as ProxyHost;
 
@@ -21,7 +21,7 @@ const list = (id: number, name: string, addresses: string[], logins: number, sat
 	id,
 	name,
 	ownerUserId: 1,
-	meta: {},
+	meta: { nginxOnline: true },
 	satisfyAny,
 	passAuth: false,
 	clients: addresses.map((address) => ({ address, directive: "allow" })),
@@ -55,13 +55,22 @@ describe("buildGroups", () => {
 						forwardScheme: "auto",
 						forwardDomainName: "new.example.com",
 						enabled: true,
-						meta: {},
+						meta: { nginxOnline: true },
 					},
-				] as RedirectionHost[],
+				] as unknown as RedirectionHost[],
 				stream: [
-					{ id: 1, incomingPort: 5432, forwardingHost: "db", forwardingPort: 5433, enabled: true, meta: {} },
-				] as Stream[],
-				dead: [{ id: 1, domainNames: ["gone.example.com"], enabled: true, meta: {} }] as unknown as DeadHost[],
+					{
+						id: 1,
+						incomingPort: 5432,
+						forwardingHost: "db",
+						forwardingPort: 5433,
+						enabled: true,
+						meta: { nginxOnline: true },
+					},
+				] as unknown as Stream[],
+				dead: [
+					{ id: 1, domainNames: ["gone.example.com"], enabled: true, meta: { nginxOnline: true } },
+				] as unknown as DeadHost[],
 			},
 			lists,
 		);
@@ -174,7 +183,7 @@ describe("countHosts", () => {
 					proxy(4, "d.com", { accessListId: 9 }),
 					proxy(5, "e.com", { enabled: false, meta: { nginxOnline: false } }),
 					proxy(6, "f.com", { meta: { nginxOnline: false, nginxErr: "bad" } }),
-					proxy(7, "g.com", { meta: { nginxOnline: true } }),
+					proxy(7, "g.com", { meta: {} }),
 				],
 				stream: [
 					{
@@ -191,12 +200,12 @@ describe("countHosts", () => {
 		);
 		expect(countHosts(groups, lists, internet)).toEqual({
 			total: 7,
-			open: 2,
+			open: 1,
 			login: 1,
 			closed: 1,
 			unclear: 1,
 			off: 1,
-			broken: 2,
+			broken: 3,
 		});
 	});
 });

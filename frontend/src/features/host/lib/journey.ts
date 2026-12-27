@@ -24,8 +24,9 @@ export const journey = ({ draft, host, lists, place }: Args): Journey => {
 	if (host && !host.enabled) {
 		return { verdict: "off", stop: "address" };
 	}
-	// nginx removes the config it refuses, so nothing of the host is reachable
-	if (host?.meta?.nginxOnline === false) {
+	// nginx removes the config it refuses, so nothing of the host is reachable. Without a word about nginx
+	// the host was never set up, which happens when its certificate request fails.
+	if (host && host.meta?.nginxOnline !== true) {
 		return { verdict: "broken", stop: "address" };
 	}
 	if (draft.accessListId === null) {

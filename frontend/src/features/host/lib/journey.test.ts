@@ -12,7 +12,7 @@ const base = {
 	advancedConfig: "",
 	locations: [],
 	enabled: true,
-	meta: {},
+	meta: { nginxOnline: true },
 } as unknown as ProxyHost;
 const place = { id: "internet", kind: "internet" } as const;
 const go = (data: object, host: ProxyHost | null = base) =>
@@ -30,6 +30,7 @@ describe("journey", () => {
 	it("stops at the start when the host is off or nginx refused it", () => {
 		expect(go({}, { ...base, enabled: false })).toEqual({ verdict: "off", stop: "address" });
 		expect(go({}, { ...base, meta: { nginxOnline: false } })).toEqual({ verdict: "broken", stop: "address" });
+		expect(go({}, { ...base, meta: {} })).toEqual({ verdict: "broken", stop: "address" });
 	});
 
 	it("doesn't care about the saved host while a new one is made", () => {

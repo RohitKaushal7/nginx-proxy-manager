@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { AccessList, ProxyHost, User } from "src/api/backend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HostsPage from "./HostsPage";
@@ -38,7 +38,7 @@ const host = (id: number, name: string, accessListId = 0, data: Partial<ProxyHos
 		accessList: accessListId ? { id: accessListId, name: `list ${accessListId}` } : null,
 		advancedConfig: "",
 		enabled: true,
-		meta: {},
+		meta: { nginxOnline: true },
 		locations: [],
 		...data,
 	}) as unknown as ProxyHost;
@@ -46,9 +46,7 @@ const host = (id: number, name: string, accessListId = 0, data: Partial<ProxyHos
 const show = () =>
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<MemoryRouter>
-				<HostsPage />
-			</MemoryRouter>
+			<RouterProvider router={createMemoryRouter([{ path: "*", element: <HostsPage /> }])} />
 		</QueryClientProvider>,
 	);
 
@@ -207,7 +205,14 @@ describe("HostsPage", () => {
 		expect(await group("Public")).toBeVisible();
 
 		api.getStreams.mockResolvedValue([
-			{ id: 1, incomingPort: 5432, forwardingHost: "db", forwardingPort: 5432, enabled: true, meta: {} },
+			{
+				id: 1,
+				incomingPort: 5432,
+				forwardingHost: "db",
+				forwardingPort: 5432,
+				enabled: true,
+				meta: { nginxOnline: true },
+			},
 		]);
 		fireEvent.click(within(alert).getByRole("button"));
 		expect(await group("Streams")).toHaveTextContent("5432");

@@ -20,6 +20,51 @@
 	"ui.add.stream": {
 		"defaultMessage": "Add stream"
 	},
+	"ui.back": {
+		"defaultMessage": "All hosts"
+	},
+	"ui.certificate": {
+		"defaultMessage": "Certificate"
+	},
+	"ui.certificate.current": {
+		"defaultMessage": "Current certificate"
+	},
+	"ui.certificate.expired": {
+		"defaultMessage": "This certificate expired on {date}, so browsers will warn visitors."
+	},
+	"ui.certificate.expires": {
+		"defaultMessage": "Valid until {date}. This one doesn't renew by itself."
+	},
+	"ui.certificate.mismatch": {
+		"defaultMessage": "This certificate doesn't cover {domains}, so browsers will warn visitors."
+	},
+	"ui.certificate.new": {
+		"defaultMessage": "New Let's Encrypt certificate"
+	},
+	"ui.certificate.new.text": {
+		"defaultMessage": "It's requested when you save. That can take a minute, and it renews by itself afterwards."
+	},
+	"ui.certificate.none": {
+		"defaultMessage": "There is no certificate you can use. Ask an admin to add one."
+	},
+	"ui.certificate.proof": {
+		"defaultMessage": "How Let's Encrypt checks that the domain is yours"
+	},
+	"ui.certificate.proof.dns": {
+		"defaultMessage": "DNS record"
+	},
+	"ui.certificate.proof.dns.text": {
+		"defaultMessage": "NPM adds a record at your DNS provider. Works for wildcards and for servers that can't be reached from the internet."
+	},
+	"ui.certificate.proof.http": {
+		"defaultMessage": "Visit on port 80"
+	},
+	"ui.certificate.proof.http.text": {
+		"defaultMessage": "Let's Encrypt visits the domain. It must already point to this server, and port 80 must be reachable from the internet."
+	},
+	"ui.certificate.renews": {
+		"defaultMessage": "From Let's Encrypt, valid until {date}. It renews by itself."
+	},
 	"ui.count.broken": {
 		"defaultMessage": "{count, plural, one {# needs} other {# need}} a fix"
 	},
@@ -35,14 +80,29 @@
 	"ui.count.unclear": {
 		"defaultMessage": "{count, plural, one {# varies or can't be checked} other {# vary or can't be checked}}."
 	},
+	"ui.destination.host": {
+		"defaultMessage": "Host"
+	},
+	"ui.destination.port": {
+		"defaultMessage": "Port"
+	},
+	"ui.destination.scheme": {
+		"defaultMessage": "Protocol"
+	},
 	"ui.empty": {
 		"defaultMessage": "There are no hosts to show."
 	},
 	"ui.empty.add": {
 		"defaultMessage": "Type a domain and where it should go to add the first one."
 	},
+	"ui.error.certificates": {
+		"defaultMessage": "Couldn't load the certificates"
+	},
 	"ui.error.dead": {
 		"defaultMessage": "Couldn't load the 404 pages"
+	},
+	"ui.error.host": {
+		"defaultMessage": "Couldn't load this host"
 	},
 	"ui.error.lists": {
 		"defaultMessage": "Couldn't load the access lists"
@@ -167,26 +227,164 @@
 	"ui.headline.tailnet": {
 		"defaultMessage": "On your tailnet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
+	"ui.host.add-title": {
+		"defaultMessage": "New host"
+	},
 	"ui.host.broken": {
 		"defaultMessage": "Needs a fix"
 	},
 	"ui.host.custom": {
 		"defaultMessage": "Set by custom config"
 	},
+	"ui.host.delete": {
+		"defaultMessage": "Delete {name}?"
+	},
+	"ui.host.delete.text": {
+		"defaultMessage": "Its address stops working right away. This can't be undone."
+	},
 	"ui.host.off": {
 		"defaultMessage": "Off"
+	},
+	"ui.host.open": {
+		"defaultMessage": "Open site"
 	},
 	"ui.host.path": {
 		"defaultMessage": "Depends on the path"
 	},
+	"ui.host.turn-off": {
+		"defaultMessage": "Turn off"
+	},
+	"ui.host.turn-on": {
+		"defaultMessage": "Turn on"
+	},
 	"ui.language": {
 		"defaultMessage": "Language"
+	},
+	"ui.leave": {
+		"defaultMessage": "Leave without saving?"
+	},
+	"ui.leave.leave": {
+		"defaultMessage": "Leave"
+	},
+	"ui.leave.stay": {
+		"defaultMessage": "Stay"
+	},
+	"ui.leave.text": {
+		"defaultMessage": "Your changes to this host will be lost."
+	},
+	"ui.list.address": {
+		"defaultMessage": "Address {number}"
+	},
+	"ui.list.address.add": {
+		"defaultMessage": "Add an address"
+	},
+	"ui.list.address.remove": {
+		"defaultMessage": "Remove address {number}"
+	},
+	"ui.list.any": {
+		"defaultMessage": "Either one is enough"
+	},
+	"ui.list.any.text": {
+		"defaultMessage": "An allowed address or a login gets in. Turned off, visitors need both."
+	},
+	"ui.list.create": {
+		"defaultMessage": "Create list"
+	},
+	"ui.list.login.add": {
+		"defaultMessage": "Add a login"
+	},
+	"ui.list.login.password": {
+		"defaultMessage": "Password {number}"
+	},
+	"ui.list.login.remove": {
+		"defaultMessage": "Remove login {number}"
+	},
+	"ui.list.login.user": {
+		"defaultMessage": "Username {number}"
+	},
+	"ui.list.logins": {
+		"defaultMessage": "Logins"
+	},
+	"ui.list.logins.text": {
+		"defaultMessage": "Visitors sign in with one of these."
+	},
+	"ui.list.name": {
+		"defaultMessage": "Name"
+	},
+	"ui.list.new": {
+		"defaultMessage": "New access list"
+	},
+	"ui.list.new.text": {
+		"defaultMessage": "You can use it for other hosts too."
+	},
+	"ui.list.pass": {
+		"defaultMessage": "Pass the login on to the app"
+	},
+	"ui.list.pass.text": {
+		"defaultMessage": "The app receives the username and password too. Only for apps that expect them."
+	},
+	"ui.list.problem.address": {
+		"defaultMessage": "\"{address}\" isn't an address or a range, such as 192.168.1.0/24."
+	},
+	"ui.list.problem.login": {
+		"defaultMessage": "Every login needs a username without a colon, and a password."
+	},
+	"ui.list.problem.name": {
+		"defaultMessage": "Give the list a name."
+	},
+	"ui.list.rule": {
+		"defaultMessage": "Rule {number}"
+	},
+	"ui.list.rules": {
+		"defaultMessage": "Addresses"
+	},
+	"ui.list.rules.text": {
+		"defaultMessage": "nginx goes through them from top to bottom and stops at the first match. Anyone who matches none is turned away."
+	},
+	"ui.logs.access": {
+		"defaultMessage": "Visits"
+	},
+	"ui.logs.empty": {
+		"defaultMessage": "Nothing in this log yet."
+	},
+	"ui.logs.error": {
+		"defaultMessage": "Errors"
+	},
+	"ui.logs.failed": {
+		"defaultMessage": "Couldn't load this log"
+	},
+	"ui.logs.pick": {
+		"defaultMessage": "Which log"
+	},
+	"ui.logs.refresh": {
+		"defaultMessage": "Refresh"
+	},
+	"ui.logs.title": {
+		"defaultMessage": "Logs"
 	},
 	"ui.nav": {
 		"defaultMessage": "Main"
 	},
 	"ui.nav.access": {
 		"defaultMessage": "Access"
+	},
+	"ui.nginx.never": {
+		"defaultMessage": "nginx isn't using this host yet"
+	},
+	"ui.nginx.never.text": {
+		"defaultMessage": "It was added, but setting it up didn't finish. Save it to try again."
+	},
+	"ui.nginx.other": {
+		"defaultMessage": "The problem is in another host:"
+	},
+	"ui.nginx.other.name": {
+		"defaultMessage": "host #{id}"
+	},
+	"ui.nginx.refused": {
+		"defaultMessage": "nginx doesn't accept this host, so nobody gets in"
+	},
+	"ui.nginx.step": {
+		"defaultMessage": "nginx doesn't accept something in this step."
 	},
 	"ui.not-built": {
 		"defaultMessage": "This page isn't rebuilt yet"
@@ -218,14 +416,281 @@
 	"ui.place.tailnet.phrase": {
 		"defaultMessage": "your tailnet"
 	},
+	"ui.problem.access": {
+		"defaultMessage": "Choose an access list, or \"Public\" to let everyone in."
+	},
+	"ui.problem.domain": {
+		"defaultMessage": "\"{domain}\" isn't a valid domain."
+	},
+	"ui.problem.domains": {
+		"defaultMessage": "Add the address visitors will use, such as photos.example.com."
+	},
+	"ui.problem.host": {
+		"defaultMessage": "Use a name or address this server can reach, without http:// or spaces."
+	},
+	"ui.problem.path": {
+		"defaultMessage": "This isn't a path nginx understands. Try something like /api."
+	},
+	"ui.problem.path-twice": {
+		"defaultMessage": "This path is already in the list."
+	},
+	"ui.problem.port": {
+		"defaultMessage": "Use a port from 1 to 65535."
+	},
+	"ui.problem.wildcard": {
+		"defaultMessage": "Let's Encrypt only gives out wildcard certificates with a DNS record."
+	},
 	"ui.retry": {
 		"defaultMessage": "Try again"
+	},
+	"ui.save.busy": {
+		"defaultMessage": "Saving…"
+	},
+	"ui.save.busy.certificate": {
+		"defaultMessage": "Requesting the certificate. This can take a minute…"
+	},
+	"ui.save.cancel": {
+		"defaultMessage": "Cancel"
+	},
+	"ui.save.failed": {
+		"defaultMessage": "That didn't work"
+	},
+	"ui.save.failed.certificate": {
+		"defaultMessage": "The host was added, but its certificate wasn't issued, so it isn't in use yet"
+	},
+	"ui.save.failed.certificate.text": {
+		"defaultMessage": "Change what's needed and save to try again."
+	},
+	"ui.save.never": {
+		"defaultMessage": "Not in use yet"
+	},
+	"ui.save.new": {
+		"defaultMessage": "New host"
+	},
+	"ui.save.saved": {
+		"defaultMessage": "Saved"
+	},
+	"ui.save.undo": {
+		"defaultMessage": "Undo"
+	},
+	"ui.save.unsaved": {
+		"defaultMessage": "Unsaved changes"
+	},
+	"ui.step.access.config": {
+		"defaultMessage": "Your nginx config below also decides who gets in, so this list may not have the last word."
+	},
+	"ui.step.access.ip.text": {
+		"defaultMessage": "Everyone else gets an error page and never reaches your app."
+	},
+	"ui.step.access.list": {
+		"defaultMessage": "The \"{name}\" access list decides who gets in"
+	},
+	"ui.step.access.new": {
+		"defaultMessage": "New list"
+	},
+	"ui.step.access.none": {
+		"defaultMessage": "No access list decides yet who gets in"
+	},
+	"ui.step.access.none.text": {
+		"defaultMessage": "Pick one, or \"Public\" to let everyone in."
+	},
+	"ui.step.access.pick": {
+		"defaultMessage": "Access list"
+	},
+	"ui.step.access.pub.text": {
+		"defaultMessage": "Anyone who knows the address gets in. The app itself may still ask for a login."
+	},
+	"ui.step.access.public": {
+		"defaultMessage": "Everyone is let in"
+	},
+	"ui.step.access.pw.text": {
+		"defaultMessage": "Visitors sign in before they see anything of your app."
+	},
+	"ui.step.access.root": {
+		"defaultMessage": "The path \"/\" has its own access list, so that one counts for the site instead of this one."
+	},
+	"ui.step.access.unnamed": {
+		"defaultMessage": "An access list decides who gets in"
+	},
+	"ui.step.address": {
+		"defaultMessage": "Someone opens the address"
+	},
+	"ui.step.address.add": {
+		"defaultMessage": "Add another address"
+	},
+	"ui.step.address.field": {
+		"defaultMessage": "Address {number}"
+	},
+	"ui.step.address.remove": {
+		"defaultMessage": "Remove address {domain}"
+	},
+	"ui.step.address.text": {
+		"defaultMessage": "The domain has to point to this server for the visit to get here."
+	},
+	"ui.step.destination": {
+		"defaultMessage": "The visit reaches your app"
+	},
+	"ui.step.destination.closed": {
+		"defaultMessage": "Your app is here"
+	},
+	"ui.step.destination.root": {
+		"defaultMessage": "The path \"/\" goes somewhere else, so visits don't get to this destination."
+	},
+	"ui.step.destination.text": {
+		"defaultMessage": "A container name, or an address this server can reach. NPM doesn't check whether the app is running."
+	},
+	"ui.step.encryption.http": {
+		"defaultMessage": "HTTP only"
+	},
+	"ui.step.encryption.https": {
+		"defaultMessage": "HTTPS"
+	},
+	"ui.step.encryption.login": {
+		"defaultMessage": "This host asks for a login. Without HTTPS, passwords can be read along the way."
+	},
+	"ui.step.encryption.off": {
+		"defaultMessage": "The connection is not encrypted"
+	},
+	"ui.step.encryption.off.text": {
+		"defaultMessage": "Anyone between the visitor and this server could read the traffic, and browsers call the site not secure."
+	},
+	"ui.step.encryption.on": {
+		"defaultMessage": "The connection is encrypted"
+	},
+	"ui.step.encryption.on.text": {
+		"defaultMessage": "Nobody between the visitor and this server can read the traffic. The certificate proves to browsers that this is the right server."
+	},
+	"ui.step.encryption.pick": {
+		"defaultMessage": "Connection"
+	},
+	"ui.step.exploits.off": {
+		"defaultMessage": "Suspicious requests are let through"
+	},
+	"ui.step.exploits.on": {
+		"defaultMessage": "Suspicious requests are dropped"
+	},
+	"ui.step.exploits.option": {
+		"defaultMessage": "Block common exploits"
+	},
+	"ui.step.exploits.text": {
+		"defaultMessage": "Refuses addresses containing known attack patterns, such as SQL injection. It is a basic filter, not a firewall. If an app breaks on links that contain another web address, turn this off."
+	},
+	"ui.step.extras": {
+		"defaultMessage": "On the way through"
+	},
+	"ui.step.extras.cache": {
+		"defaultMessage": "Cache assets"
+	},
+	"ui.step.extras.cache.text": {
+		"defaultMessage": "Keeps copies of images, styles and scripts for 30 minutes, so the app has less to serve. Changes to those files can take that long to show up."
+	},
+	"ui.step.extras.config": {
+		"defaultMessage": "Nginx config"
+	},
+	"ui.step.extras.config.add": {
+		"defaultMessage": "Add nginx config"
+	},
+	"ui.step.extras.config.text": {
+		"defaultMessage": "For anything this page doesn't cover. A mistake here takes the host offline until it's fixed."
+	},
+	"ui.step.extras.config.title": {
+		"defaultMessage": "Your own nginx config"
+	},
+	"ui.step.extras.path": {
+		"defaultMessage": "Send a path somewhere else"
+	},
+	"ui.step.extras.path.add": {
+		"defaultMessage": "Add a path"
+	},
+	"ui.step.extras.path.text": {
+		"defaultMessage": "For example, /api can go to a different app than the rest of the site."
+	},
+	"ui.step.extras.text": {
+		"defaultMessage": "Extras nginx applies before passing the visit on."
+	},
+	"ui.step.extras.websockets": {
+		"defaultMessage": "Websockets"
+	},
+	"ui.step.extras.websockets.text": {
+		"defaultMessage": "Keeps a live connection open for things that update instantly, like chat, dashboards and web terminals. Without it those parts of an app stop working."
+	},
+	"ui.step.paths": {
+		"defaultMessage": "Some paths go their own way"
+	},
+	"ui.step.paths.config": {
+		"defaultMessage": "Nginx config for {path}"
+	},
+	"ui.step.paths.config.add": {
+		"defaultMessage": "Add nginx config for {path}"
+	},
+	"ui.step.paths.config.hidden": {
+		"defaultMessage": "An admin added nginx config to this path. It stays as it is."
+	},
+	"ui.step.paths.example": {
+		"defaultMessage": "For example /api"
+	},
+	"ui.step.paths.path": {
+		"defaultMessage": "Path"
+	},
+	"ui.step.paths.remove": {
+		"defaultMessage": "Remove path {path}"
+	},
+	"ui.step.paths.same": {
+		"defaultMessage": "Same as the rest of the site"
+	},
+	"ui.step.paths.text": {
+		"defaultMessage": "nginx looks at the path first. A visit to one of these follows its own access list and goes to its own destination."
+	},
+	"ui.step.paths.to": {
+		"defaultMessage": "Goes to"
+	},
+	"ui.step.paths.who": {
+		"defaultMessage": "Who gets in"
 	},
 	"ui.theme.dark": {
 		"defaultMessage": "Use dark theme"
 	},
 	"ui.theme.light": {
 		"defaultMessage": "Use light theme"
+	},
+	"ui.tls.force": {
+		"defaultMessage": "Always use HTTPS"
+	},
+	"ui.tls.force.text": {
+		"defaultMessage": "Visitors who type http:// are sent to the secure address."
+	},
+	"ui.tls.hsts": {
+		"defaultMessage": "Remember HTTPS (HSTS)"
+	},
+	"ui.tls.hsts.text": {
+		"defaultMessage": "Browsers refuse plain HTTP for this domain for 2 years. Hard to undo, so be sure HTTPS will stay."
+	},
+	"ui.tls.http2": {
+		"defaultMessage": "HTTP/2"
+	},
+	"ui.tls.http2.text": {
+		"defaultMessage": "Loads pages made of many small files faster. Fine to leave on."
+	},
+	"ui.tls.more": {
+		"defaultMessage": "More HTTPS options"
+	},
+	"ui.tls.needs-force": {
+		"defaultMessage": "Needs \"Always use HTTPS\"."
+	},
+	"ui.tls.needs-hsts": {
+		"defaultMessage": "Needs \"Remember HTTPS\"."
+	},
+	"ui.tls.proto": {
+		"defaultMessage": "Trust the proxy in front"
+	},
+	"ui.tls.proto.text": {
+		"defaultMessage": "Only for a server behind another proxy that handles HTTPS. It believes what that proxy says about the visitor's connection, which prevents endless redirects."
+	},
+	"ui.tls.subdomains": {
+		"defaultMessage": "HSTS for subdomains"
+	},
+	"ui.tls.subdomains.text": {
+		"defaultMessage": "The same for every subdomain, also those that don't run on this server."
 	},
 	"ui.to-hosts": {
 		"defaultMessage": "Go to hosts"
@@ -238,5 +703,41 @@
 	},
 	"ui.update": {
 		"defaultMessage": "Update to {version}"
+	},
+	"ui.view-only": {
+		"defaultMessage": "You can look at this host, but not change it."
+	},
+	"ui.visit.broken": {
+		"defaultMessage": "Nobody gets in, nginx isn't using this host"
+	},
+	"ui.visit.choose": {
+		"defaultMessage": "Choose who gets in"
+	},
+	"ui.visit.closed": {
+		"defaultMessage": "Turned away at the access list"
+	},
+	"ui.visit.custom": {
+		"defaultMessage": "Your nginx config decides who gets in"
+	},
+	"ui.visit.label": {
+		"defaultMessage": "Try a visit from"
+	},
+	"ui.visit.login": {
+		"defaultMessage": "Gets in after signing in"
+	},
+	"ui.visit.off": {
+		"defaultMessage": "Nobody gets in, this host is off"
+	},
+	"ui.visit.open": {
+		"defaultMessage": "Gets straight in"
+	},
+	"ui.visit.path": {
+		"defaultMessage": "Depends on the path"
+	},
+	"ui.visit.some": {
+		"defaultMessage": "Some devices get in, others don't"
+	},
+	"ui.visit.unknown": {
+		"defaultMessage": "Can't tell who gets in: the rules of this list aren't available"
 	}
 }

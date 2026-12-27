@@ -1,0 +1,74 @@
+import { type ReactNode, useId } from "react";
+import { Switch } from "src/components/ui/switch";
+import { T } from "src/locale";
+
+/** Rows of options that belong together */
+export function Options({ children }: { children: ReactNode }) {
+	return <div className="mt-3.5 max-w-2xl divide-y divide-bg overflow-hidden rounded-2xl bg-up">{children}</div>;
+}
+
+interface RowProps {
+	title: string;
+	text: string;
+	/** Id for the title, so a switch can be named after it */
+	titleId?: string;
+	textId?: string;
+	action?: ReactNode;
+	children?: ReactNode;
+}
+
+export function OptionRow({ title, text, titleId, textId, action, children }: RowProps) {
+	return (
+		<div className="px-4 py-3">
+			<div className="flex items-center gap-4">
+				<div className="min-w-0 flex-1">
+					<b id={titleId} className="block font-semibold text-base">
+						<T id={title} />
+					</b>
+					<p id={textId} className="text-mute text-sm">
+						<T id={text} />
+					</p>
+				</div>
+				{action}
+			</div>
+			{children}
+		</div>
+	);
+}
+
+interface Props {
+	title: string;
+	text: string;
+	checked: boolean;
+	onChange: (checked: boolean) => void;
+	/** What has to be on first. The option can't be used without it. */
+	needs?: string | false;
+}
+
+/** Something to turn on or off, with what it does and when it causes trouble */
+export function Option({ title, text, checked, onChange, needs }: Props) {
+	const id = useId();
+	return (
+		<OptionRow
+			title={title}
+			text={text}
+			titleId={id}
+			textId={`${id}-text`}
+			action={
+				<Switch
+					checked={checked}
+					onCheckedChange={onChange}
+					disabled={!!needs}
+					aria-labelledby={id}
+					aria-describedby={`${id}-text`}
+				/>
+			}
+		>
+			{needs ? (
+				<p className="mt-1 text-mute text-sm">
+					<T id={needs} />
+				</p>
+			) : null}
+		</OptionRow>
+	);
+}

@@ -367,7 +367,8 @@ describe("HostPage", () => {
 		await show();
 		fireEvent.change(screen.getByRole("combobox", { name: "Certificate" }), { target: { value: "new" } });
 		fireEvent.click(screen.getByRole("radio", { name: "DNS record" }));
-		fireEvent.change(await screen.findByRole("combobox", { name: "DNS Provider" }), { target: { value: "cf" } });
+		await screen.findByRole("option", { name: "Cloudflare" });
+		fireEvent.change(screen.getByRole("combobox", { name: "DNS Provider" }), { target: { value: "cf" } });
 		expect(field("Credentials File Content")).toHaveValue("token = x");
 		save();
 		await screen.findByText("Saved");

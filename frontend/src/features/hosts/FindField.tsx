@@ -38,9 +38,9 @@ export function FindField({ value, onChange, firstMatch, canAdd, autoFocus }: Pr
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (added) {
-						navigate(addHref);
+						navigate(addHref, { viewTransition: true });
 					} else if (value.trim() && firstMatch) {
-						navigate(firstMatch);
+						navigate(firstMatch, { viewTransition: true });
 					}
 				}}
 			>
@@ -86,7 +86,7 @@ export function FindField({ value, onChange, firstMatch, canAdd, autoFocus }: Pr
 			) : null}
 			{added ? (
 				<div className="absolute inset-x-0 top-14.5 z-10 rounded-2xl border bg-up p-2 shadow-2xl shadow-black/30">
-					<Link to={addHref} className="flex items-center gap-3 rounded-xl bg-up2 p-2.5">
+					<Link to={addHref} viewTransition className="flex items-center gap-3 rounded-xl bg-up2 p-2.5">
 						<AppIcon
 							name={added.domain}
 							forwardHost={added.host}
