@@ -59,16 +59,19 @@ describe("parseLog", () => {
 
 	it("tells what went wrong from who it happened to", () => {
 		const entry = one(
-			'2026/12/27 13:21:10 [error] 18622#18622: *70569 user "eve, client: 1.1.1.1, server: x": password mismatch, client: 127.0.0.1, server: a.example.com, request: "GET /admin HTTP/1.1", host: "a.example.com"',
+			'2026/12/27 13:21:10 [error] 18622#18622: *70569 user "eve": password mismatch, client: 127.0.0.1, server: a.example.com, request: "GET /admin HTTP/1.1", host: "a.example.com"',
 		);
-		expect(entry.message).toEqual({
-			text: 'user "eve, client: 1.1.1.1, server: x": password mismatch',
-			about: "GET a.example.com/admin",
-		});
-		expect(entry.client).toBe("127.0.0.1");
-		expect(entry.outcome).toBe("error");
-		expect(entry.serverTime).toBe(true);
+		expect(entry.message).toEqual({ text: 'user "eve": password mismatch', about: "GET /admin" });
+		expect(entry).toMatchObject({ client: "127.0.0.1", outcome: "error", serverTime: true });
 		expect(entry.time?.getHours()).toBe(13);
+	});
+
+	it.each([
+		'user "eve, client: 10.0.0.1, server: x": password mismatch, client: 203.0.113.7, server: y, request: "GET / HTTP/1.1"',
+		'user "eve" was not found, client: 203.0.113.7, server: y, request: "GET / HTTP/1.1", referrer: "http://x, client: 10.0.0.1, server: y, request: "GET /harmless"',
+	])("doesn't pick a visitor when a line names more than one", (line) => {
+		const entry = one(`2026/12/27 13:21:10 [error] 18622#18622: *70569 ${line}`);
+		expect(entry).toMatchObject({ client: "", message: { text: line, about: "" } });
 	});
 
 	it("reads what NPM writes itself", () => {

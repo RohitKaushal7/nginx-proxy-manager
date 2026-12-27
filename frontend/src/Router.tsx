@@ -11,6 +11,7 @@ import { useAuthState } from "src/context";
 import { useHealth } from "src/hooks";
 import { AppShell } from "src/shell/AppShell";
 import { Loading, NotFound, Unhealthy } from "src/shell/Message";
+import { SignOut } from "src/shell/SignOut";
 
 const Login = lazy(() => import("src/features/sign-in/Login"));
 const Setup = lazy(() => import("src/features/sign-in/Setup"));
@@ -49,6 +50,7 @@ const routes: RouteObject[] = [
 			{ path: "/settings", element: <Navigate to="/settings/users" replace /> },
 			{ path: "/settings/users/:id?", lazy: page(() => import("src/features/settings/UsersPage")) },
 			{ path: "/settings/default-site", lazy: page(() => import("src/features/settings/DefaultSitePage")) },
+			{ path: "/sign-out", element: <SignOut /> },
 			{ path: "/account", lazy: page(() => import("src/features/account/AccountPage")) },
 			...Object.entries(moved).map(([path, to]) => ({ path, element: <Navigate to={to} replace /> })),
 			{ path: "*", element: <NotFound /> },

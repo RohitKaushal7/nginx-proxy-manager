@@ -20,7 +20,7 @@ export function Field({ id, label, hint, problem, children }: Props) {
 			</label>
 			{children}
 			{problem ? (
-				<p id={`${id}-problem`} className="mt-1.5 font-medium text-bad text-sm">
+				<p id={`${id}-problem`} role="alert" className="mt-1.5 font-medium text-bad text-sm">
 					{problem}
 				</p>
 			) : hint ? (

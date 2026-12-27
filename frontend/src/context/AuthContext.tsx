@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useIntervalWhen } from "rooks";
 import {
 	getToken,
@@ -9,7 +9,8 @@ import {
 	type TokenResponse,
 	verify2FA,
 } from "src/api/backend";
-import AuthStore from "src/modules/AuthStore";
+import { SESSION_OVER } from "src/api/backend/base";
+import AuthStore, { TOKEN_KEY } from "src/modules/AuthStore";
 
 // 2FA challenge state
 export interface TwoFactorChallenge {
@@ -43,24 +44,77 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 	const [authenticated, setAuthenticated] = useState(AuthStore.hasActiveToken());
 	const [twoFactorChallenge, setTwoFactorChallenge] = useState<TwoFactorChallenge | null>(null);
 
-	const handleTokenUpdate = (response: TokenResponse) => {
+	// Who this page belongs to. Only changes along with the page, so a change by another tab stands out.
+	const who = useRef(AuthStore.who);
+
+	const handleTokenUpdate = (response: TokenResponse, old?: string) => {
 		// Takes the place of the one in use, and leaves the way back to the own account alone
-		AuthStore.drop();
-		AuthStore.add(response);
+		if (old && AuthStore.tokens.some(({ token }: TokenResponse) => token === old)) {
+			AuthStore.renew(old, response);
+		} else {
+			AuthStore.add(response);
+		}
+		who.current = AuthStore.who;
 		setAuthenticated(true);
 		setTwoFactorChallenge(null);
 	};
 
+	const signedOut = useCallback(() => {
+		who.current = "";
+		setAuthenticated(false);
+		queryClient.clear();
+	}, [queryClient]);
+
+	/**
+	 * Goes on as someone else, or as yourself again. The page goes away first: what is on it belongs to the account
+	 * before, but anything it sent now would be done by the other one.
+	 */
+	const [switching, setSwitching] = useState(false);
+	const switched = useCallback(() => {
+		if (AuthStore.count()) {
+			setSwitching(true);
+		} else {
+			signedOut();
+		}
+	}, [signedOut]);
+
+	useEffect(() => {
+		if (switching) {
+			window.location.assign("/");
+		}
+	}, [switching]);
+
+	// The session ended on the server, or another tab changed who is signed in
+	useEffect(() => {
+		const onStorage = ({ key }: StorageEvent) => {
+			if ((key === TOKEN_KEY || key === null) && AuthStore.who !== who.current) {
+				switched();
+			}
+		};
+		window.addEventListener(SESSION_OVER, switched);
+		window.addEventListener("storage", onStorage);
+		return () => {
+			window.removeEventListener(SESSION_OVER, switched);
+			window.removeEventListener("storage", onStorage);
+		};
+	}, [switched]);
+
 	const login = async (identity: string, secret: string) => {
+		const old = AuthStore.token?.token;
 		const response = await getToken(identity, secret);
 		if (isTwoFactorChallenge(response)) {
-			setTwoFactorChallenge({ challengeToken: response.challengeToken });
 			// After a new password this happens while signed in, and only the login page asks for the code
-			AuthStore.clear();
+			AuthStore.drop();
+			if (AuthStore.count()) {
+				switched();
+				return;
+			}
+			who.current = "";
+			setTwoFactorChallenge({ challengeToken: response.challengeToken });
 			setAuthenticated(false);
 			return;
 		}
-		handleTokenUpdate(response);
+		handleTokenUpdate(response, old);
 	};
 
 	const verifyTwoFactor = async (code: string) => {
@@ -76,30 +130,25 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 	};
 
 	const loginAs = async (id: number) => {
-		const response = await loginAsUser(id);
-		AuthStore.add(response);
-		queryClient.clear();
-		// The page that is open is likely one the other account can't see
-		window.location.assign("/");
+		AuthStore.add(await loginAsUser(id));
+		switched();
 	};
 
 	const logout = () => {
-		if (AuthStore.count() >= 2) {
-			AuthStore.drop();
-			queryClient.clear();
-			window.location.reload();
-			return;
-		}
-		AuthStore.clear();
-		setAuthenticated(false);
-		queryClient.clear();
+		AuthStore.drop();
+		// Whoever signs in next starts at the front page
+		window.history.replaceState(null, "", "/");
+		switched();
 	};
 
 	const refresh = async () => {
 		const { token } = AuthStore.token ?? {};
-		const response = await refreshToken();
-		// By now someone else can be signed in
-		AuthStore.renew(token, response);
+		try {
+			// By now someone else can be signed in
+			AuthStore.renew(token, await refreshToken());
+		} catch {
+			// The next one can work, and a session that ended tells by itself
+		}
 	};
 
 	useIntervalWhen(
@@ -123,7 +172,7 @@ function AuthProvider({ children, tokenRefreshInterval = 5 * 60 * 1000 }: Props)
 		logout,
 	};
 
-	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+	return <AuthContext.Provider value={value}>{switching ? null : children}</AuthContext.Provider>;
 }
 
 function useAuthState() {

@@ -1,7 +1,7 @@
 import { IconLogin2, IconTrash } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
-import { createUser, deleteUser, setPermissions, type User, updateAuth, updateUser } from "src/api/backend";
+import { createUser, deleteUser, getUsers, setPermissions, type User, updateAuth, updateUser } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
 import { useDiscard } from "src/components/ui/discard";
@@ -9,6 +9,7 @@ import { Field } from "src/components/ui/field";
 import { Input } from "src/components/ui/input";
 import { PasswordInput } from "src/components/ui/password-input";
 import { Sheet } from "src/components/ui/sheet";
+import { useKeepFocus } from "src/components/ui/useKeepFocus";
 import { useAuthState } from "src/context";
 import { Option, OptionRow, Options } from "src/features/host/Option";
 import { Note } from "src/features/host/Step";
@@ -51,7 +52,13 @@ export function UserPanel({ user, onClose }: Props) {
 
 	const change = (patch: Partial<UserDraft>) => setDraft({ ...draft, ...patch });
 	const tidied = tidyUser(draft);
-	const dirty = JSON.stringify(tidied) !== JSON.stringify(start) || !!stored.current.draft.password;
+	const { id: storedId, draft: storedDraft } = stored.current;
+	const dirty =
+		storedId === null
+			? JSON.stringify(tidied) !== JSON.stringify(start)
+			: Object.values(changesBetween(storedDraft, tidied)).some(Boolean);
+	const visibility = useRef(start.permissions.visibility);
+	useKeepFocus(busy);
 	const { close, question } = useDiscard({ dirty, busy, onClose });
 
 	const refresh = () => {
@@ -87,6 +94,14 @@ export function UserPanel({ user, onClose }: Props) {
 			async () => {
 				const at = stored.current;
 				if (at.id === null) {
+					// The server doesn't mind a second one, but only one of them can sign in. It can also be there already
+					// because the answer got lost.
+					const others = await getUsers();
+					if (others.some(({ email }) => email.trim().toLowerCase() === tidied.email)) {
+						setWrong("taken");
+						setBusy(false);
+						return;
+					}
 					// Not with the password: the server would give the permissions to someone else then
 					const { name, nickname, email, admin, canSignIn } = tidied;
 					const roles = admin ? ["admin"] : [];
@@ -118,8 +133,9 @@ export function UserPanel({ user, onClose }: Props) {
 		id: `${id}-${field}`,
 		value: draft[field],
 		autoComplete: "off",
-		"aria-invalid": wrong === field || undefined,
-		"aria-describedby": wrong === field ? `${id}-${field}-problem` : undefined,
+		...(wrong === field || (wrong === "taken" && field === "email")
+			? { "aria-invalid": true, "aria-describedby": `${id}-${field}-problem` }
+			: {}),
 		onChange: (e: React.ChangeEvent<HTMLInputElement>) => change({ [field]: e.target.value }),
 	});
 
@@ -163,7 +179,7 @@ export function UserPanel({ user, onClose }: Props) {
 					id={`${id}-email`}
 					label="email-address"
 					hint={<T id="ui.users.email.text" />}
-					problem={problem("email")}
+					problem={problem("email") ?? problem("taken")}
 				>
 					<Input type="email" {...input("email")} />
 				</Field>
@@ -194,7 +210,12 @@ export function UserPanel({ user, onClose }: Props) {
 							title="ui.users.admin"
 							text="ui.users.admin.text"
 							checked={draft.admin}
-							onChange={(admin) => setDraft(setAdmin(draft, admin))}
+							onChange={(admin) => {
+								if (admin) {
+									visibility.current = draft.permissions.visibility;
+								}
+								setDraft(setAdmin(draft, admin, visibility.current));
+							}}
 						/>
 					</Options>
 					<p className="mt-4 mb-2 text-mute">

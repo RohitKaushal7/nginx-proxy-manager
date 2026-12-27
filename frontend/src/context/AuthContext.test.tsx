@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import AuthStore from "src/modules/AuthStore";
+import { getUsers } from "src/api/backend";
+import AuthStore, { TOKEN_KEY } from "src/modules/AuthStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuthState } from "./AuthContext";
 
-const api = vi.hoisted(() => ({ refreshToken: vi.fn(), getToken: vi.fn() }));
+const api = vi.hoisted(() => ({ refreshToken: vi.fn(), getToken: vi.fn(), loginAsUser: vi.fn() }));
 vi.mock("src/api/backend", async (original) => ({ ...(await original<object>()), ...api }));
 
 const expires = "2100-01-01T00:00:00.000Z" as unknown as number;
@@ -33,6 +34,7 @@ describe("AuthContext", () => {
 
 	afterEach(() => {
 		cleanup();
+		vi.restoreAllMocks();
 		AuthStore.clear();
 		vi.resetAllMocks();
 	});
@@ -59,11 +61,85 @@ describe("AuthContext", () => {
 	});
 
 	it("asks for the code after a new password", async () => {
+		AuthStore.drop();
 		api.getToken.mockResolvedValue({ requires2fa: true, challengeToken: "x" });
 		show();
 		await act(() => auth.login("a@example.com", "new password"));
 		expect(screen.getByText("out")).toBeVisible();
 		expect(auth.twoFactorChallenge).toEqual({ challengeToken: "x" });
 		expect(tokens()).toEqual([]);
+	});
+
+	const page = () => screen.queryByText(/^(in|out)$/);
+	const assign = () => vi.spyOn(window.location, "assign").mockImplementation(() => {});
+
+	it("takes the page away before it goes on as someone else", async () => {
+		const go = assign();
+		api.loginAsUser.mockResolvedValue({ token: "ben", expires });
+		show();
+		await act(() => auth.loginAs(4));
+		expect(page()).toBeNull();
+		expect(go).toHaveBeenCalledWith("/");
+		expect(tokens()).toEqual(["admin", "anna", "ben"]);
+	});
+
+	it("goes back to the own account first, and signs out then", () => {
+		const go = assign();
+		show();
+		act(() => auth.logout());
+		expect(page()).toBeNull();
+		expect(go).toHaveBeenCalledWith("/");
+		expect(tokens()).toEqual(["admin"]);
+		cleanup();
+		show();
+		act(() => auth.logout());
+		expect(page()).toHaveTextContent("out");
+	});
+
+	it("notices that another tab went on as someone else", () => {
+		assign();
+		show();
+		const changed = () => act(() => void window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_KEY })));
+		changed();
+		expect(page()).toHaveTextContent("in");
+		AuthStore.drop();
+		changed();
+		expect(page()).toBeNull();
+	});
+
+	it("goes back to the own account when the other one is turned off, and to the login page when that ends too", async () => {
+		assign();
+		const answer = (status: number, message: string) =>
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async () => new Response(JSON.stringify({ error: { message } }), { status })),
+			);
+		answer(400, "User cannot be loaded for Token");
+		show();
+		// Two at once are still one session
+		await act(async () => {
+			await Promise.allSettled([getUsers(), getUsers()]);
+		});
+		expect(page()).toBeNull();
+		expect(tokens()).toEqual(["admin"]);
+		cleanup();
+
+		answer(400, "Token has expired");
+		show();
+		await act(async () => {
+			await Promise.allSettled([getUsers()]);
+		});
+		expect(page()).toHaveTextContent("out");
+		vi.unstubAllGlobals();
+	});
+
+	it("gives an error the name it can be translated by", async () => {
+		const error = { message: "Invalid", message_i18n: "error.invalid-auth" };
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => new Response(JSON.stringify({ error }), { status: 400 })),
+		);
+		await expect(getUsers()).rejects.toThrow("error.invalid-auth");
+		vi.unstubAllGlobals();
 	});
 });

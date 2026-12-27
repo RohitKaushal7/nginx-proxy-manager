@@ -27,6 +27,19 @@ describe("default site", () => {
 		expect(toSetting(redirect("example.com/", true)).meta?.redirect).toBe("https://example.com$request_uri");
 	});
 
+	it.each([
+		["nas.local:5000/x", "https://nas.local:5000/x"],
+		["example.com:8080", "https://example.com:8080"],
+		["mailto:me@example.com", "mailto:me@example.com"],
+	])("reads %s as %s", (typed, address) => {
+		expect(redirect(typed).address).toBe(address);
+	});
+
+	it("counts the way nginx does", () => {
+		expect(checkSite(redirect(`https://example.com/${"a".repeat(1900)}`))).toBeNull();
+		expect(checkSite(redirect(`https://example.com/${"漢".repeat(1900)}`))).toBe("address.long");
+	});
+
 	it.each(["https://example.com", "http://192.168.1.2:8080/x?a=b#c", "https://$host/new", "https://bücher.example/"])(
 		"accepts %s",
 		(address) => {

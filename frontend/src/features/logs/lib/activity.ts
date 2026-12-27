@@ -55,6 +55,8 @@ export interface Change {
 	field: string;
 	/** Null when no earlier entry tells */
 	from: Summary | null;
+	/** The change itself, instead of what something is now */
+	news?: boolean;
 	to: Summary;
 }
 
@@ -102,6 +104,8 @@ const text = (value: string): Summary => (value ? { kind: "text", text: value } 
 const code = (value: string): Summary => (value ? { kind: "code", text: value } : { kind: "none" });
 const rows = (value: unknown): Record<string, any>[] => (Array.isArray(value) ? value : []);
 
+const hostIds = (permissions: any): number[] => [...(permissions?.meta?.proxyHostIds ?? [])].sort((a, b) => a - b);
+
 /** Entries hold the same value in more than one form, such as "0", 0 and false */
 export const summarize = (field: string, value: unknown): Summary => {
 	if (FLAGS.has(field)) {
@@ -145,6 +149,7 @@ export const summarize = (field: string, value: unknown): Summary => {
 					.filter(([key, level]) => typeof level === "string" && !/On$/.test(key))
 					.map(([key, level]) => `${key}: ${level}`)
 					.sort()
+					.concat(hostIds(value).length ? [`proxyHostIds: ${hostIds(value).join(", ")}`] : [])
 					.join("\n"),
 			);
 		case "advancedConfig":
@@ -156,32 +161,52 @@ export const summarize = (field: string, value: unknown): Summary => {
 	return typeof value === "object" ? code(JSON.stringify(value, null, 2)) : text(String(value));
 };
 
+/** The hint of a login starts with "*" when no password came along */
+const newPasswords = (entry: AuditLog, older: AuditLog[]): string[] => {
+	if (entry.objectType !== "access-list" || entry.action !== "updated") {
+		return [];
+	}
+	const before = rows(older.find(({ meta }) => meta && "items" in meta)?.meta.items).map(({ username }) => username);
+	return rows(entry.meta?.items)
+		.filter(({ username, hint }) => before.includes(username) && hint && !hint.startsWith("*"))
+		.map(({ username }) => username);
+};
+
 const isSame = (a: Summary, b: Summary) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * What an entry changed. Entries don't say so themselves, but the ones before it tell what each value was. `all` is in
- * order, newest first. What stayed the same is left out, and what can't be told is there with `from` null.
+ * What is different since the entry before, which isn't always what this one changed: deleting an access list also
+ * changes the hosts that had it, without an entry for them. So turning something on or off isn't compared at all.
+ * `all` is in order, newest first. What stayed the same is left out, and what can't be told has no `from`.
  */
 export const changesOf = (entry: AuditLog, all: AuditLog[]): Change[] => {
 	const older = all
 		.slice(all.findIndex(({ id }) => id === entry.id) + 1)
 		.filter((other) => isSameObject(entry, other));
+	const passwords = newPasswords(entry, older);
+	const isUpdate = entry.action === "updated";
 	return Object.entries(entry.meta ?? {})
 		.filter(([field]) => !SKIPPED.has(field))
 		.flatMap(([field, value]): Change[] => {
 			const to = summarize(field, value);
 			// This says that something happened, not what it is now
 			if (field === "passwordChanged") {
-				return [{ field, from: null, to }];
+				return [{ field, from: null, to, news: true }];
 			}
 			const before = older.find(({ meta }) => meta && field in meta);
-			const from = before ? summarize(field, before.meta[field]) : null;
+			const from = before && isUpdate ? summarize(field, before.meta[field]) : null;
 			return from && isSame(from, to) ? [] : [{ field, from, to }];
 		})
+		.concat(
+			passwords.length
+				? [{ field: "passwords", from: null, to: { kind: "text", text: passwords.join(", ") }, news: true }]
+				: [],
+		)
 		.filter(({ from, to }) => from || to.kind !== "none");
 };
 
-const SECRET = /password$|secret|credentials|certificateKey|privateKey/i;
+// A hint has the first letter of a password, and how long it is
+const SECRET = /password$|^hint$|secret|credentials|certificateKey|privateKey/i;
 
 /** All of it as text, without passwords and keys */
 export const toJson = (meta: unknown, hidden: string): string =>

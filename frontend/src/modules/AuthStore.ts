@@ -64,6 +64,28 @@ export class AuthStore {
 		return false;
 	}
 
+	// Who is signed in, and on top of whom. Renewing a token doesn't change this.
+	get who(): string {
+		return this.tokens
+			.map(({ token }: TokenResponse) => {
+				try {
+					const data = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+					return `${data.attrs.id}`;
+				} catch {
+					return token;
+				}
+			})
+			.join(" > ");
+	}
+
+	// Take out a token the server doesn't accept any more. False if that happened already.
+	remove(old: string): boolean {
+		const t = this.tokens;
+		const left = t.filter(({ token }: TokenResponse) => token !== old);
+		localStorage.setItem(TOKEN_KEY, JSON.stringify(left));
+		return left.length < t.length;
+	}
+
 	// Replace a token with a newer one for the same user, wherever it is on the stack by now
 	renew(old: string, { token, expires }: TokenResponse) {
 		const t = this.tokens.map((known: TokenResponse) => (known.token === old ? { token, expires } : known));

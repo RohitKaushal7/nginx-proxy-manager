@@ -41,9 +41,10 @@ describe("users", () => {
 	});
 
 	it("lets an admin see everything, and remembers the rest", () => {
-		const { profile, permissions } = changesBetween(draft, setAdmin(draft, true));
+		const { profile, permissions } = changesBetween(draft, setAdmin(draft, true, "user"));
 		expect(profile).toEqual({ roles: ["admin"] });
 		expect(permissions).toMatchObject({ visibility: "all", proxyHosts: "view", meta: { proxyHostIds: [] } });
+		expect(changesBetween(draft, setAdmin(setAdmin(draft, true, "user"), false, "user"))).toEqual(nothing);
 	});
 
 	it("keeps certificates and access lists in view while hosts need them", () => {

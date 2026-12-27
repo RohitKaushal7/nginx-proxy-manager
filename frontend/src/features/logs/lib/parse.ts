@@ -134,17 +134,17 @@ const parseNginxError = (line: string): Parsed | null => {
 		return null;
 	}
 	const [, year, month, day, clock, level, rest] = match;
-	// The visit it happened in comes after the message itself, which can hold a username with anything in it
-	const [, text, client, more] = rest.match(/^(.*), client: ([\da-f.:]+)(, server: .*|)$/i) ?? [null, rest, "", ""];
-	const request = more.match(/, request: "([^"]*)"/)?.[1] ?? "";
-	const host = more.match(/, host: "([^"]*)"/)?.[1] ?? "";
-	const [method, uri] = request.split(" ");
+	// The visit it happened in comes after the message. nginx writes usernames and referrers there as they are, so they
+	// can pretend to be another visitor. With more than one to pick from, only the whole line tells.
+	const [text, visitor = "", ...others] = rest.split(", client: ");
+	const [, client, more] = (!others.length && visitor.match(/^([\da-f.:]+)(, server: .*|)$/i)) || [null, "", ""];
+	const [method, uri] = (more.match(/, request: "([^"]*)"/)?.[1] ?? "").split(" ");
 	return {
 		time: toDate(`${year}-${month}-${day}T${clock}`),
 		serverTime: true,
 		outcome: levelOf(level),
 		client,
-		message: { text, about: uri ? `${method} ${host}${uri}` : "" },
+		message: { text: client ? text : rest, about: uri ? `${method} ${uri}` : "" },
 	};
 };
 

@@ -1,5 +1,6 @@
 import { IconCheck } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
+import { useKeepFocus } from "src/components/ui/useKeepFocus";
 import { T } from "src/locale";
 
 /** A part of the page that is saved by itself */
@@ -23,6 +24,8 @@ export function Card({ title, text, children }: { title: string; text?: string; 
 /** Sends something to the server, and says how that went */
 export const useTask = () => {
 	const [state, setState] = useState<{ busy?: boolean; done?: boolean; error?: string }>({});
+
+	useKeepFocus(!!state.busy);
 
 	useEffect(() => {
 		if (state.done) {

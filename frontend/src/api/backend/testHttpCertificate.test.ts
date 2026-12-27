@@ -57,13 +57,17 @@ describe("certificate HTTP result keys", () => {
 		reply({ error }, status);
 		await expect(testHttpCertificate(["test-domain.example"])).rejects.toThrow(message);
 	});
-	it("still clears authentication on 401", async () => {
-		const clear = vi.spyOn(AuthStore, "clear");
-		const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
-		reply({ error: { message: "unauthorized" } }, 401);
-		await expect(testHttpCertificate(["test-domain.example"])).rejects.toThrow("unauthorized");
-		expect(clear).toHaveBeenCalledOnce();
-		expect(reload).toHaveBeenCalledOnce();
+	it("ends the session on 401, once", async () => {
+		const over = vi.fn();
+		window.addEventListener(api.SESSION_OVER, over);
+		AuthStore.add({ token: "old", expires: 0 });
+		for (let i = 0; i < 2; i++) {
+			reply({ error: { message: "unauthorized" } }, 401);
+			await expect(testHttpCertificate(["test-domain.example"])).rejects.toThrow("unauthorized");
+		}
+		expect(AuthStore.count()).toBe(0);
+		expect(over).toHaveBeenCalledOnce();
+		window.removeEventListener(api.SESSION_OVER, over);
 	});
 	it.each([
 		["get", api.get],

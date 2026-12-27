@@ -105,12 +105,15 @@ export const setLevel = (permissions: Permissions, area: Area, level: Level): Pe
 export const canHaveExtras = ({ visibility, proxyHosts }: Permissions) =>
 	visibility === "user" && proxyHosts !== HIDDEN;
 
-/** An admin may do everything. What was picked before still counts once they aren't one any more. */
-export const setAdmin = (draft: UserDraft, admin: boolean): UserDraft => ({
+/**
+ * An admin may do everything. What was picked before still counts once they aren't one any more: `before` is what they
+ * could see then.
+ */
+export const setAdmin = (draft: UserDraft, admin: boolean, before: Permissions["visibility"]): UserDraft => ({
 	...draft,
 	admin,
 	// An admin with only their own things would miss most of what there is
-	permissions: admin ? { ...draft.permissions, visibility: "all" } : draft.permissions,
+	permissions: { ...draft.permissions, visibility: admin ? "all" : before },
 });
 
 export const toPermissionsPayload = (permissions: Permissions): UserPermissions => {
@@ -152,7 +155,7 @@ export const changesBetween = (saved: UserDraft, draft: UserDraft) => {
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 64;
 
-export type PersonField = "name" | "email" | "password";
+export type PersonField = "name" | "email" | "taken" | "password";
 
 export const checkPerson = ({ name, email }: Pick<UserDraft, "name" | "email">) =>
 	name.trim() ? (/^\S+@[^\s@]+$/.test(email.trim()) ? null : "email") : "name";

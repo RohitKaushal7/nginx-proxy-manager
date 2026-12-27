@@ -6,6 +6,7 @@ import { Button } from "src/components/ui/button";
 import { LeaveGuard } from "src/components/ui/discard";
 import { Pills } from "src/components/ui/pills";
 import { CodeArea } from "src/components/ui/textarea";
+import { useKeepFocus } from "src/components/ui/useKeepFocus";
 import { PagePreview } from "src/features/host/ContentField";
 import { LineInput } from "src/features/host/LineInput";
 import { STARTER } from "src/features/host/lib/dead";
@@ -79,6 +80,10 @@ export default function DefaultSitePage() {
 	);
 }
 
+/** Something to start with, that goes away again when it isn't used */
+const startHtml = (kind: SiteKind, html: string, saved: string) =>
+	kind === "html" ? html || STARTER : html === STARTER ? saved : html;
+
 function Editor({ setting }: { setting: Setting }) {
 	const id = useId();
 	const queryClient = useQueryClient();
@@ -89,9 +94,11 @@ function Editor({ setting }: { setting: Setting }) {
 	const [error, setError] = useState<{ message: string; refused: boolean } | null>(null);
 	const [done, setDone] = useState(false);
 
+	useKeepFocus(busy);
+
 	const draft: SiteDraft = { ...saved, ...edits };
 	const tidied = tidySite(draft);
-	const dirty = JSON.stringify(toSetting(tidied)) !== JSON.stringify(toSetting(saved));
+	const dirty = JSON.stringify(toSetting(tidied)) !== JSON.stringify(toSetting(tidySite(saved)));
 	const problem = checking ? checkSite(tidied) : null;
 	const { kind } = draft;
 	const Icon = ICONS[kind];
@@ -156,9 +163,7 @@ function Editor({ setting }: { setting: Setting }) {
 						label={intl.formatMessage({ id: "ui.default-site.pick" })}
 						options={SITE_KINDS.map((value) => ({ value, label: <T id={`ui.default-site.${value}`} /> }))}
 						value={kind}
-						onChange={(next) =>
-							change({ kind: next, html: draft.html || (next === "html" ? STARTER : "") })
-						}
+						onChange={(next) => change({ kind: next, html: startHtml(next, draft.html, saved.html) })}
 					/>
 					{kind === "redirect" ? (
 						<div className="mt-5">

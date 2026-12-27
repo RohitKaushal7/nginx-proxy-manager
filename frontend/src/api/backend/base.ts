@@ -1,10 +1,15 @@
-import { QueryClient } from "@tanstack/react-query";
 import { camelizeKeys, decamelize, decamelizeKeys } from "humps";
 import queryString, { type StringifiableRecord } from "query-string";
 import AuthStore from "src/modules/AuthStore";
 
-const queryClient = new QueryClient();
 const contentTypeHeader = "Content-Type";
+
+/** Sent when the server doesn't accept the session any more, after its token was taken out of the store */
+export const SESSION_OVER = "npm-session-over";
+
+// The server only answers 401 after a new password. For an old session, or an account that was turned off or deleted,
+// it says 400 and one of these.
+const OVER = ["Token has expired", "User cannot be loaded for Token"];
 
 interface BuildUrlArgs {
 	url: string;
@@ -33,11 +38,10 @@ function buildUrl({ url, params }: BuildUrlArgs) {
 	return apiUrl;
 }
 
-function buildAuthHeader(): Record<string, string> | undefined {
-	if (AuthStore.token) {
-		return { Authorization: `Bearer ${AuthStore.token.token}` };
-	}
-	return {};
+const currentToken = (): string | undefined => AuthStore.token?.token;
+
+function buildAuthHeader(token?: string): Record<string, string> {
+	return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 function buildBody(data?: Record<string, any>): string | undefined {
@@ -46,19 +50,15 @@ function buildBody(data?: Record<string, any>): string | undefined {
 	}
 }
 
-async function processResponse(response: Response, preserveResponseKeys = false) {
+/** `token` is the one the request was sent with. By now there can be another one. */
+async function processResponse(response: Response, token?: string, preserveResponseKeys = false) {
 	const payload = await response.json();
 	if (!response.ok) {
-		// Also when the account was turned off or deleted, which the server answers in another way
-		if (response.status === 401 || payload.error?.message === "User cannot be loaded for Token") {
-			// Force logout user and reload the page if Unauthorized
-			AuthStore.clear();
-			queryClient.clear();
-			window.location.reload();
+		const { message, message_i18n, messageI18n = message_i18n } = payload.error;
+		if (token && (response.status === 401 || OVER.includes(message)) && AuthStore.remove(token)) {
+			window.dispatchEvent(new Event(SESSION_OVER));
 		}
-		throw new Error(
-			typeof payload.error.messageI18n !== "undefined" ? payload.error.messageI18n : payload.error.message,
-		);
+		throw new Error(messageI18n ?? message);
 	}
 	return (preserveResponseKeys ? payload : camelizeKeys(payload)) as any;
 }
@@ -68,25 +68,23 @@ interface GetArgs {
 	params?: queryString.StringifiableRecord;
 }
 
-async function baseGet({ url, params }: GetArgs, abortController?: AbortController) {
+export async function get({ url, params }: GetArgs, abortController?: AbortController) {
 	const apiUrl = buildUrl({ url, params });
 	const method = "GET";
-	const headers = buildAuthHeader();
+	const token = currentToken();
+	const headers = buildAuthHeader(token);
 	const signal = abortController?.signal;
 	const response = await fetch(apiUrl, { method, headers, signal });
-	return response;
-}
-
-export async function get(args: GetArgs, abortController?: AbortController) {
-	return processResponse(await baseGet(args, abortController));
+	return processResponse(response, token);
 }
 
 export async function download({ url, params }: GetArgs, filename = "download.file") {
-	const headers = buildAuthHeader();
+	const token = currentToken();
+	const headers = buildAuthHeader(token);
 	const res = await fetch(buildUrl({ url, params }), { headers });
 	if (!res.ok) {
 		// Throws what went wrong, instead of saving the error as the file
-		await processResponse(res);
+		await processResponse(res, token);
 	}
 	const bl = await res.blob();
 	const u = window.URL.createObjectURL(bl);
@@ -109,12 +107,8 @@ export async function post({ url, params, data, noAuth, preserveResponseKeys }: 
 	const apiUrl = buildUrl({ url, params });
 	const method = "POST";
 
-	let headers: Record<string, string> = {};
-	if (!noAuth) {
-		headers = {
-			...buildAuthHeader(),
-		};
-	}
+	const token = noAuth ? undefined : currentToken();
+	let headers = buildAuthHeader(token);
 
 	let body: string | FormData | undefined;
 	// Check if the data is an instance of FormData
@@ -132,7 +126,7 @@ export async function post({ url, params, data, noAuth, preserveResponseKeys }: 
 
 	const signal = abortController?.signal;
 	const response = await fetch(apiUrl, { method, headers, body, signal });
-	return processResponse(response, preserveResponseKeys);
+	return processResponse(response, token, preserveResponseKeys);
 }
 
 interface PutArgs {
@@ -143,14 +137,15 @@ interface PutArgs {
 export async function put({ url, params, data }: PutArgs, abortController?: AbortController) {
 	const apiUrl = buildUrl({ url, params });
 	const method = "PUT";
+	const token = currentToken();
 	const headers = {
-		...buildAuthHeader(),
+		...buildAuthHeader(token),
 		[contentTypeHeader]: "application/json",
 	};
 	const signal = abortController?.signal;
 	const body = buildBody(data);
 	const response = await fetch(apiUrl, { method, headers, body, signal });
-	return processResponse(response);
+	return processResponse(response, token);
 }
 
 interface DeleteArgs {
@@ -160,10 +155,11 @@ interface DeleteArgs {
 export async function del({ url, params }: DeleteArgs, abortController?: AbortController) {
 	const apiUrl = buildUrl({ url, params });
 	const method = "DELETE";
+	const token = currentToken();
 	const headers = {
-		...buildAuthHeader(),
+		...buildAuthHeader(token),
 	};
 	const signal = abortController?.signal;
 	const response = await fetch(apiUrl, { method, headers, signal });
-	return processResponse(response);
+	return processResponse(response, token);
 }

@@ -132,7 +132,7 @@
 		"defaultMessage": "No certificate"
 	},
 	"ui.activity.changes": {
-		"defaultMessage": "What changed"
+		"defaultMessage": "Different since the last time"
 	},
 	"ui.activity.created": {
 		"defaultMessage": "{user} added {name}"
@@ -218,6 +218,9 @@
 	"ui.activity.field.passwordChanged": {
 		"defaultMessage": "Password changed"
 	},
+	"ui.activity.field.passwords": {
+		"defaultMessage": "New password for"
+	},
 	"ui.activity.field.permissions": {
 		"defaultMessage": "Permissions"
 	},
@@ -273,7 +276,7 @@
 		"defaultMessage": "{user} renewed {name}"
 	},
 	"ui.activity.same": {
-		"defaultMessage": "Saved again without a change, as far as the earlier entries tell."
+		"defaultMessage": "Nothing NPM wrote down is different from the last time. It doesn't write down passwords, or what is in a certificate."
 	},
 	"ui.activity.sent": {
 		"defaultMessage": "What was saved"
@@ -745,6 +748,9 @@
 	},
 	"ui.default-site.problem.address": {
 		"defaultMessage": "This has to be a full web address, such as https://example.com, without spaces, quotes, braces or semicolons."
+	},
+	"ui.default-site.problem.address.long": {
+		"defaultMessage": "That address is too long for nginx."
 	},
 	"ui.default-site.problem.address.missing": {
 		"defaultMessage": "Fill in where to send them."
@@ -2230,6 +2236,9 @@
 	},
 	"ui.users.problem.password": {
 		"defaultMessage": "A password needs 8 to 64 characters."
+	},
+	"ui.users.problem.taken": {
+		"defaultMessage": "Someone with this address is there already. Close this and pick them from the list."
 	},
 	"ui.users.sign-in-as": {
 		"defaultMessage": "Use NPM as them"

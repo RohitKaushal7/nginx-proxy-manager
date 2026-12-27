@@ -159,6 +159,30 @@ describe("UsersPage", () => {
 		expect(api.updateAuth).toHaveBeenCalledTimes(2);
 	});
 
+	it("doesn't close over a change that is only half saved", async () => {
+		api.setPermissions.mockRejectedValue(new Error("No luck"));
+		await show("/settings/users/3");
+		const admin = screen.getByRole("switch", { name: "Admin" });
+		fireEvent.click(admin);
+		click("Save");
+		expect(await screen.findByText("No luck")).toBeVisible();
+		// The page looks like it did at first, but the server has an admin now
+		fireEvent.click(admin);
+		click("Save");
+		await waitFor(() => expect(at()).toBe("/settings/users"));
+		expect(api.updateUser).toHaveBeenLastCalledWith({ id: 3, roles: [] });
+	});
+
+	it("doesn't make a second user with the same address", async () => {
+		await show("/settings/users/new");
+		type("Name", "Another Anna");
+		type("Email address", "ANNA@example.com");
+		type("Password", "long enough");
+		click("Add");
+		expect(await screen.findByText(/address is there already/)).toBeVisible();
+		expect(api.createUser).not.toHaveBeenCalled();
+	});
+
 	it("only sends what changed", async () => {
 		await show("/settings/users/3");
 		expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -256,6 +280,20 @@ describe("DefaultSitePage", () => {
 		click("Save");
 		expect(await screen.findByRole("alert")).toHaveTextContent(/nginx didn't accept that.*welcome page/);
 		expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+	});
+
+	it("starts and ends without changes", async () => {
+		api.getSetting.mockResolvedValue({
+			id: "default-site",
+			value: "redirect",
+			meta: { redirect: "https://a.example.com/$request_uri", html: "" },
+		});
+		await show("/settings/default-site");
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+		choose("Your own page");
+		expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+		choose("Send them on");
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 	});
 
 	it("asks before it is left with changes", async () => {

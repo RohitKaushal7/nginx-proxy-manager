@@ -27,7 +27,9 @@ export const toSiteDraft = ({ value, meta }: Setting): SiteDraft => {
 
 export const tidySite = (draft: SiteDraft): SiteDraft => {
 	const typed = draft.address.trim();
-	const address = typed && !/^[a-z][a-z\d+.-]*:/i.test(typed) ? `https://${typed}` : typed;
+	// "nas.local:5000" has no protocol, "mailto:me" does
+	const bare = !/^[a-z][a-z\d+.-]*:(?!\d+(?:[/?#]|$))/i.test(typed);
+	const address = typed && bare ? `https://${typed}` : typed;
 	// The path of the visit starts with a slash itself
 	return { ...draft, address: draft.keepPath ? address.replace(/\/+$/, "") : address };
 };
@@ -35,13 +37,13 @@ export const tidySite = (draft: SiteDraft): SiteDraft => {
 // Known to nginx everywhere. It refuses its whole config over any other one.
 const VARIABLES = new Set(["request_uri", "uri", "host", "http_host", "scheme", "args", "is_args", "query_string"]);
 
-export type SiteProblem = "address" | "address.missing" | "address.variable" | "html";
+export type SiteProblem = "address" | "address.missing" | "address.variable" | "address.long" | "html";
 
 /**
  * NPM puts the address into the config of nginx as it is, and doesn't get over it when nginx refuses that. So this only
  * lets through what is sure to work.
  */
-export const checkSite = ({ kind, address, html }: SiteDraft): SiteProblem | null => {
+export const checkSite = ({ kind, address, keepPath, html }: SiteDraft): SiteProblem | null => {
 	if (kind === "html") {
 		return html.trim() ? null : "html";
 	}
@@ -56,8 +58,12 @@ export const checkSite = ({ kind, address, html }: SiteDraft): SiteProblem | nul
 		return "address.variable";
 	}
 	const plain = address.replace(/\$\w+/g, "x");
-	if (!/^https?:\/\/[^\s\p{C};{}"'`\\<>^|]+$/iu.test(plain) || !URL.canParse(plain) || address.length > 2000) {
+	if (!/^https?:\/\/[^\s\p{C};{}"'`\\<>^|]+$/iu.test(plain) || !URL.canParse(plain)) {
 		return "address";
+	}
+	// nginx takes about 4000 bytes, and letters outside of English can be 4 bytes each
+	if (new TextEncoder().encode(address + (keepPath ? PATH : "")).length > 2000) {
+		return "address.long";
 	}
 	return null;
 };

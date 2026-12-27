@@ -24,8 +24,8 @@ const BLOCK =
 /** One change: what it was before, and what it became */
 export function EntryPanel({ entry, all, onClose }: Props) {
 	const changes = changesOf(entry, all);
-	const known = changes.filter(({ from }) => from);
-	const others = changes.filter(({ from }) => !from);
+	const known = changes.filter(({ from, news }) => from || news);
+	const others = changes.filter(({ from, news }) => !from && !news);
 	const link = linkOf(entry, all);
 	const time = parseDate(entry.createdOn);
 	const isUpdate = entry.action === "updated";
@@ -51,10 +51,10 @@ export function EntryPanel({ entry, all, onClose }: Props) {
 			{known.length ? (
 				<Part title="ui.activity.changes">
 					<ul className="grid gap-4">
-						{known.map(({ field, from, to }) => (
+						{known.map(({ field, from, to, news }) => (
 							<li key={field}>
 								<h4 className="mb-1 text-mute text-sm">{fieldName(field)}</h4>
-								<Value value={from} old />
+								{news ? null : <Value value={from} old />}
 								<Value value={to} />
 							</li>
 						))}
