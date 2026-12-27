@@ -144,7 +144,13 @@ export const stream: Kind<Stream, StreamDraft> = {
 	normalize: tidyStream,
 	validate: validateStream,
 	toPayload: toStreamPayload,
-	isFrom: (host, draft) => host.incomingPort === draft.incomingPort,
+	// Ports aren't unique in NPM, so everything has to match
+	isFrom: (host, draft) =>
+		host.incomingPort === draft.incomingPort &&
+		host.forwardingHost === draft.forwardingHost &&
+		host.forwardingPort === draft.forwardingPort &&
+		!!host.tcpForwarding === draft.tcpForwarding &&
+		!!host.udpForwarding === draft.udpForwarding,
 	// It takes the domains from the request, and changing a stream doesn't accept any
 	canRequestLater: false,
 };

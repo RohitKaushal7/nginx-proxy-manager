@@ -56,10 +56,7 @@ export function PortStep({ draft, onChange, problems, state, refused }: StepProp
 					{ value: "both", label: <T id="ui.step.port.both" /> },
 				]}
 				value={protocolOf(draft)}
-				onChange={(value) =>
-					// Only TCP can be decrypted here
-					onChange({ ...PROTOCOLS[value], ...(value === "udp" ? { certificateId: 0 } : {}) })
-				}
+				onChange={(value) => onChange(PROTOCOLS[value])}
 			/>
 			<p className="mt-2 max-w-[58ch] text-mute text-sm">
 				<T id={`ui.step.port.${protocolOf(draft)}.text`} />

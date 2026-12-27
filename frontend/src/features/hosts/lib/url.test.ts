@@ -1,8 +1,16 @@
 import type { ProxyLocation } from "src/api/backend";
 import { describe, expect, it } from "vitest";
-import { mainDestination, securityOf, toUrl } from "./url";
+import { joinPort, mainDestination, securityOf, toUrl } from "./url";
 
 const app = { forwardScheme: "http", forwardHost: "app", forwardPort: 80 };
+
+describe("joinPort", () => {
+	it("keeps an IPv6 address apart from its port", () => {
+		expect(joinPort("db", 5432)).toBe("db:5432");
+		expect(joinPort("fd00::5", 5432)).toBe("[fd00::5]:5432");
+		expect(joinPort("[fd00::5]", 5432)).toBe("[fd00::5]:5432");
+	});
+});
 
 describe("toUrl", () => {
 	it("writes a destination the way an address is written", () => {

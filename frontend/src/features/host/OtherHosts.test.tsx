@@ -142,7 +142,7 @@ describe("the pages of redirects, streams and 404 pages", () => {
 	it("warns about a redirect to itself", async () => {
 		await show("/hosts/redirection/3");
 		type(field("New address"), "old.example.com");
-		expect(screen.getByText(/back to the address they came from/)).toBeVisible();
+		expect(screen.getByText(/sends visitors back to old.example.com/)).toBeVisible();
 	});
 
 	it("adds a redirect with the certificate that fits", async () => {
@@ -203,7 +203,7 @@ describe("the pages of redirects, streams and 404 pages", () => {
 		type(field("Host"), "other");
 		type(field("Port"), "1");
 		click("Add stream");
-		expect(await screen.findByText(/nginx already uses port 443/)).toBeVisible();
+		expect(await screen.findByText(/NPM already uses port 443/)).toBeVisible();
 		type(field("Incoming port"), "5432");
 		click("Add stream");
 		expect(await screen.findByText("Port 5432 is already used by the stream to db:5433.")).toBeVisible();
@@ -223,8 +223,13 @@ describe("the pages of redirects, streams and 404 pages", () => {
 		await waitFor(() => expect(screen.getByRole("combobox", { name: "DNS Provider" })).toBeEnabled());
 		pick(screen.getByRole("combobox", { name: "DNS Provider" }), "Cloudflare");
 		api.createStream.mockRejectedValue(new Error("DNS problem"));
-		api.getStreams.mockResolvedValue([stream(), stream({ id: 7, incomingPort: 993, meta: {} })]);
-		api.getStream.mockResolvedValue(stream({ id: 7, incomingPort: 993, meta: {} }));
+		api.getStreams.mockResolvedValue([
+			stream(),
+			stream({ id: 7, incomingPort: 993, forwardingHost: "mail", forwardingPort: 143, meta: {} }),
+		]);
+		api.getStream.mockResolvedValue(
+			stream({ id: 7, incomingPort: 993, forwardingHost: "mail", forwardingPort: 143, meta: {} }),
+		);
 		click("Add stream");
 		await waitFor(() => expect(router.state.location.pathname).toBe("/hosts/stream/7"));
 		expect(api.createStream.mock.calls[0][0]).toMatchObject({
@@ -244,6 +249,46 @@ describe("the pages of redirects, streams and 404 pages", () => {
 		expect(screen.getByRole("status")).toHaveTextContent("Nobody gets in");
 		const step = screen.getByRole("region", { name: "It's passed on to your app" });
 		expect(within(step).getByText(/nginx doesn't accept/)).toBeVisible();
+	});
+
+	it("brings the certificate back when TCP is switched back on", async () => {
+		api.getStream.mockResolvedValue(stream({ certificateId: 9 }));
+		await show("/hosts/stream/4");
+		await waitFor(() => expect(client.isFetching()).toBe(0));
+		fireEvent.click(radio("UDP"));
+		expect(screen.queryByRole("combobox", { name: "Certificate" })).toBeNull();
+		fireEvent.click(radio("TCP"));
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent("wild");
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+	});
+
+	it("lets two streams take turns on a port, but not at the same time", async () => {
+		api.getStream.mockResolvedValue(stream({ enabled: false }));
+		api.getStreams.mockResolvedValue([stream({ enabled: false }), stream({ id: 5, forwardingHost: "fd00::5" })]);
+		await show("/hosts/stream/4");
+		await waitFor(() => expect(client.isFetching()).toBe(0));
+		click("Turn on");
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Port 5432 is already used by the stream to [fd00::5]:5433.",
+		);
+		type(field("Port"), "1");
+		click("Save");
+		await screen.findByText("Saved");
+	});
+
+	it("points at the port when two streams share one", async () => {
+		const nginxErr = "nginx: [emerg] duplicate listen options for 0.0.0.0:5432 in /data/nginx/stream/5.conf:7";
+		api.getStream.mockResolvedValue(stream({ meta: { nginxOnline: false, nginxErr } }));
+		await show("/hosts/stream/4");
+		expect(screen.getByRole("alert")).toHaveTextContent("Only one stream can use a port");
+		const step = screen.getByRole("region", { name: "Something connects to a port" });
+		expect(within(step).getByText(/nginx doesn't accept/)).toBeVisible();
+	});
+
+	it("doesn't call code 300 a redirect", async () => {
+		api.getRedirectionHost.mockResolvedValue(redirect({ forwardHttpCode: 300 }));
+		await show("/hosts/redirection/3");
+		expect(screen.getByRole("status")).toHaveTextContent("Gets the new address as a text file");
 	});
 
 	it("deletes a stream after asking", async () => {

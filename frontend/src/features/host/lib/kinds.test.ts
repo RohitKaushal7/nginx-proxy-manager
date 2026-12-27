@@ -1,7 +1,7 @@
 import type { DeadHost, RedirectionHost, Stream } from "src/api/backend";
 import { describe, expect, it } from "vitest";
 import { dead, redirection, stream } from "./kinds";
-import { goesInCircles, newRedirect, readTarget } from "./redirection";
+import { findLoop, newRedirect, readTarget } from "./redirection";
 import { findSamePort, newStream } from "./stream";
 
 const site = {
@@ -38,11 +38,16 @@ describe("redirects", () => {
 	});
 
 	it("takes a pasted link apart", () => {
-		expect(readTarget("https://New.example.com/shop/")).toEqual({
+		expect(readTarget("https://New.example.com/shop/", true)).toEqual({
 			forwardScheme: "https",
 			forwardDomainName: "New.example.com/shop",
 		});
-		expect(readTarget("new.example.com")).toEqual({ forwardDomainName: "new.example.com" });
+		expect(readTarget("new.example.com/shop/", false)).toEqual({ forwardDomainName: "new.example.com/shop/" });
+	});
+
+	it("leaves a saved target alone", () => {
+		const draft = redirection.toDraft({ ...saved, forwardDomainName: "new.example.com/shop/" });
+		expect(redirection.normalize(draft, draft).forwardDomainName).toBe("new.example.com/shop/");
 	});
 
 	it("needs a target the server accepts", () => {
@@ -55,12 +60,20 @@ describe("redirects", () => {
 	});
 
 	it("notices a redirect to itself", () => {
-		const draft = { ...newRedirect(), domainNames: ["a.example.com"], forwardDomainName: "a.example.com/x" };
-		expect(goesInCircles(draft)).toBe(true);
-		expect(goesInCircles({ ...draft, forwardDomainName: "b.example.com" })).toBe(false);
-		expect(goesInCircles({ ...draft, forwardDomainName: "" })).toBe(false);
-		// Something else answers HTTPS for this domain
-		expect(goesInCircles({ ...draft, forwardScheme: "https", certificateId: 0, sslForced: false })).toBe(false);
+		const loop = (data: object) =>
+			findLoop({ ...newRedirect(), domainNames: ["a.example.com", "*.wild.example.com"], ...data });
+		expect(loop({ forwardDomainName: "a.example.com/x" })).toEqual({ domain: "a.example.com", sure: true });
+		expect(loop({ forwardDomainName: "a.example.com:443" })?.sure).toBe(true);
+		expect(loop({ forwardDomainName: "www.wild.example.com" })).toEqual({
+			domain: "www.wild.example.com",
+			sure: false,
+		});
+		expect(loop({ forwardDomainName: "wild.example.com" })).toBeNull();
+		expect(loop({ forwardDomainName: "b.example.com" })).toBeNull();
+		expect(loop({ forwardDomainName: "" })).toBeNull();
+		// Not answered by this redirect
+		expect(loop({ forwardDomainName: "a.example.com:8443" })).toBeNull();
+		expect(loop({ forwardDomainName: "a.example.com", forwardScheme: "https", certificateId: 0 })).toBeNull();
 	});
 });
 
@@ -81,10 +94,11 @@ describe("streams", () => {
 		udpForwarding: false,
 		certificateId: 0,
 		meta: {},
+		enabled: true,
 	} as Stream;
 
 	it("sends domains only along with a request for a certificate", () => {
-		const { id: _, ...fields } = saved;
+		const { id: _, enabled: __, ...fields } = saved;
 		const draft = stream.toDraft(saved);
 		expect(stream.toPayload(draft, true)).toEqual(fields);
 		expect(
@@ -98,7 +112,7 @@ describe("streams", () => {
 		for (const host of ["db", "10.0.0.5", "fd00::5", "db.internal"]) {
 			expect(check(host), host).toEqual({});
 		}
-		for (const host of ["db/x", "10.0.0.0/8", "a b", "tcp://db"]) {
+		for (const host of ["db/x", "10.0.0.0/8", "a b", "tcp://db", "db:5432"]) {
 			expect(check(host).forwardingHost, host).toBeDefined();
 		}
 	});
@@ -113,5 +127,42 @@ describe("streams", () => {
 		expect(findSamePort([saved], draft, "new")).toBe(saved);
 		expect(findSamePort([saved], draft, 4)).toBeUndefined();
 		expect(findSamePort([saved], { ...draft, tcpForwarding: false, udpForwarding: true }, "new")).toBeUndefined();
+	});
+
+	it("ignores streams that are off", () => {
+		const draft = { ...newStream(), incomingPort: 5432 as const };
+		expect(findSamePort([{ ...saved, enabled: false }], draft, "new")).toBeUndefined();
+	});
+
+	it("refuses the ports NPM uses itself, for TCP only", () => {
+		const check = (incomingPort: number, data = {}) =>
+			stream.validate({ ...stream.toDraft(saved), incomingPort, ...data }).incomingPort?.id;
+		for (const port of [80, 81, 443, 3000]) {
+			expect(check(port), String(port)).toBe("ui.problem.port-nginx");
+			expect(check(port, { tcpForwarding: false, udpForwarding: true })).toBeUndefined();
+		}
+	});
+
+	it("keeps the certificate and its credentials out of a stream for UDP only", () => {
+		const draft = {
+			...stream.toDraft(saved),
+			tcpForwarding: false,
+			udpForwarding: true,
+			certificateId: "new" as const,
+			meta: { nginxOnline: true, dnsChallenge: true, dnsProviderCredentials: "secret" },
+			domainNames: ["a.example.com"],
+		};
+		expect(stream.toPayload(stream.normalize(draft), true)).toMatchObject({
+			certificateId: 0,
+			meta: { nginxOnline: true },
+		});
+		expect(JSON.stringify(stream.toPayload(stream.normalize(draft), true))).not.toContain("secret");
+	});
+
+	it("only recognises a new stream when everything matches", () => {
+		const draft = stream.toDraft(saved);
+		expect(stream.isFrom(saved, draft)).toBe(true);
+		expect(stream.isFrom({ ...saved, tcpForwarding: false, udpForwarding: true }, draft)).toBe(false);
+		expect(stream.isFrom({ ...saved, forwardingHost: "other" }, draft)).toBe(false);
 	});
 });

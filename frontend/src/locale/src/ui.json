@@ -260,6 +260,9 @@
 	"ui.host.goes-to": {
 		"defaultMessage": "goes to"
 	},
+	"ui.host.no-redirect": {
+		"defaultMessage": "Doesn't redirect"
+	},
 	"ui.host.off": {
 		"defaultMessage": "Off"
 	},
@@ -422,6 +425,9 @@
 	"ui.nginx.refused": {
 		"defaultMessage": "nginx doesn't accept this host, so nobody gets in"
 	},
+	"ui.nginx.same-port": {
+		"defaultMessage": "Only one stream can use a port. This one uses it too:"
+	},
 	"ui.nginx.step": {
 		"defaultMessage": "nginx doesn't accept something in this step."
 	},
@@ -470,6 +476,9 @@
 	"ui.problem.host": {
 		"defaultMessage": "Use a name or address this server can reach, without http:// or spaces."
 	},
+	"ui.problem.host-port": {
+		"defaultMessage": "Put the port in its own field, next to this one."
+	},
 	"ui.problem.path": {
 		"defaultMessage": "This isn't a path nginx understands. Try something like /api."
 	},
@@ -480,7 +489,7 @@
 		"defaultMessage": "Use a port from 1 to 65535."
 	},
 	"ui.problem.port-nginx": {
-		"defaultMessage": "nginx already uses port {port} itself. A stream here would keep nginx from applying any later change, also to other hosts."
+		"defaultMessage": "NPM already uses port {port} itself. A stream here would keep nginx from applying any later change, also to other hosts."
 	},
 	"ui.problem.port-taken": {
 		"defaultMessage": "Port {port} is already used by the stream to {target}."
@@ -810,13 +819,16 @@
 		"defaultMessage": "Keep the rest of the address"
 	},
 	"ui.step.target.keep.text": {
-		"defaultMessage": "A visit to /photos continues at /photos on the new address. Turned off, everyone lands on its start page."
+		"defaultMessage": "What comes after the domain, such as /photos, is added to the new address. Turned off, everyone lands on exactly the address above."
 	},
 	"ui.step.target.kind": {
 		"defaultMessage": "Kind of redirect"
 	},
 	"ui.step.target.loop": {
-		"defaultMessage": "This sends visitors back to the address they came from, so their browser gives up after a few rounds."
+		"defaultMessage": "This sends visitors back to {domain}, which this redirect answers itself, so their browser gives up after a few rounds."
+	},
+	"ui.step.target.loop.wildcard": {
+		"defaultMessage": "This redirect also answers for {domain}. Unless another host does that, visitors go in circles."
 	},
 	"ui.step.target.text": {
 		"defaultMessage": "The browser opens this address instead. It doesn't have to be on this server."
@@ -952,6 +964,9 @@
 	},
 	"ui.visit.label": {
 		"defaultMessage": "Try a visit from"
+	},
+	"ui.visit.listed": {
+		"defaultMessage": "Gets the new address as a text file"
 	},
 	"ui.visit.login": {
 		"defaultMessage": "Gets in after signing in"

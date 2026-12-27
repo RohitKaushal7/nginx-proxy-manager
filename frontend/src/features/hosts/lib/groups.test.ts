@@ -146,6 +146,24 @@ describe("buildGroups", () => {
 	});
 });
 
+describe("what a redirect or 404 page really does", () => {
+	it("says when its own config or code 300 changes that", () => {
+		const site = { id: 1, domainNames: ["a.example.com"], enabled: true, meta: { nginxOnline: true } };
+		const [redirects, dead] = buildGroups(
+			{
+				...none,
+				redirection: [
+					{ ...site, forwardScheme: "auto", forwardDomainName: "b.example.com", forwardHttpCode: 300 },
+				] as unknown as RedirectionHost[],
+				dead: [{ ...site, advancedConfig: "return 302 https://x.example.com;" }] as unknown as DeadHost[],
+			},
+			lists,
+		);
+		expect(redirects.hosts[0].exception).toBe("ui.host.no-redirect");
+		expect(dead.hosts[0].exception).toBe("ui.host.custom");
+	});
+});
+
 describe("filterGroups", () => {
 	const groups = buildGroups(
 		{

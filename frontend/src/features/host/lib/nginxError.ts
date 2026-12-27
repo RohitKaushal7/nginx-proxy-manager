@@ -19,6 +19,8 @@ interface Source {
 	forwardingHost?: string;
 }
 
+const SAME_PORT = /duplicate listen|address and port pair/;
+
 const TYPES: Record<string, HostType> = {
 	proxy_host: "proxy",
 	redirection_host: "redirection",
@@ -30,13 +32,13 @@ const findStep = (message: string, host: Source): NginxError["step"] => {
 	if (/cannot load certificate|SSL_CTX|BIO_new_file|PEM_read_bio/i.test(message)) {
 		return "certificate";
 	}
-	if (/duplicate listen|address and port pair|bind\(\)/.test(message)) {
+	if (SAME_PORT.test(message)) {
 		return "port";
 	}
-	const upstream = message.match(/host not found in upstream "([^"]+)"/)?.[1];
+	const upstream = message.match(/ in upstream "([^"]+)"/)?.[1];
 	if (upstream) {
 		const name = upstream.split(":")[0];
-		if (host.forwardingHost === name) {
+		if (host.forwardingHost && upstream.startsWith(host.forwardingHost)) {
 			return "destination";
 		}
 		return host.locations?.some(({ forwardHost }) => forwardHost?.split("/")[0] === name) ? "paths" : null;
@@ -61,5 +63,7 @@ export const readNginxError = (host: Source, type: HostType = "proxy"): NginxErr
 	const [, folder, file] = cause.match(/\/(proxy_host|redirection_host|dead_host|stream)\/(\d+)\.conf/) ?? [];
 	const isOther = folder && (TYPES[folder] !== type || Number(file) !== host.id);
 	const otherHost = isOther ? { type: TYPES[folder], id: Number(file) } : null;
-	return { message, step: otherHost ? null : findStep(cause, host), otherHost };
+	// nginx names whichever stream it read last, but the port belongs to both
+	const sharesPort = type === "stream" && otherHost?.type === "stream" && SAME_PORT.test(cause);
+	return { message, step: otherHost && !sharesPort ? null : findStep(cause, host), otherHost };
 };

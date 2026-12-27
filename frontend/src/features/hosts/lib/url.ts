@@ -21,11 +21,17 @@ export const schemeOf = (security: Security) => (security === "http" ? "http" : 
 
 type Destination = Pick<ProxyHost, "forwardScheme" | "forwardHost"> & { forwardPort: number | "" };
 
+/** Puts an IPv6 address in brackets, so its end can be told from the port */
+export const joinPort = (host: string, port: number | ""): string => {
+	const name = host.split(":").length > 2 && !host.startsWith("[") ? `[${host}]` : host;
+	return port ? `${name}:${port}` : name;
+};
+
 /** NPM allows a path after the host, which comes after the port in an address */
 export const hostAndPort = ({ forwardHost, forwardPort }: Destination): string => {
 	const slash = forwardHost.indexOf("/");
 	const [host, path] = slash < 0 ? [forwardHost, ""] : [forwardHost.slice(0, slash), forwardHost.slice(slash)];
-	return `${host}${forwardPort ? `:${forwardPort}` : ""}${path}`;
+	return `${joinPort(host, forwardPort)}${path}`;
 };
 
 export const toUrl = (destination: Destination): string =>

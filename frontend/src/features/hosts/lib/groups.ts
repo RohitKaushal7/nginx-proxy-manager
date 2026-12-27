@@ -1,6 +1,7 @@
 import type { AccessList, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
+import { decidesAccess } from "./accessConfig";
 import { hostReach, listReach, mainListId, type Place } from "./reach";
-import { hostAndPort, mainDestination, type Security, securityOf, toUrl } from "./url";
+import { hostAndPort, joinPort, mainDestination, type Security, securityOf, toUrl } from "./url";
 
 export type HostType = "proxy" | "redirection" | "stream" | "dead";
 
@@ -28,6 +29,8 @@ export interface HostItem {
 	enabled: boolean;
 	/** nginx rejected the config, or was never given one */
 	broken: boolean;
+	/** What a redirect or 404 page does instead of what its type says */
+	exception: string | null;
 	search: string;
 	/** Host it goes to, which often names the app */
 	forwardHost?: string;
@@ -73,6 +76,8 @@ interface Source {
 	domainNames?: string[];
 	certificateId?: number;
 	sslForced?: boolean;
+	advancedConfig?: string;
+	forwardHttpCode?: number;
 }
 
 interface About {
@@ -82,6 +87,14 @@ interface About {
 	title?: string;
 	forwardHost?: string;
 }
+
+/** nginx config of its own can replace what the type does, and code 300 only answers with text */
+const findException = ({ advancedConfig, forwardHttpCode }: Source): string | null => {
+	if (decidesAccess(advancedConfig ?? "")) {
+		return "ui.host.custom";
+	}
+	return Number(forwardHttpCode) === 300 ? "ui.host.no-redirect" : null;
+};
 
 const toItem = (
 	type: HostType,
@@ -108,6 +121,7 @@ const toItem = (
 				: securityOf({ certificateId: host.certificateId ?? 0, sslForced: !!host.sslForced }),
 		href: `/hosts/${type}/${host.id}`,
 		enabled: host.enabled,
+		exception: type === "proxy" ? null : findException(host),
 		broken: host.enabled && host.meta?.nginxOnline !== true,
 		search: [full, ...domains, to, listName].join(" ").toLowerCase(),
 	};
@@ -193,7 +207,7 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 			"stream",
 			data.stream.map((host) =>
 				toItem("stream", host, {
-					to: `${host.forwardingHost}:${host.forwardingPort}`,
+					to: joinPort(host.forwardingHost, host.forwardingPort),
 					title: String(host.incomingPort),
 					forwardHost: host.forwardingHost,
 				}),

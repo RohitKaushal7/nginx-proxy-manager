@@ -33,8 +33,8 @@ interface Options<H extends AnyHost, D extends CertificateDraft> {
 	kind: Kind<H, D>;
 	id: HostId;
 	isAdmin: boolean;
-	/** The hosts there were before a new one is added */
-	hosts: H[];
+	/** The hosts there were before a new one is added. Null when they never loaded. */
+	hosts: H[] | null;
 	/** Called before the page is left on purpose */
 	onLeave: () => void;
 }
@@ -98,11 +98,12 @@ export const useHostActions = <H extends AnyHost, D extends CertificateDraft>(op
 		} catch (error) {
 			// NPM keeps the host when something fails after adding it, such as the request for its certificate
 			const message = messageOf(error);
-			const added = /already in use/.test(message)
-				? undefined
-				: (await kind.list().catch(() => [])).find(
-						(host) => kind.isFrom(host, draft) && !hosts.some((known) => known.id === host.id),
-					);
+			const added =
+				/already in use/.test(message) || !hosts
+					? undefined
+					: (await kind.list().catch(() => [])).find(
+							(host) => kind.isFrom(host, draft) && !hosts.some((known) => known.id === host.id),
+						);
 			if (!added) {
 				throw error;
 			}

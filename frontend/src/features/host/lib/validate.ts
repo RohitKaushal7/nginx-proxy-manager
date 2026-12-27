@@ -25,6 +25,8 @@ export const required: Problem = { id: "error.required" };
 const checkDestination = (host: string, port: number | "", prefix: string, problems: Problems) => {
 	if (!host.trim()) {
 		problems[`${prefix}forwardHost`] = required;
+	} else if (/^[^:/]+:\d+$/.test(host)) {
+		problems[`${prefix}forwardHost`] = { id: "ui.problem.host-port" };
 	} else if (!FORWARD_HOST.test(host) || host.length > 255) {
 		problems[`${prefix}forwardHost`] = { id: "ui.problem.host" };
 	}

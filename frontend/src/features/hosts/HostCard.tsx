@@ -103,7 +103,7 @@ export function HostCard({ host, lists, place }: HostProps) {
 				) : null}
 				{works && !proxy ? (
 					<li className="text-mute">
-						<T id={`ui.group.${type}.about`} />
+						<T id={state ?? `ui.group.${type}.about`} />
 					</li>
 				) : null}
 				{enabled ? null : (

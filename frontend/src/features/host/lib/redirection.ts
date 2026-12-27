@@ -37,19 +37,21 @@ export const newRedirect = (): RedirectDraft => ({
 });
 
 /** Takes a pasted link apart */
-export const readTarget = (text: string): Partial<RedirectDraft> => {
-	const [, scheme, rest] = text.trim().match(/^(?:(https?):\/\/)?(.*)$/i) ?? [];
+export const readTarget = (text: string, preservePath: boolean): Partial<RedirectDraft> => {
+	const [, scheme, rest = ""] = text.trim().match(/^(?:(https?):\/\/)?(.*)$/i) ?? [];
 	return {
 		...(scheme ? { forwardScheme: scheme.toLowerCase() } : {}),
-		// The path of the visit is added right after this
-		forwardDomainName: (rest ?? "").replace(/\/+$/, ""),
+		// The path of the visit is added right after this, and starts with a slash itself
+		forwardDomainName: preservePath ? rest.replace(/\/+$/, "") : rest,
 	};
 };
 
 export const tidyRedirect = (draft: RedirectDraft, saved?: RedirectDraft): RedirectDraft => ({
 	...draft,
 	domainNames: tidyDomains(draft, saved),
-	...(draft.forwardDomainName === saved?.forwardDomainName ? {} : readTarget(draft.forwardDomainName)),
+	...(draft.forwardDomainName === saved?.forwardDomainName
+		? {}
+		: readTarget(draft.forwardDomainName, draft.preservePath)),
 });
 
 export const validateRedirect = (draft: RedirectDraft): Problems => {
@@ -63,18 +65,24 @@ export const validateRedirect = (draft: RedirectDraft): Problems => {
 	return problems;
 };
 
-/** Whether visitors are sent back to where they came from */
-export const goesInCircles = ({
-	domainNames,
-	forwardDomainName,
-	forwardScheme,
-	certificateId,
-	sslForced,
-}: RedirectDraft) => {
-	const [host] = forwardDomainName.toLowerCase().split(/[/:?]/);
-	// From HTTP to HTTPS on the same domain is fine as long as nginx doesn't answer HTTPS itself
-	const upgrades = forwardScheme === "https" && !certificateId && !sslForced;
-	return host !== "" && domainNames.includes(host) && !upgrades;
+/**
+ * The domain that visitors are sent back to, if this redirect answers for it too.
+ * `sure` is false for a wildcard, because another host can answer for that one name.
+ */
+export const findLoop = (draft: RedirectDraft): { domain: string; sure: boolean } | null => {
+	const { domainNames, forwardDomainName, forwardScheme, certificateId } = draft;
+	const [, domain = "", port] = forwardDomainName.toLowerCase().match(/^([^/:?]*)(?::(\d+))?/) ?? [];
+	const elsewhere = port !== undefined && port !== "80" && port !== "443";
+	// Without a certificate nginx doesn't answer HTTPS for this domain, so something else does
+	if (!domain || elsewhere || (forwardScheme === "https" && !certificateId)) {
+		return null;
+	}
+	if (domainNames.includes(domain)) {
+		return { domain, sure: true };
+	}
+	return domainNames.some((name) => name.startsWith("*.") && domain.endsWith(name.slice(1)))
+		? { domain, sure: false }
+		: null;
 };
 
 type SiteHost = Pick<

@@ -4,7 +4,7 @@ import type { Route } from "src/features/hosts/RouteLines";
 import { EditorPage } from "../EditorPage";
 import { plainJourney, type StepId } from "../lib/journey";
 import { redirection } from "../lib/kinds";
-import { type RedirectDraft, tidyRedirect } from "../lib/redirection";
+import { REDIRECT_CODES, type RedirectDraft, tidyRedirect } from "../lib/redirection";
 import { suggestCertificate } from "../lib/suggest";
 import { Ready } from "../Ready";
 import { AddressStep } from "../steps/AddressStep";
@@ -52,7 +52,11 @@ function RedirectEditor({ id, data }: { id: HostId; data: HostData<RedirectionHo
 				: suggestCertificate(draft, tidyRedirect(draft).domainNames, certificates, may.addCertificates),
 	});
 	const { draft, cleaned, saved, refusal } = editor;
-	const visit = plainJourney(host, "redirected", cleaned.advancedConfig);
+	const visit = plainJourney(
+		host,
+		REDIRECT_CODES.includes(cleaned.forwardHttpCode) ? "redirected" : "listed",
+		cleaned.advancedConfig,
+	);
 	const step = (name: StepId) => ({
 		draft,
 		onChange: editor.change,
@@ -75,7 +79,7 @@ function RedirectEditor({ id, data }: { id: HostId; data: HostData<RedirectionHo
 			/>
 			<ExploitsStep {...step("exploits")} />
 			{may.config ? <ConfigStep {...step("extras")} refused={refusal?.step === "config"} /> : null}
-			<TargetStep {...step("destination")} tidied={cleaned} />
+			<TargetStep {...step("destination")} tidied={cleaned} saved={saved} />
 		</EditorPage>
 	);
 }

@@ -10,6 +10,9 @@ export const hostState = (host: HostItem, lists: Map<number, AccessList>, place:
 	if (host.broken) {
 		return "ui.host.broken";
 	}
+	if (host.exception) {
+		return host.exception;
+	}
 	const reach = host.proxy ? hostReach(host.proxy, lists, place) : "open";
 	return reach === "path" || reach === "custom" ? `ui.host.${reach}` : null;
 };

@@ -35,20 +35,20 @@ export function NginxNotice({ error }: { error: NginxError | null }) {
 			) : (
 				<T id="ui.nginx.never.text" />
 			)}
-			{error?.otherHost ? <OtherHost {...error.otherHost} /> : null}
+			{error?.otherHost ? <OtherHost {...error.otherHost} samePort={error.step === "port"} /> : null}
 		</div>
 	);
 }
 
 /** nginx checks all hosts together, so another one can be in the way */
-function OtherHost({ type, id }: NonNullable<NginxError["otherHost"]>) {
+function OtherHost({ type, id, samePort }: NonNullable<NginxError["otherHost"]> & { samePort: boolean }) {
 	const known = useQueryClient()
 		.getQueriesData<{ id: number; domainNames?: string[] }[]>({ queryKey: [KINDS[type].listKey[0]] })
 		.flatMap(([, hosts]) => hosts ?? [])
 		.find((host) => host.id === id);
 	return (
 		<p className="mt-2">
-			<T id="ui.nginx.other" />{" "}
+			<T id={samePort ? "ui.nginx.same-port" : "ui.nginx.other"} />{" "}
 			<Link to={`/hosts/${type}/${id}`} className="font-semibold underline underline-offset-3">
 				{known?.domainNames?.[0] ?? intl.formatMessage({ id: "ui.nginx.other.name" }, { id })}
 			</Link>

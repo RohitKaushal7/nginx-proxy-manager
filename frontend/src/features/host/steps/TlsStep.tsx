@@ -26,7 +26,7 @@ export function TlsStep(props: Props) {
 	const { draft, onChange, problems, state, refused, saved, certificates, current, canRequest, failed } = props;
 	const [none, setNone] = useState(false);
 	const all = withCurrent(certificates, current);
-	const decrypts = draft.certificateId !== 0;
+	const decrypts = draft.tcpForwarding && draft.certificateId !== 0;
 	const how = draft.tcpForwarding ? (decrypts ? "on" : "off") : "udp";
 
 	const pick = (certificateId: number | "new") => {
@@ -95,7 +95,7 @@ export function TlsStep(props: Props) {
 					onMeta={(meta) => onChange({ meta })}
 				/>
 			) : null}
-			{draft.certificateId === "new" ? (
+			{decrypts && draft.certificateId === "new" ? (
 				<div className="mt-4">
 					<p className="text-mute text-sm">
 						<T id="ui.step.tls.domains" />

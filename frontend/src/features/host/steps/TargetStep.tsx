@@ -3,7 +3,7 @@ import { useId } from "react";
 import { Select } from "src/components/ui/select";
 import { intl, T } from "src/locale";
 import { LineInput } from "../LineInput";
-import { goesInCircles, REDIRECT_CODES, type RedirectDraft, readTarget } from "../lib/redirection";
+import { findLoop, REDIRECT_CODES, type RedirectDraft, readTarget } from "../lib/redirection";
 import { Option, Options } from "../Option";
 import { FieldProblem, Note, Step } from "../Step";
 import type { StepProps } from "./props";
@@ -11,12 +11,15 @@ import type { StepProps } from "./props";
 interface Props extends StepProps<RedirectDraft> {
 	/** The draft as it would be saved */
 	tidied: RedirectDraft;
+	/** As it is saved */
+	saved: RedirectDraft;
 }
 
 /** Where a redirect sends its visitors, and how */
-export function TargetStep({ draft, onChange, problems, state, tidied }: Props) {
+export function TargetStep({ draft, onChange, problems, state, tidied, saved }: Props) {
 	const id = useId();
 	const problem = problems.forwardDomainName;
+	const loop = findLoop(tidied);
 	const codes = REDIRECT_CODES.includes(draft.forwardHttpCode)
 		? REDIRECT_CODES
 		: [...REDIRECT_CODES, draft.forwardHttpCode];
@@ -54,17 +57,17 @@ export function TargetStep({ draft, onChange, problems, state, tidied }: Props) 
 					aria-describedby={problem ? id : undefined}
 					onChange={(e) => onChange({ forwardDomainName: e.target.value })}
 					onBlur={(e) => {
-						const read = readTarget(e.target.value);
-						if (read.forwardDomainName !== draft.forwardDomainName) {
+						const read = readTarget(e.target.value, draft.preservePath);
+						if (e.target.value !== saved.forwardDomainName && read.forwardDomainName !== e.target.value) {
 							onChange(read);
 						}
 					}}
 				/>
 			</div>
 			<FieldProblem id={id} problem={problem} />
-			{goesInCircles(tidied) ? (
+			{loop ? (
 				<Note>
-					<T id="ui.step.target.loop" />
+					<T id={`ui.step.target.loop${loop.sure ? "" : ".wildcard"}`} data={{ domain: loop.domain }} />
 				</Note>
 			) : null}
 			<div className="mt-4 max-w-md">

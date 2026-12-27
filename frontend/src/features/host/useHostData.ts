@@ -54,6 +54,8 @@ export const useHostData = <H extends AnyHost, D extends CertificateDraft>(kind:
 		},
 		host: host.data ?? null,
 		hosts: hosts.data ?? [],
+		/** Whether `hosts` can be relied on */
+		hostsLoaded: hosts.data !== undefined,
 		certificates: certificates.data ?? [],
 		isLoading: me.isLoading || (isNew ? hosts.isLoading || certificates.isLoading : host.isLoading),
 		// A failed refresh doesn't matter while there is something to show

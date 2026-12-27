@@ -7,7 +7,7 @@ export type StepId = "address" | "encryption" | "exploits" | "paths" | "access" 
 
 export interface Journey {
 	/** What a visitor gets. "choose": no access list picked yet. */
-	verdict: HostReach | "off" | "broken" | "choose" | "redirected" | "missing" | "connected" | "override";
+	verdict: HostReach | "off" | "broken" | "choose" | "redirected" | "listed" | "missing" | "connected" | "override";
 	/** The step where the visit ends, or null when it reaches the app */
 	stop: StepId | null;
 }

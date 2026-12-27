@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate, useSearchParams } from "react-router-dom";
+import { intl } from "src/locale";
 import { type CertificateDraft, isSame, onlyChanges, tlsOf } from "./lib/draft";
 import type { StepId } from "./lib/journey";
 import type { AnyHost, Kind } from "./lib/kinds";
 import { readNginxError } from "./lib/nginxError";
-import type { Problems } from "./lib/validate";
+import type { Problem, Problems } from "./lib/validate";
 import type { StepState } from "./Step";
 import { useHandover, useHostActions } from "./useHostActions";
 import type { HostData, HostId } from "./useHostData";
@@ -19,6 +20,8 @@ interface Options<H extends AnyHost, D extends CertificateDraft> {
 	suggest?: (draft: D, chosen: Set<string>) => D;
 	/** Problems that can only be seen next to the other hosts */
 	check?: (draft: D) => Problems;
+	/** Why the host can't be turned on as it is saved */
+	blocksTurningOn?: () => Problem | undefined;
 }
 
 const none = new Set<string>();
@@ -59,7 +62,7 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 		kind,
 		id,
 		isAdmin: may.config,
-		hosts,
+		hosts: data.hostsLoaded ? hosts : null,
 		onLeave: () => {
 			leaving.current = true;
 		},
@@ -197,7 +200,10 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 		failedStep: error !== null && error === arrived?.error ? arrived.step : undefined,
 		save,
 		undo,
-		toggle: async () => setError(await actions.toggle(!host?.enabled)),
+		toggle: async () => {
+			const problem = host?.enabled ? undefined : options.blocksTurningOn?.();
+			setError(problem ? intl.formatMessage(problem, problem.data) : await actions.toggle(!host?.enabled));
+		},
 		remove: async () => setError(await actions.remove()),
 		blocker,
 		page,
