@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import EasyModal from "ez-modal-react";
+import { lazy, Suspense } from "react";
 import { RawIntlProvider } from "react-intl";
-import { ToastContainer } from "react-toastify";
 import { AuthProvider, LocaleProvider, ThemeProvider } from "src/context";
-import { getLocale, intl, isRTLLocale } from "src/locale";
+import { intl } from "src/locale";
 import Router from "src/Router.tsx";
+
+const Devtools = import.meta.env.DEV
+	? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
+	: null;
 
 // Create a client
 const queryClient = new QueryClient();
@@ -17,20 +19,13 @@ function App() {
 				<ThemeProvider>
 					<QueryClientProvider client={queryClient}>
 						<AuthProvider>
-							<EasyModal.Provider>
-								<Router />
-							</EasyModal.Provider>
-							<ToastContainer
-								position="top-right"
-								autoClose={5000}
-								hideProgressBar={true}
-								newestOnTop={true}
-								closeOnClick={true}
-								rtl={isRTLLocale(getLocale())}
-								closeButton={false}
-							/>
+							<Router />
 						</AuthProvider>
-						<ReactQueryDevtools buttonPosition="bottom-right" position="right" />
+						{Devtools ? (
+							<Suspense>
+								<Devtools buttonPosition="bottom-left" />
+							</Suspense>
+						) : null}
 					</QueryClientProvider>
 				</ThemeProvider>
 			</LocaleProvider>

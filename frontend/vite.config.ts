@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import checker from "vite-plugin-checker";
@@ -23,7 +24,7 @@ const runLocaleScripts = () => {
 export default defineConfig({
 	plugins: [
 		{
-			name: 'run-on-start',
+			name: "run-on-start",
 			configureServer(_server) {
 				runLocaleScripts();
 			},
@@ -40,6 +41,7 @@ export default defineConfig({
 			},
 		},
 		react(),
+		tailwindcss(),
 		checker({
 			// e.g. use TypeScript check
 			typescript: true,
@@ -53,6 +55,8 @@ export default defineConfig({
 		port: 5173,
 		strictPort: true,
 		allowedHosts: true,
+		// API_TARGET=http://127.0.0.1:3081 runs the UI against an existing instance
+		proxy: process.env.API_TARGET ? { "/api": process.env.API_TARGET } : undefined,
 	},
 	test: {
 		environment: "happy-dom",

@@ -29,35 +29,32 @@ const getBrowserDefault = (): Theme => {
 };
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-	const [theme, setThemeState] = useState<Theme>(() => {
-		// Try to read theme from localStorage or use 'light' as default
-		if (typeof window !== "undefined") {
-			const stored = localStorage.getItem(StorageKey) as Theme | null;
-			return stored || getBrowserDefault();
-		}
-		return getBrowserDefault();
-	});
+	// Only what the user picked is stored. Until then the system decides, also while the page is open.
+	const [picked, setPicked] = useState(() => localStorage.getItem(StorageKey) as Theme | null);
+	const [system, setSystem] = useState(getBrowserDefault);
+	const theme = picked ?? system;
 
 	useEffect(() => {
-		document.body.dataset.theme = theme;
-		document.body.classList.remove(theme === Light ? Dark : Light);
-		document.body.classList.add(theme);
-		localStorage.setItem(StorageKey, theme);
-	}, [theme]);
-
-	const toggleTheme = () => {
-		setThemeState((prev) => (prev === Light ? Dark : Light));
-	};
+		const query = window.matchMedia("(prefers-color-scheme: dark)");
+		const onChange = () => setSystem(getBrowserDefault());
+		query.addEventListener("change", onChange);
+		return () => query.removeEventListener("change", onChange);
+	}, []);
 
 	const setTheme = (newTheme: Theme) => {
-		setThemeState(newTheme);
+		localStorage.setItem(StorageKey, newTheme);
+		setPicked(newTheme);
+	};
+
+	const toggleTheme = () => {
+		setTheme(theme === Light ? Dark : Light);
 	};
 
 	const getTheme = () => {
 		return theme;
 	};
 
-	document.documentElement.setAttribute("data-bs-theme", theme);
+	document.documentElement.setAttribute("data-theme", theme);
 	return <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, getTheme }}>{children}</ThemeContext.Provider>;
 };
 

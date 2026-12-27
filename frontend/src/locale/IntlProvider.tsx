@@ -27,6 +27,8 @@ import langUk from "./lang/uk.json";
 import langAz from "./lang/az.json";
 import langFa from "./lang/fa.json";
 import langList from "./lang/lang-list.json";
+// Text of the new interface, in English until it is translated
+import langUi from "./lang/ui.json";
 
 // first item of each array should be the language code,
 // or the full locale when multiple variants share a language
@@ -70,10 +72,10 @@ const loadMessages = (locale?: string): typeof langList & typeof langEn => {
 
 	// ensure this lang exists in localeOptions above, otherwise fallback to en
 	if (!localeOption || localeOption[0] === "en") {
-		return Object.assign({}, langList, langEn);
+		return Object.assign({}, langList, langEn, langUi);
 	}
 
-	return Object.assign({}, langList, langEn, localeOption[2]);
+	return Object.assign({}, langList, langEn, langUi, localeOption[2]);
 };
 
 const getFlagCodeForLocale = (locale?: string) => {

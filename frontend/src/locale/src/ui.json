@@ -1,0 +1,47 @@
+{
+	"ui.account": {
+		"defaultMessage": "Your account"
+	},
+	"ui.account.menu": {
+		"defaultMessage": "Menu and account"
+	},
+	"ui.language": {
+		"defaultMessage": "Language"
+	},
+	"ui.nav": {
+		"defaultMessage": "Main"
+	},
+	"ui.nav.access": {
+		"defaultMessage": "Access"
+	},
+	"ui.not-built": {
+		"defaultMessage": "This page isn't rebuilt yet"
+	},
+	"ui.not-built.text": {
+		"defaultMessage": "It is still available in the original interface."
+	},
+	"ui.not-found": {
+		"defaultMessage": "Page not found"
+	},
+	"ui.not-found.text": {
+		"defaultMessage": "Nothing lives at this address."
+	},
+	"ui.theme.dark": {
+		"defaultMessage": "Use dark theme"
+	},
+	"ui.theme.light": {
+		"defaultMessage": "Use light theme"
+	},
+	"ui.to-hosts": {
+		"defaultMessage": "Go to hosts"
+	},
+	"ui.unhealthy": {
+		"defaultMessage": "Can't reach the server"
+	},
+	"ui.unhealthy.text": {
+		"defaultMessage": "Nginx Proxy Manager isn't answering. This page keeps trying and will load as soon as it does."
+	},
+	"ui.update": {
+		"defaultMessage": "Update to {version}"
+	}
+}

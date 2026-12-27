@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "@fontsource-variable/host-grotesk";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Colours carry one meaning everywhere:
+ * pub = open to everyone, pw = asks for a login, ip = limited by address, bad = something is broken
+ */
+:root {
+	color-scheme: light;
+	--pub: #bd440d;
+	--pw: #866200;
+	--ip: #0a7a94;
+	--bad: #cf2447;
+	--bg: #eef3fb;
+	--up: #fff;
+	--up2: #e0e9f6;
+	--line: #c5d2e7;
+	--text: #0d1b33;
+	--mute: #4f6286;
+	--solid: #0d1b33;
+	--on-solid: #fff;
+	--tile: #fff;
+	--glow: 0.1;
+}
+
+[data-theme="dark"] {
+	color-scheme: dark;
+	--pub: #ff9a62;
+	--pw: #f2cb57;
+	--ip: #56d3ea;
+	--bad: #ff6680;
+	--bg: #0b1526;
+	--up: #13213a;
+	--up2: #1a2b49;
+	--line: #2a3f64;
+	--text: #f1f6ff;
+	--mute: #9badcb;
+	--solid: #f1f6ff;
+	--on-solid: #0b1526;
+	--tile: #22365a;
+	--glow: 0.17;
+}
+
+@theme inline {
+	--color-pub: var(--pub);
+	--color-pw: var(--pw);
+	--color-ip: var(--ip);
+	--color-bad: var(--bad);
+	--color-bg: var(--bg);
+	--color-up: var(--up);
+	--color-up2: var(--up2);
+	--color-line: var(--line);
+	--color-text: var(--text);
+	--color-mute: var(--mute);
+	--color-solid: var(--solid);
+	--color-on-solid: var(--on-solid);
+	--color-tile: var(--tile);
+	--font-sans: "Host Grotesk Variable", system-ui, sans-serif;
+}
+
+@layer base {
+	* {
+		border-color: var(--line);
+	}
+
+	html {
+		scrollbar-gutter: stable;
+	}
+
+	body {
+		min-height: 100dvh;
+		background: var(--bg);
+		color: var(--text);
+		font-size: 15px;
+		line-height: 1.45;
+		font-variant-numeric: tabular-nums;
+	}
+
+	button:not(:disabled),
+	[role="menuitem"] {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--text);
+		outline-offset: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
