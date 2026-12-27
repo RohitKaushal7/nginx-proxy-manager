@@ -1,0 +1,36 @@
+import type { ProxyHost } from "src/api/backend";
+
+/** "https": plain HTTP is sent on to HTTPS. "both": the site also answers plain HTTP. */
+export type Security = "https" | "both" | "http";
+
+export const securityOf = ({
+	certificateId,
+	sslForced,
+}: {
+	certificateId: number | "new";
+	sslForced: boolean;
+}): Security => {
+	if (!certificateId) {
+		return "http";
+	}
+	return sslForced ? "https" : "both";
+};
+
+/** The scheme a visitor ends up with */
+export const schemeOf = (security: Security) => (security === "http" ? "http" : "https");
+
+type Destination = Pick<ProxyHost, "forwardScheme" | "forwardHost"> & { forwardPort: number | "" };
+
+/** NPM allows a path after the host, which comes after the port in an address */
+export const hostAndPort = ({ forwardHost, forwardPort }: Destination): string => {
+	const slash = forwardHost.indexOf("/");
+	const [host, path] = slash < 0 ? [forwardHost, ""] : [forwardHost.slice(0, slash), forwardHost.slice(slash)];
+	return `${host}${forwardPort ? `:${forwardPort}` : ""}${path}`;
+};
+
+export const toUrl = (destination: Destination): string =>
+	`${destination.forwardScheme || "http"}://${hostAndPort(destination)}`;
+
+/** Where most visits go. A custom path "/" replaces the host's own destination. */
+export const mainDestination = <T extends Destination>(host: T & { locations?: ProxyHost["locations"] }): Destination =>
+	host.locations?.find(({ path, forwardHost }) => path.trim() === "/" && forwardHost) ?? host;

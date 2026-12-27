@@ -3,37 +3,39 @@ import type { AccessList } from "src/api/backend";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { AppIcon } from "./AppIcon";
+import { useHostsView } from "./HostsView";
+import { hostState } from "./hostState";
 import type { HostItem } from "./lib/groups";
-import { hostReach, type Place } from "./lib/reach";
+import type { Place } from "./lib/reach";
+import { SecurityIcon } from "./SecurityIcon";
 
-interface Props {
+export interface HostProps {
 	host: HostItem;
 	lists: Map<number, AccessList>;
 	place: Place;
 }
 
-export function HostTile({ host, lists, place }: Props) {
-	const { name, suffix, spelled, extra, to, domains, href, enabled, broken, proxy } = host;
+export function HostTile({ host, lists, place }: HostProps) {
+	const { type, name, suffix, spelled, extra, to, target, domains, href, enabled, broken, proxy, security } = host;
+	const { showDomain } = useHostsView();
+	const state = hostState(host, lists, place);
 	// Icon and name move to the host's page and back
 	const moving = useViewTransitionState(href);
-	const reach = proxy ? hostReach(proxy, lists, place) : "open";
-
-	let detail = <>{to}</>;
-	if (!enabled) {
-		detail = <T id="ui.host.off" />;
-	} else if (broken) {
-		detail = <T id="ui.host.broken" />;
-	} else if (reach === "path" || reach === "custom") {
-		detail = <T id={`ui.host.${reach}`} />;
-	}
+	// With several domains, the one it's on says more than the destination. A redirect is about where it goes.
+	const about = showDomain && suffix && type !== "redirection" ? suffix.slice(1) : to;
+	const stateText = state ? (
+		<span className={broken ? "font-semibold text-bad" : undefined}>
+			<T id={state} />
+		</span>
+	) : null;
 
 	return (
 		<Link
 			to={href}
 			viewTransition
-			title={domains.join("\n") || undefined}
+			title={[domains.join("\n"), target].filter(Boolean).join("\n→ ") || undefined}
 			className={cn(
-				"flex min-w-0 items-center gap-2 rounded-xl p-1 sm:gap-2.5 sm:p-1.5 transition-colors hover:bg-(--tone)/16",
+				"flex min-w-0 items-center gap-2 rounded-xl p-1 transition-colors hover:bg-(--tone)/16 sm:gap-2.5 sm:p-1.5",
 				!enabled && "opacity-55",
 			)}
 		>
@@ -55,9 +57,11 @@ export function HostTile({ host, lists, place }: Props) {
 					</span>
 					{extra ? <span className="text-mute">+{extra}</span> : null}
 				</span>
-				<span className={cn("block truncate text-[12.5px] text-mute", broken && "font-semibold text-bad")}>
-					{detail}
+				<span className="flex items-center gap-1 text-[12.5px] text-mute">
+					{security ? <SecurityIcon security={security} size={13} /> : null}
+					<span className="truncate">{showDomain || !state ? <bdi>{about}</bdi> : stateText}</span>
 				</span>
+				{showDomain && state ? <span className="block truncate text-[12.5px]">{stateText}</span> : null}
 			</span>
 		</Link>
 	);

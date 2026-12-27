@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Button } from "src/components/ui/button";
+import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { Loading } from "src/shell/Message";
 import { FindField } from "./FindField";
 import { Headline } from "./Headline";
 import { HostGroupCard, isGated } from "./HostGroupCard";
 import { HostMap } from "./HostMap";
+import { HostsView, useStoredView, ViewSwitch } from "./HostsView";
 import { parseAdd } from "./lib/addInput";
-import { countHosts, filterGroups, type HostGroup } from "./lib/groups";
+import { countHosts, filterGroups, type HostGroup, hasManyDomains } from "./lib/groups";
 import { PlaceSwitch } from "./PlaceSwitch";
 import { type LoadError, useHostMap } from "./useHostMap";
 import { usePlace } from "./usePlace";
@@ -19,6 +21,7 @@ export default function HostsPage() {
 	const [place, setPlace] = usePlace(places);
 	const [moves, setMoves] = useState(0);
 	const [query, setQuery] = useState("");
+	const [view, setView] = useStoredView();
 
 	if (isLoading) {
 		return <Loading />;
@@ -65,37 +68,51 @@ export default function HostsPage() {
 						autoFocus={isEmpty}
 					/>
 				) : null}
+				{hosts.length ? <ViewSwitch value={view} onChange={setView} /> : null}
 			</div>
-			<div className="grid content-start gap-3 lg:pt-6">
-				{errors.map((error) => (
-					<ErrorNote key={error.type} {...error} />
-				))}
-				{isEmpty ? (
-					<HostMap
-						groups={[nothingYet]}
-						lists={lists}
-						place={place}
-						places={places}
-						moves={0}
-						empty={<T id={canAdd.includes("proxy") ? "ui.empty.add" : "ui.empty"} />}
-					/>
-				) : null}
-				{gated.length ? (
-					<HostMap groups={gated} lists={lists} place={place} places={places} moves={moves} />
-				) : null}
-				{others.length ? (
-					<div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] sm:ps-28 lg:ps-32">
-						{others.map((group) => (
-							<HostGroupCard key={group.id} group={group} lists={lists} place={place} places={places} />
-						))}
-					</div>
-				) : null}
-				{hosts.length && !shown.length ? (
-					<p className="py-6 text-lg text-mute">
-						<T id="ui.find.nothing" />
-					</p>
-				) : null}
-			</div>
+			<HostsView value={{ view, showDomain: hasManyDomains(groups) }}>
+				<div className="grid min-w-0 content-start gap-3 lg:pt-6">
+					{errors.map((error) => (
+						<ErrorNote key={error.type} {...error} />
+					))}
+					{isEmpty ? (
+						<HostMap
+							groups={[nothingYet]}
+							lists={lists}
+							place={place}
+							places={places}
+							moves={0}
+							empty={<T id={canAdd.includes("proxy") ? "ui.empty.add" : "ui.empty"} />}
+						/>
+					) : null}
+					{gated.length ? (
+						<HostMap groups={gated} lists={lists} place={place} places={places} moves={moves} />
+					) : null}
+					{others.length ? (
+						<div
+							className={cn(
+								"grid gap-3 sm:ps-28 lg:ps-32",
+								view === "tiles" && "sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]",
+							)}
+						>
+							{others.map((group) => (
+								<HostGroupCard
+									key={group.id}
+									group={group}
+									lists={lists}
+									place={place}
+									places={places}
+								/>
+							))}
+						</div>
+					) : null}
+					{hosts.length && !shown.length ? (
+						<p className="py-6 text-lg text-mute">
+							<T id="ui.find.nothing" />
+						</p>
+					) : null}
+				</div>
+			</HostsView>
 		</div>
 	);
 }

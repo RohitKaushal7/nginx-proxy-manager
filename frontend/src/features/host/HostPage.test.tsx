@@ -244,6 +244,33 @@ describe("HostPage", () => {
 		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent("other");
 	});
 
+	it("sums up what leads where, also while editing", async () => {
+		api.getProxyHost.mockResolvedValue(
+			host({
+				domainNames: ["photos.example.com", "a.example.com", "b.example.com", "c.example.com"],
+				locations: [
+					{ path: "/api", forwardScheme: "http", forwardHost: "api", forwardPort: 81, advancedConfig: "" },
+				],
+			}),
+		);
+		await show();
+		const summary = step("In short");
+		expect(within(summary).getByRole("link", { name: "https://photos.example.com" })).toHaveAttribute(
+			"href",
+			"https://photos.example.com",
+		);
+		expect(summary).toHaveTextContent("1 more address");
+		expect(summary).toHaveTextContent("/api → http://api:81");
+		expect(summary).toHaveTextContent("http://immich:2283");
+
+		type(screen.getAllByRole("textbox", { name: "Host" })[1], "immich2");
+		fireEvent.click(screen.getByRole("radio", { name: "HTTP only" }));
+		expect(summary).toHaveTextContent("http://immich2:2283");
+		expect(summary).toHaveTextContent("http://photos.example.com");
+		// Not saved yet, so there is nothing to open
+		expect(within(summary).queryByRole("link")).toBeNull();
+	});
+
 	it("asks who gets in when there is nothing to go by", async () => {
 		await show("/hosts/proxy/new?add=a.elsewhere.net+app:80");
 		expect(screen.getByRole("status")).toHaveTextContent("Choose who gets in");

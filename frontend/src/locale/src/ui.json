@@ -251,6 +251,9 @@
 	"ui.host.delete.text": {
 		"defaultMessage": "Its address stops working right away. This can't be undone."
 	},
+	"ui.host.goes-to": {
+		"defaultMessage": "goes to"
+	},
 	"ui.host.off": {
 		"defaultMessage": "Off"
 	},
@@ -494,6 +497,18 @@
 	"ui.save.unsaved": {
 		"defaultMessage": "Unsaved changes"
 	},
+	"ui.security.both": {
+		"defaultMessage": "HTTPS, but plain HTTP works too"
+	},
+	"ui.security.both.short": {
+		"defaultMessage": "also http"
+	},
+	"ui.security.http": {
+		"defaultMessage": "HTTP only"
+	},
+	"ui.security.https": {
+		"defaultMessage": "HTTPS"
+	},
 	"ui.step.access.config": {
 		"defaultMessage": "Your nginx config below also decides who gets in, so this list may not have the last word."
 	},
@@ -674,6 +689,18 @@
 	"ui.step.paths.who": {
 		"defaultMessage": "Who gets in"
 	},
+	"ui.summary": {
+		"defaultMessage": "In short"
+	},
+	"ui.summary.address": {
+		"defaultMessage": "No address yet"
+	},
+	"ui.summary.destination": {
+		"defaultMessage": "No destination yet"
+	},
+	"ui.summary.more": {
+		"defaultMessage": "{count, plural, one {# more address} other {# more addresses}}"
+	},
 	"ui.theme.dark": {
 		"defaultMessage": "Use dark theme"
 	},
@@ -733,6 +760,15 @@
 	},
 	"ui.view-only": {
 		"defaultMessage": "You can look at this host, but not change it."
+	},
+	"ui.view.label": {
+		"defaultMessage": "Show hosts as"
+	},
+	"ui.view.rows": {
+		"defaultMessage": "Rows"
+	},
+	"ui.view.tiles": {
+		"defaultMessage": "Tiles"
 	},
 	"ui.visit.broken": {
 		"defaultMessage": "Nobody gets in, nginx isn't using this host"

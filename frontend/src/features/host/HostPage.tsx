@@ -17,6 +17,7 @@ import { readNginxError } from "./lib/nginxError";
 import { findAccessList, findCertificate, newDraft } from "./lib/suggest";
 import { validate } from "./lib/validate";
 import { NginxNotice } from "./NginxNotice";
+import { RouteSummary } from "./RouteSummary";
 import { SaveBar } from "./SaveBar";
 import type { StepState } from "./Step";
 import { AccessStep } from "./steps/AccessStep";
@@ -275,7 +276,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 		<div
 			ref={page}
 			style={{ "--tone": `var(--${tone})` } as React.CSSProperties}
-			className="grid gap-x-16 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9"
+			className="grid gap-x-16 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9 xl:grid-cols-[minmax(0,25.5rem)_minmax(0,1fr)]"
 		>
 			<div
 				aria-hidden="true"
@@ -300,7 +301,10 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 					onToggle={async () => setError(await actions.toggle(!host?.enabled))}
 					onDelete={async () => setError(await actions.remove())}
 				/>
-				<VisitPreview verdict={verdict} places={places} place={place} onPlace={setPlace} />
+				<div className="grid gap-4">
+					<VisitPreview verdict={verdict} places={places} place={place} onPlace={setPlace} />
+					<RouteSummary draft={cleaned} host={host} arrives={stop === null} />
+				</div>
 			</div>
 			<div className="min-w-0 lg:pt-3">
 				{may.manage ? null : (

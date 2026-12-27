@@ -1,5 +1,6 @@
 import type { AccessList, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
 import { hostReach, listReach, mainListId, type Place } from "./reach";
+import { hostAndPort, mainDestination, type Security, securityOf, toUrl } from "./url";
 
 export type HostType = "proxy" | "redirection" | "stream" | "dead";
 
@@ -19,6 +20,10 @@ export interface HostItem {
 	/** How many more domains the host has */
 	extra: number;
 	to: string;
+	/** The same with its protocol, when there is one */
+	target: string;
+	/** Null for streams, which aren't websites */
+	security: Security | null;
 	href: string;
 	enabled: boolean;
 	/** nginx rejected the config, or was never given one */
@@ -64,9 +69,18 @@ interface Source {
 	enabled: boolean;
 	meta?: Record<string, any>;
 	domainNames?: string[];
+	certificateId?: number;
+	sslForced?: boolean;
 }
 
-const toItem = (type: HostType, host: Source, to: string, listName = "", title?: string): HostItem => {
+interface About {
+	to: string;
+	target?: string;
+	listName?: string;
+	title?: string;
+}
+
+const toItem = (type: HostType, host: Source, { to, target = to, listName = "", title }: About): HostItem => {
 	const domains = host.domainNames ?? [];
 	const full = title ?? domains[0] ?? `#${host.id}`;
 	const dot = title || full.startsWith("*.") ? -1 : full.indexOf(".");
@@ -79,6 +93,11 @@ const toItem = (type: HostType, host: Source, to: string, listName = "", title?:
 		domains,
 		extra: Math.max(domains.length - 1, 0),
 		to,
+		target,
+		security:
+			type === "stream"
+				? null
+				: securityOf({ certificateId: host.certificateId ?? 0, sslForced: !!host.sslForced }),
 		href: `/hosts/${type}/${host.id}`,
 		enabled: host.enabled,
 		broken: host.enabled && host.meta?.nginxOnline !== true,
@@ -127,7 +146,11 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 			const list = lists.get(id);
 			const listName = list?.name ?? hosts.find((host) => host.accessListId === id)?.accessList?.name;
 			const items = hosts.map((host) => ({
-				...toItem("proxy", host, `${host.forwardHost}:${host.forwardPort}`, listName),
+				...toItem("proxy", host, {
+					to: hostAndPort(mainDestination(host)),
+					target: toUrl(mainDestination(host)),
+					listName,
+				}),
 				proxy: host,
 			}));
 			const { rank, ...about } = id ? describeList(list) : { rank: 0, tone: "pub" as const, hidden: false };
@@ -145,14 +168,28 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 		.map(({ group }) => group);
 
 	const others: [HostType, HostItem[]][] = [
-		["redirection", data.redirection.map((host) => toItem("redirection", host, host.forwardDomainName))],
+		[
+			"redirection",
+			data.redirection.map((host) =>
+				toItem("redirection", host, {
+					to: host.forwardDomainName,
+					// "auto" and "$scheme" keep the protocol of the visit
+					target: /^https?$/.test(host.forwardScheme)
+						? `${host.forwardScheme}://${host.forwardDomainName}`
+						: host.forwardDomainName,
+				}),
+			),
+		],
 		[
 			"stream",
 			data.stream.map((host) =>
-				toItem("stream", host, `${host.forwardingHost}:${host.forwardingPort}`, "", String(host.incomingPort)),
+				toItem("stream", host, {
+					to: `${host.forwardingHost}:${host.forwardingPort}`,
+					title: String(host.incomingPort),
+				}),
 			),
 		],
-		["dead", data.dead.map((host) => toItem("dead", host, ""))],
+		["dead", data.dead.map((host) => toItem("dead", host, { to: "" }))],
 	];
 
 	return [
@@ -178,6 +215,10 @@ export const filterGroups = (groups: HostGroup[], query: string): HostGroup[] =>
 		.map((group) => ({ ...group, hosts: group.hosts.filter((host) => host.search.includes(text)) }))
 		.filter((group) => group.hosts.length);
 };
+
+/** Whether hosts are spread over several domains, so a first label alone doesn't say where an app lives */
+export const hasManyDomains = (groups: HostGroup[]): boolean =>
+	new Set(groups.flatMap((group) => group.hosts.map(({ suffix }) => suffix)).filter(Boolean)).size > 1;
 
 /** Counts proxy hosts by what happens to a visitor. Broken hosts are counted for every type. */
 export const countHosts = (groups: HostGroup[], lists: Map<number, AccessList>, place: Place): Counts => {

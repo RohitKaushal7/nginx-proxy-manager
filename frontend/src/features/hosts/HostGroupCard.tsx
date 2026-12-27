@@ -3,6 +3,8 @@ import type { AccessList } from "src/api/backend";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { aboutList, GATES } from "./describe";
+import { HostRow } from "./HostRow";
+import { useHostsView } from "./HostsView";
 import { HostTile } from "./HostTile";
 import type { HostGroup } from "./lib/groups";
 import { listReach, type Place, type Reach } from "./lib/reach";
@@ -27,6 +29,8 @@ interface Props {
 
 export function HostGroupCard({ group, lists, place, places, empty }: Props) {
 	const id = useId();
+	const { view } = useHostsView();
+	const Host = view === "rows" ? HostRow : HostTile;
 	const reach = groupReach(group, place);
 	const { icon: Icon, label } = GATES[reach];
 	const closed = reach === "closed";
@@ -78,12 +82,15 @@ export function HostGroupCard({ group, lists, place, places, empty }: Props) {
 			{group.hosts.length ? (
 				<div
 					className={cn(
-						"grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-0.5 transition-opacity duration-300 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]",
+						"grid transition-opacity duration-300",
+						view === "rows"
+							? "@container divide-y divide-(--tone)/12"
+							: "grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-0.5 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]",
 						closed && "opacity-55 focus-within:opacity-100 hover:opacity-100",
 					)}
 				>
 					{group.hosts.map((host) => (
-						<HostTile key={host.id} host={host} lists={lists} place={place} />
+						<Host key={host.id} host={host} lists={lists} place={place} />
 					))}
 				</div>
 			) : (

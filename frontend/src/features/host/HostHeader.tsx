@@ -1,11 +1,16 @@
+import { IconExternalLink, IconFileText, IconPower, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import type { ProxyHost } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
 import { AppIcon } from "src/features/hosts/AppIcon";
+import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { LogsPanel } from "./LogsPanel";
 import type { HostDraft } from "./lib/draft";
+
+// Fits all four on one line
+const compact = "gap-1.5 px-3";
 
 interface Props {
 	host: ProxyHost | null;
@@ -45,21 +50,29 @@ export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }:
 			{host ? (
 				<div className="mt-4 flex flex-wrap gap-1.5">
 					{site ? (
-						<Button asChild>
+						<Button asChild className={compact}>
 							<a href={site} target="_blank" rel="noreferrer">
+								<IconExternalLink size={16} aria-hidden="true" />
 								<T id="ui.host.open" />
 							</a>
 						</Button>
 					) : null}
 					{canManage ? (
 						<>
-							<Button onClick={() => setShowing("logs")}>
+							<Button className={compact} onClick={() => setShowing("logs")}>
+								<IconFileText size={16} aria-hidden="true" />
 								<T id="action.logs" />
 							</Button>
-							<Button disabled={busy} onClick={onToggle}>
+							<Button className={compact} disabled={busy} onClick={onToggle}>
+								<IconPower size={16} aria-hidden="true" />
 								<T id={host.enabled ? "ui.host.turn-off" : "ui.host.turn-on"} />
 							</Button>
-							<Button disabled={busy} className="text-bad" onClick={() => setShowing("delete")}>
+							<Button
+								disabled={busy}
+								className={cn(compact, "text-bad")}
+								onClick={() => setShowing("delete")}
+							>
+								<IconTrash size={16} aria-hidden="true" />
 								<T id="action.delete" />
 							</Button>
 						</>

@@ -66,6 +66,7 @@ describe("HostsPage", () => {
 
 	afterEach(() => {
 		cleanup();
+		localStorage.clear();
 		vi.clearAllMocks();
 	});
 
@@ -238,6 +239,44 @@ describe("HostsPage", () => {
 		expect(tile(/^plain/)).toHaveTextContent("+2");
 		expect(tile(/^plain/)).toHaveTextContent("plain:80");
 		expect(screen.getByRole("link", { name: "1 needs a fix" })).toHaveAttribute("href", "/hosts/proxy/2");
+	});
+
+	it("shows which domain an app is on once there are several, and whether it uses HTTPS", async () => {
+		api.getProxyHosts.mockResolvedValue([
+			host(1, "blog", 0, { certificateId: 3, sslForced: true }),
+			host(2, "photos", 0, { domainNames: ["photos.ts.example.com"] }),
+			host(3, "wiki", 0, { certificateId: 3, enabled: false }),
+		]);
+		show();
+		const tile = async (name: RegExp) => within(await group("Public")).getByRole("link", { name });
+		expect(await tile(/^blog/)).toHaveTextContent(/example\.com$/);
+		expect(await tile(/^photos/)).toHaveTextContent(/ts\.example\.com$/);
+		expect(within(await tile(/^blog/)).getByRole("img", { name: "HTTPS" })).toBeVisible();
+		expect(within(await tile(/^photos/)).getByRole("img", { name: "HTTP only" })).toBeVisible();
+		expect(await tile(/^wiki/)).toHaveTextContent(/example\.comOff$/);
+	});
+
+	it("shows hosts as rows with where each one goes, and remembers that", async () => {
+		api.getProxyHosts.mockResolvedValue([
+			host(1, "blog", 0, { certificateId: 3, sslForced: true }),
+			host(2, "photos", 1, { certificateId: 3, sslForced: false, forwardHost: "immich", forwardPort: 2283 }),
+		]);
+		api.getStreams.mockResolvedValue([
+			{ id: 1, incomingPort: 5432, forwardingHost: "db", forwardingPort: 5433, enabled: true, meta: {} },
+		]);
+		show();
+		await group("Public");
+		fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+		expect(await group("Public")).toHaveTextContent("https://blog.example.com");
+		expect(await group("Public")).toHaveTextContent("http://blog:80");
+		expect(await group("family")).toHaveTextContent("https://photos.example.comalso http");
+		expect(await group("family")).toHaveTextContent("http://immich:2283");
+		expect(await group("Streams")).toHaveTextContent("5432goes to db:5433Needs a fix");
+
+		cleanup();
+		show();
+		await group("Public");
+		expect(screen.getByRole("button", { name: "Rows" })).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("invites to add the first host", async () => {
