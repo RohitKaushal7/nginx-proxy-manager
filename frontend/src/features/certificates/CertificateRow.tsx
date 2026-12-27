@@ -17,9 +17,10 @@ export function Kind({ item }: { item: CertificateItem }) {
 
 /** One line per certificate. Opens its panel. */
 export function CertificateRow({ item, renewing }: { item: CertificateItem; renewing: boolean }) {
+	const busy = renewing || item.state === "pending";
 	const { id, name, names, hosts } = item;
 	const broken = needsFix(item);
-	const Icon = renewing ? IconLoader2 : broken ? IconAlertTriangle : IconLock;
+	const Icon = busy ? IconLoader2 : broken ? IconAlertTriangle : IconLock;
 	const others = names.filter((other) => other !== name);
 
 	return (
@@ -36,10 +37,10 @@ export function CertificateRow({ item, renewing }: { item: CertificateItem; rene
 					className={cn(
 						"grid size-9.5 shrink-0 place-items-center rounded-full bg-ok/14 text-ok",
 						broken && "bg-bad/16 text-bad",
-						renewing && "bg-up2 text-text",
+						busy && "bg-up2 text-text",
 					)}
 				>
-					<Icon size={19} stroke={2.2} aria-hidden="true" className={cn(renewing && "animate-spin")} />
+					<Icon size={19} stroke={2.2} aria-hidden="true" className={cn(busy && "animate-spin")} />
 				</span>
 				<span className="wrap-anywhere min-w-0 leading-snug">
 					<b className="block font-semibold text-[17px] tracking-[-0.01em]" dir="auto">

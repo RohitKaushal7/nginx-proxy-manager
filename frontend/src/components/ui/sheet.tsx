@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "src/lib/utils";
 import { intl } from "src/locale";
 import { Button } from "./button";
+import { useReturnFocus } from "./useReturnFocus";
 
 interface Props {
 	open: boolean;
@@ -18,11 +19,13 @@ interface Props {
 
 /** A panel at the side of the page, for something small that shouldn't take you away */
 export function Sheet({ open, onClose, title, description, children, footer, fill }: Props) {
+	const returnFocus = useReturnFocus();
 	return (
 		<Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
 			<Dialog.Portal>
 				<Dialog.Overlay className="overlay-in fixed inset-0 z-40 bg-black/50" />
 				<Dialog.Content
+					{...returnFocus}
 					{...(description ? {} : { "aria-describedby": undefined })}
 					className="sheet-in fixed inset-y-0 end-0 z-50 flex w-full max-w-lg flex-col border-s bg-bg shadow-2xl outline-none"
 				>

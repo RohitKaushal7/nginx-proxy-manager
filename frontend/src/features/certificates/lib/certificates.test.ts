@@ -37,6 +37,12 @@ describe("toItem", () => {
 		expect([state(31), state(29.5), state(28), state(-1)]).toEqual(["fine", "fine", "overdue", "expired"]);
 	});
 
+	it("tells a request that is still running from one that was cut off", () => {
+		const state = (days: number) =>
+			toItem(certificate({ createdOn: inDays(days), expiresOn: inDays(days) }), NOW).state;
+		expect([state(0), state(-0.5), state(-3)]).toEqual(["pending", "pending", "empty"]);
+	});
+
 	it("never says an own certificate renews", () => {
 		const pem = (to: string) => ({ certificate: makePem({ names: ["b.example.org", "c.example.org"], to }) });
 		const item = toItem(

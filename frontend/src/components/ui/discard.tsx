@@ -8,11 +8,18 @@ interface Options {
 	dirty: boolean;
 	/** It has to stay open to tell how something went */
 	busy?: boolean;
+	/** The page behind it has something to lose too, so the Back button only closes the panel */
+	onPage?: boolean;
 	onClose: () => void;
 }
 
 /** For a panel with something to fill in: asks before it closes and loses that. Put `question` inside the panel. */
-export const useDiscard = ({ dirty, busy = false, onClose }: Options): { close: () => void; question: ReactNode } => {
+export const useDiscard = ({
+	dirty,
+	busy = false,
+	onPage = false,
+	onClose,
+}: Options): { close: () => void; question: ReactNode } => {
 	const [asking, setAsking] = useState(false);
 	const guarded = dirty || busy;
 
@@ -39,20 +46,27 @@ export const useDiscard = ({ dirty, busy = false, onClose }: Options): { close: 
 		question: (
 			<>
 				<Question open={asking} onDiscard={onClose} onStay={() => setAsking(false)} />
-				{guarded ? <BackGuard busy={busy} /> : null}
+				{guarded ? <BackGuard busy={busy} onClose={onPage ? onClose : undefined} /> : null}
 			</>
 		),
 	};
 };
 
 /** The Back button of the browser closes the panel too */
-function BackGuard({ busy }: { busy: boolean }) {
+function BackGuard({ busy, onClose }: { busy: boolean; onClose?: () => void }) {
 	const blocker = useBlocker(({ historyAction }) => historyAction === "POP");
 	return (
 		<Question
 			busy={busy}
 			open={blocker.state === "blocked"}
-			onDiscard={() => blocker.proceed?.()}
+			onDiscard={() => {
+				if (onClose) {
+					blocker.reset?.();
+					onClose();
+				} else {
+					blocker.proceed?.();
+				}
+			}}
 			onStay={() => blocker.reset?.()}
 		/>
 	);

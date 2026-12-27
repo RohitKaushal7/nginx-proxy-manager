@@ -9,6 +9,7 @@ import { Select } from "src/components/ui/select";
 import { Sheet } from "src/components/ui/sheet";
 import type { Problem } from "src/features/host/lib/validate";
 import { Option, Options } from "src/features/host/Option";
+import { Note } from "src/features/host/Step";
 import { aboutList } from "src/features/hosts/describe";
 import { parseRange } from "src/features/hosts/lib/address";
 import { describeList } from "src/features/hosts/lib/groups";
@@ -86,15 +87,19 @@ interface Props {
 	list?: AccessList;
 	/** All lists, to name the places visitors come from */
 	lists: AccessList[];
-	/** How many hosts it decides for */
-	hosts?: number;
+	/** What is known about the hosts that use it */
+	about?: ReactNode;
+	/** Someone else deleted it while it was open */
+	gone?: boolean;
+	/** It opened on top of a page that is being edited itself */
+	onPage?: boolean;
 	onClose: () => void;
 	onSaved: (id: number) => void;
 	onDelete?: () => void;
 }
 
 /** Makes an access list, or changes one, and shows right away who would get in */
-export function ListPanel({ list, lists, hosts = 0, onClose, onSaved, onDelete }: Props) {
+export function ListPanel({ list, lists, about, gone, onPage, onClose, onSaved, onDelete }: Props) {
 	const id = useId();
 	const queryClient = useQueryClient();
 	const [saved] = useState(() => toDraft(list));
@@ -114,9 +119,7 @@ export function ListPanel({ list, lists, hosts = 0, onClose, onSaved, onDelete }
 	const cleaned = clean(draft);
 	const change = (patch: Partial<ListDraft>) => setDraft({ ...draft, ...patch });
 	const text = (name: string, number: number) => intl.formatMessage({ id: `ui.list.${name}` }, { number });
-	// While it is saved it can be closed, because nothing gets lost
-	const dirty = !busy && !isSame(cleaned, clean(saved));
-	const { close, question } = useDiscard({ dirty, onClose });
+	const { close, question } = useDiscard({ dirty: !isSame(cleaned, clean(saved)), busy, onPage, onClose });
 
 	const save = async () => {
 		const found = check(cleaned);
@@ -155,7 +158,7 @@ export function ListPanel({ list, lists, hosts = 0, onClose, onSaved, onDelete }
 			open
 			onClose={close}
 			title={list ? <T id="ui.list.edit" data={{ name: list.name }} /> : <T id="ui.list.new" />}
-			description={list ? <T id="ui.list.edit.text" data={{ count: hosts }} /> : <T id="ui.list.new.text" />}
+			description={about ?? <T id="ui.list.new.text" />}
 			footer={
 				<div className="flex w-full flex-wrap items-center justify-end gap-3">
 					{problem ? (
@@ -163,18 +166,25 @@ export function ListPanel({ list, lists, hosts = 0, onClose, onSaved, onDelete }
 							{problem}
 						</p>
 					) : null}
-					{onDelete ? (
+					{onDelete && !gone ? (
 						<Button disabled={busy} className={cn("text-bad", !problem && "me-auto")} onClick={onDelete}>
 							<IconTrash size={16} aria-hidden="true" />
 							<T id="action.delete" />
 						</Button>
 					) : null}
-					<Button variant="solid" disabled={busy} onClick={save}>
+					<Button variant="solid" disabled={busy || gone} onClick={save}>
 						<T id={busy ? "ui.save.busy" : list ? "save" : "ui.list.create"} />
 					</Button>
 				</div>
 			}
 		>
+			{gone ? (
+				<div role="alert" className="mb-4">
+					<Note tone="bad">
+						<T id="ui.list.gone" />
+					</Note>
+				</div>
+			) : null}
 			<Preview draft={cleaned} lists={lists.filter((other) => other.id !== list?.id)} />
 
 			<label htmlFor={id} className="mt-6 mb-1.5 block text-mute text-sm">

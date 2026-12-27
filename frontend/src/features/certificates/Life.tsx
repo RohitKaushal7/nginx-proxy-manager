@@ -36,7 +36,7 @@ export function LifeBar({ item }: { item: CertificateItem }) {
 			aria-hidden="true"
 			className="relative h-2.5 rounded-full bg-up2 bg-[linear-gradient(90deg,transparent_calc(100%-2px),var(--bg)_0)] bg-size-[33.333%_100%]"
 		>
-			{days > 0 && state !== "empty" ? (
+			{days > 0 && state !== "empty" && state !== "pending" ? (
 				<>
 					<span
 						style={{ width: `${percent(days)}%` }}

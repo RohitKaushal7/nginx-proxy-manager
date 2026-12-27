@@ -66,7 +66,7 @@ export function AddPanel({ onClose, onAdded }: Props) {
 	const [files, setFiles] = useState<PickedFile[]>([]);
 	const [attempts, setAttempts] = useState(0);
 	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<ReactNode>(null);
 	const shown = useRef(true);
 	useEffect(() => {
 		shown.current = true;
@@ -82,20 +82,21 @@ export function AddPanel({ onClose, onAdded }: Props) {
 	const domainNames = tidyDomains(site);
 
 	const problems: Problems = own ? (niceName ? {} : { name: required }) : validateSite({ ...site, domainNames });
-	const incomplete = own && (!sorted.certificate || sorted.keys.length !== 1 || sorted.locked);
+	const incomplete = own && (!sorted.certificate || sorted.keys.length !== 1 || sorted.mismatch || sorted.locked);
 	const visible = attempts ? problems : {};
 	const dirty = domains.some(Boolean) || !!meta.dnsProviderCredentials || files.length > 0 || !!name;
 	const { close, question } = useDiscard({ dirty, busy, onClose });
 
 	useEffect(() => {
 		if (attempts) {
-			body.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+			body.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-files]')?.focus();
 		}
 	}, [attempts]);
 
 	const add = async () => {
 		setError(null);
 		if (incomplete || Object.keys(problems).length) {
+			setError(incomplete ? <T id="ui.cert.files.incomplete" /> : null);
 			setAttempts(attempts + 1);
 			return;
 		}
@@ -168,7 +169,15 @@ export function AddPanel({ onClose, onAdded }: Props) {
 					{own ? (
 						<>
 							<div className="mt-6">
-								<FilesField files={files} sorted={sorted} onChange={setFiles} checked={attempts > 0} />
+								<FilesField
+									files={files}
+									sorted={sorted}
+									onChange={(next) => {
+										setFiles(next);
+										setError(null);
+									}}
+									checked={attempts > 0}
+								/>
 							</div>
 							<Label htmlFor={`${id}-name`}>
 								<T id="ui.cert.new.name" />

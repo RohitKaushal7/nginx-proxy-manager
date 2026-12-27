@@ -1,6 +1,6 @@
-import type { AccessListClient, ProxyHost } from "src/api/backend";
+import type { AccessList, AccessListClient, ProxyHost } from "src/api/backend";
 import { parseRange, type Range, split } from "src/features/hosts/lib/address";
-import { listReach, type Place, type Reach } from "src/features/hosts/lib/reach";
+import { listReach, mainListId, type Place, type Reach } from "src/features/hosts/lib/reach";
 
 type Rule = Pick<AccessListClient, "address" | "directive">;
 
@@ -47,13 +47,66 @@ export const reachByPlace = (list: Parameters<typeof listReach>[0], places: Plac
 };
 
 export interface ListUses {
-	/** Hosts that would be open to everyone without the list */
+	/** Hosts it decides for */
 	hosts: ProxyHost[];
-	/** Hosts that only use it for some of their paths */
+	/** Hosts where it only decides for some paths */
 	paths: ProxyHost[];
+	/** How many hosts have it that this user can't see. NPM doesn't count paths. */
+	unseen: number;
+	/** What no list guards any more once this one is gone: whole hosts, and single paths as "example.com/admin" */
+	opened: { hosts: ProxyHost[]; paths: string[] };
+	/** Hosts where another list takes over */
+	moved: ProxyHost[];
 }
 
-export const usesOfList = (id: number, hosts: ProxyHost[]): ListUses => ({
-	hosts: hosts.filter((host) => host.accessListId === id),
-	paths: hosts.filter((host) => host.accessListId !== id && host.locations?.some((path) => path.accessListId === id)),
+/** The lists that decide on a host: one for the site, then one for each path that goes its own way */
+const listsOf = (host: ProxyHost) => [
+	{ path: null, id: mainListId(host) },
+	...(host.locations ?? [])
+		.filter(({ path }) => path !== "/")
+		.map(({ path, accessListId }) => ({ path, id: accessListId || host.accessListId || 0 })),
+];
+
+/** What NPM does when it deletes a list: everything that named it no longer names one */
+const without = (host: ProxyHost, id: number): ProxyHost => ({
+	...host,
+	accessListId: host.accessListId === id ? 0 : host.accessListId,
+	locations: host.locations?.map((path) => (path.accessListId === id ? { ...path, accessListId: 0 } : path)),
 });
+
+const nameOf = (host: ProxyHost) => host.domainNames?.[0] ?? `#${host.id}`;
+
+export const usesOfList = (list: AccessList, hosts: ProxyHost[]): ListUses => {
+	const id = Number(list.id);
+	const uses: ListUses = {
+		hosts: [],
+		paths: [],
+		unseen: Math.max(Number(list.proxyHostCount ?? 0) - hosts.filter((h) => h.accessListId === id).length, 0),
+		opened: { hosts: [], paths: [] },
+		moved: [],
+	};
+	for (const host of hosts) {
+		const before = listsOf(host);
+		const after = listsOf(without(host, id));
+		const changed = before
+			.map((part, index) => ({ ...part, next: after[index].id }))
+			.filter((part) => part.id === id);
+		if (!changed.length) {
+			continue;
+		}
+		const whole = changed.some(({ path }) => path === null);
+		(whole ? uses.hosts : uses.paths).push(host);
+		const opened = changed.filter(({ next }) => !next);
+		if (opened.some(({ path }) => path === null)) {
+			uses.opened.hosts.push(host);
+		} else {
+			uses.opened.paths.push(
+				...opened.map(({ path }) => `${nameOf(host)}${path?.startsWith("/") ? "" : " "}${path}`),
+			);
+		}
+		if (opened.length < changed.length) {
+			uses.moved.push(host);
+		}
+	}
+	return uses;
+};

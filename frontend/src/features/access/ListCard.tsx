@@ -21,13 +21,15 @@ interface Props {
 	paths: ProxyHost[];
 	/** Hosts this user can't see */
 	unseen: number;
+	/** Every use of the list is known */
+	complete: boolean;
 	/** Set when the list belongs to someone else */
 	owner?: string;
 	canEdit: boolean;
 }
 
 /** An access list as a gate: who comes from where, what they get, and what is behind it */
-export function ListCard({ list, lists, places, hosts, paths, unseen, owner, canEdit }: Props) {
+export function ListCard({ list, lists, places, hosts, paths, unseen, complete, owner, canEdit }: Props) {
 	const id = useId();
 	const about = describeList(list);
 	const items = list.items ?? [];
@@ -139,7 +141,7 @@ export function ListCard({ list, lists, places, hosts, paths, unseen, owner, can
 					) : null}
 					{hosts.length || unseen || paths.length ? null : (
 						<p className="px-1.5 py-1 text-mute">
-							<T id="ui.list.no-hosts" />
+							<T id={complete ? "ui.list.no-hosts" : "ui.list.no-hosts.seen"} />
 						</p>
 					)}
 				</div>

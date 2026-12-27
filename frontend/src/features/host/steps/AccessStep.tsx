@@ -124,6 +124,7 @@ export function AccessStep(props: Props) {
 			) : null}
 			{adding ? (
 				<ListPanel
+					onPage
 					lists={[...lists.values()]}
 					onClose={() => setAdding(false)}
 					onSaved={(created) => {

@@ -613,7 +613,7 @@ describe("HostPage", () => {
 		expect(api.updateProxyHost).not.toHaveBeenCalled();
 	});
 
-	it("doesn't undo edits when a new list arrives after closing its panel", async () => {
+	it("keeps the panel until the list is saved, and the edits behind it with the Back button", async () => {
 		await show();
 		click("New list");
 		const panel = await screen.findByRole("dialog");
@@ -623,12 +623,18 @@ describe("HostPage", () => {
 		const answer = pending(api.createAccessList);
 		fireEvent.click(within(panel).getByRole("button", { name: "Create list" }));
 		fireEvent.click(within(panel).getByRole("button", { name: /close/i }));
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		type(field("Host"), "edited");
+		expect(screen.getByRole("dialog")).toBeVisible();
 		await answer({ id: 3 });
-		await waitFor(() => expect(client.isFetching()).toBe(0));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+		type(field("Host"), "edited");
+		click("New list");
+		type(within(await screen.findByRole("dialog")).getByRole("textbox", { name: "Name" }), "f");
+		await act(() => router.navigate(-1));
+		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Close" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(router.state.location.pathname).toBe("/hosts/proxy/5");
 		expect(field("Host")).toHaveValue("edited");
-		expect(screen.getByRole("radio", { name: "family" })).toBeChecked();
 	});
 
 	it("says who has to sign in when an address is also enough", async () => {

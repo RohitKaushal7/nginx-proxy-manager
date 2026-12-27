@@ -143,6 +143,32 @@ describe("CertificatesPage", () => {
 		expect(screen.queryByRole("link", { name: "Add" })).toBeNull();
 	});
 
+	it("doesn't call a certificate expired while it is being requested", async () => {
+		api.getCertificates.mockResolvedValue([certificate({ createdOn: inDays(0), expiresOn: inDays(0) })]);
+		await show("/certificates/1");
+		expect(panel().getByText(/still checking the domains/)).toBeVisible();
+		expect(panel().queryByRole("button", { name: "Delete" })).toBeNull();
+		expect(screen.queryByText(/Expired/)).toBeNull();
+	});
+
+	it("says so when an address leads nowhere, or isn't for this user", async () => {
+		await show("/certificates/9999");
+		expect(screen.getByRole("alert")).toHaveTextContent("doesn't exist any more");
+		cleanup();
+		api.getUser.mockResolvedValue({ id: 2, roles: [], permissions: { certificates: "hidden" } });
+		await show();
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("You can't see this page");
+	});
+
+	it("puts the keyboard back when the panel closes", async () => {
+		await show();
+		const row = screen.getByRole("link", { name: /^late/ });
+		row.focus();
+		fireEvent.click(row);
+		fireEvent.click(button("Close"));
+		await waitFor(() => expect(screen.getByRole("link", { name: /^late/ })).toHaveFocus());
+	});
+
 	it("shows why nothing could be loaded", async () => {
 		api.getCertificates.mockRejectedValue(new Error("Permission Denied"));
 		await show();
@@ -227,8 +253,8 @@ describe("a new certificate", () => {
 	});
 
 	it("sorts the files, names it after its domain and uploads it", async () => {
-		const own = makePem({ names: ["shop.example.org"] });
-		const issuer = makePem({ commonName: "CA", isAuthority: true });
+		const own = makePem({ names: ["shop.example.org"], issuer: "CA" });
+		const issuer = makePem({ commonName: "CA", isAuthority: true, key: 9 });
 		await show("/certificates/new");
 		fireEvent.click(panel().getByRole("radio", { name: "Your own files" }));
 		await drop(["ca.crt", issuer], ["site.key", makeKey()], ["site.crt", own], ["photo.png", "nope"]);
@@ -257,13 +283,27 @@ describe("a new certificate", () => {
 		expect(api.deleteCertificate).toHaveBeenCalledWith(7);
 	});
 
+	it("takes the files one by one, and a wrong key out again", async () => {
+		await show("/certificates/new");
+		fireEvent.click(panel().getByRole("radio", { name: "Your own files" }));
+		await drop(["site.crt", makePem({ names: ["a.org"] })]);
+		expect(panel().getByText(/^Still missing.*privkey/)).toBeVisible();
+		await drop(["wrong.key", makeKey(3)]);
+		expect(panel().getByText("This key doesn't belong to the certificate.")).toBeVisible();
+		fireEvent.click(button("Remove wrong.key"));
+		await drop(["right.key", makeKey()]);
+		expect(panel().getByText("Belongs to the certificate")).toBeVisible();
+	});
+
 	it("says what is missing instead of sending it", async () => {
 		await show("/certificates/new");
 		fireEvent.click(panel().getByRole("radio", { name: "Your own files" }));
-		await drop(["site.key", makeKey("ENCRYPTED PRIVATE KEY")]);
+		await drop(["site.key", makeKey(1, "ENCRYPTED PRIVATE KEY")]);
 		expect(panel().getByText(/protected by a passphrase/)).toBeVisible();
 		fireEvent.click(button("Add certificate"));
 		expect(api.validateCertificate).not.toHaveBeenCalled();
+		expect(panel().getByRole("alert")).toHaveTextContent("Add the certificate and its private key first.");
+		expect(button("Choose files")).toHaveFocus();
 	});
 
 	it("asks before throwing away what was filled in, also with the Back button", async () => {

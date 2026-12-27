@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "src/components/ui/button";
 import { FindAndAdd } from "src/components/ui/find-and-add";
+import { Note } from "src/features/host/Step";
 import { usePermissions } from "src/features/usePermissions";
 import { useCertificates } from "src/hooks";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
-import { CERTIFICATES, MANAGE } from "src/modules/Permissions";
-import { Loading } from "src/shell/Message";
+import { CERTIFICATES, MANAGE, VIEW } from "src/modules/Permissions";
+import { Loading, NoPermission } from "src/shell/Message";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
 import { AddPanel } from "./AddPanel";
 import { CertificatePanel } from "./CertificatePanel";
@@ -30,6 +31,10 @@ export default function CertificatesPage() {
 
 	if (isLoading || me.isLoading) {
 		return <Loading />;
+	}
+
+	if (me.data && !may(CERTIFICATES, VIEW)) {
+		return <NoPermission />;
 	}
 
 	const canManage = may(CERTIFICATES, MANAGE);
@@ -70,6 +75,13 @@ export default function CertificatesPage() {
 							</Button>
 						}
 					/>
+				) : null}
+				{data && id && id !== "new" && !chosen ? (
+					<div role="alert" className="mb-4">
+						<Note>
+							<T id="ui.cert.unknown" />
+						</Note>
+					</div>
 				) : null}
 				{shown.length ? (
 					<>

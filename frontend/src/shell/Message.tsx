@@ -35,6 +35,12 @@ export const NotFound = () => (
 	</Message>
 );
 
+export const NoPermission = () => (
+	<Message title={<T id="ui.no-permission" />}>
+		<T id="ui.no-permission.text" />
+	</Message>
+);
+
 export const NotBuilt = () => (
 	<Message title={<T id="ui.not-built" />} action={toHosts}>
 		<T id="ui.not-built.text" />

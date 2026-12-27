@@ -20,6 +20,9 @@
 	"ui.access.title.lists": {
 		"defaultMessage": "{count, plural, =0 {No access lists yet} one {# access list} other {# access lists}}"
 	},
+	"ui.access.unknown": {
+		"defaultMessage": "This access list doesn't exist any more, or you can't see it."
+	},
 	"ui.account": {
 		"defaultMessage": "Your account"
 	},
@@ -128,8 +131,14 @@
 	"ui.cert.files.expired": {
 		"defaultMessage": "This certificate has expired, so NPM won't take it."
 	},
+	"ui.cert.files.incomplete": {
+		"defaultMessage": "Add the certificate and its private key first."
+	},
 	"ui.cert.files.key": {
 		"defaultMessage": "Private key"
+	},
+	"ui.cert.files.key.fits": {
+		"defaultMessage": "Belongs to the certificate"
 	},
 	"ui.cert.files.key.found": {
 		"defaultMessage": "Found. It has to belong to the certificate, which NPM checks when you add it."
@@ -142,6 +151,12 @@
 	},
 	"ui.cert.files.locked": {
 		"defaultMessage": "This key is protected by a passphrase, which NPM can't use. Remove the passphrase first."
+	},
+	"ui.cert.files.mismatch": {
+		"defaultMessage": "This key doesn't belong to the certificate."
+	},
+	"ui.cert.files.others": {
+		"defaultMessage": "Not used, because {count, plural, one {it isn't} other {they aren't}} part of this certificate: {names}"
 	},
 	"ui.cert.files.refused": {
 		"defaultMessage": "No certificate or key found in {names}. NPM needs text files that start with \"-----BEGIN\"."
@@ -224,6 +239,12 @@
 	"ui.cert.own.long": {
 		"defaultMessage": "Valid until {date}. This one doesn't renew by itself: add the new files as a new certificate before then, and pick it on the hosts below."
 	},
+	"ui.cert.pending": {
+		"defaultMessage": "Let's Encrypt is checking the domains"
+	},
+	"ui.cert.pending.long": {
+		"defaultMessage": "Let's Encrypt is still checking the domains. If that works, the certificate is ready within a few minutes. If not, NPM removes it again."
+	},
 	"ui.cert.port": {
 		"defaultMessage": "Port {port}"
 	},
@@ -283,6 +304,9 @@
 	},
 	"ui.cert.title.empty": {
 		"defaultMessage": "No certificates yet"
+	},
+	"ui.cert.unknown": {
+		"defaultMessage": "This certificate doesn't exist any more, or you can't see it."
 	},
 	"ui.cert.unused": {
 		"defaultMessage": "Not used"
@@ -602,11 +626,17 @@
 	"ui.list.create": {
 		"defaultMessage": "Create list"
 	},
-	"ui.list.delete.paths": {
-		"defaultMessage": "Some paths of {hosts} use it. They will follow the access list of their host instead."
+	"ui.list.delete.moved": {
+		"defaultMessage": "On {hosts}, the other access list that is set there decides instead."
 	},
 	"ui.list.delete.public": {
 		"defaultMessage": "{hosts} {count, plural, one {has} other {have}} no other access list, so everyone who knows the address will get in. Give {count, plural, one {it} other {them}} another list first if you don't want that."
+	},
+	"ui.list.delete.public.paths": {
+		"defaultMessage": "{paths} {count, plural, one {has} other {have}} no other access list, so everyone who knows the address will get in there."
+	},
+	"ui.list.delete.unknown": {
+		"defaultMessage": "There can also be hosts or paths you can't see that use it. Everyone will get into those that have no other list."
 	},
 	"ui.list.delete.unused": {
 		"defaultMessage": "No host uses it, so nothing else changes. This can't be undone."
@@ -616,6 +646,12 @@
 	},
 	"ui.list.edit.text": {
 		"defaultMessage": "{count, plural, =0 {No host uses it yet.} one {One host uses it. Changes count there as soon as you save.} other {# hosts use it. Changes count for all of them as soon as you save.}}"
+	},
+	"ui.list.edit.text.unknown": {
+		"defaultMessage": "No host you can see uses it. Changes count as soon as you save."
+	},
+	"ui.list.gone": {
+		"defaultMessage": "Someone deleted this list while you had it open, so changes can't be saved any more."
 	},
 	"ui.list.login.add": {
 		"defaultMessage": "Add a login"
@@ -649,6 +685,9 @@
 	},
 	"ui.list.no-hosts": {
 		"defaultMessage": "No host uses this list yet."
+	},
+	"ui.list.no-hosts.seen": {
+		"defaultMessage": "No host you can see uses this list."
 	},
 	"ui.list.others": {
 		"defaultMessage": "{count, plural, one {one host you can't see} other {# hosts you can't see}}"
@@ -769,6 +808,12 @@
 	},
 	"ui.nginx.step": {
 		"defaultMessage": "nginx doesn't accept something in this step."
+	},
+	"ui.no-permission": {
+		"defaultMessage": "You can't see this page"
+	},
+	"ui.no-permission.text": {
+		"defaultMessage": "Your account doesn't have access to it. An admin can change that."
 	},
 	"ui.not-built": {
 		"defaultMessage": "This page isn't rebuilt yet"
@@ -1366,6 +1411,9 @@
 	},
 	"ui.to-hosts": {
 		"defaultMessage": "Go to hosts"
+	},
+	"ui.undo.not": {
+		"defaultMessage": "This can't be undone."
 	},
 	"ui.unhealthy": {
 		"defaultMessage": "Can't reach the server"

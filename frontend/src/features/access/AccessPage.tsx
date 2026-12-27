@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { type AccessList, deleteAccessList } from "src/api/backend";
 import { Button } from "src/components/ui/button";
@@ -10,8 +10,8 @@ import { describeList } from "src/features/hosts/lib/groups";
 import { useHostMap } from "src/features/hosts/useHostMap";
 import { usePermissions } from "src/features/usePermissions";
 import { getLocale, intl, T } from "src/locale";
-import { ACCESS_LISTS, MANAGE } from "src/modules/Permissions";
-import { Loading } from "src/shell/Message";
+import { ACCESS_LISTS, MANAGE, VIEW } from "src/modules/Permissions";
+import { Loading, NoPermission } from "src/shell/Message";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
 import { ListCard } from "./ListCard";
 import { ListPanel } from "./ListPanel";
@@ -24,14 +24,21 @@ export default function AccessPage() {
 	const { me, may } = usePermissions();
 	const { lists, places, groups, proxyHosts, errors, isLoading, listsLoaded } = useHostMap();
 	const [query, setQuery] = useState("");
+	const [opened, setOpened] = useState<AccessList | null>(null);
 
 	if (isLoading) {
 		return <Loading />;
 	}
 
+	if (me.data && !may(ACCESS_LISTS, VIEW)) {
+		return <NoPermission />;
+	}
+
 	const canEdit = may(ACCESS_LISTS, MANAGE);
+	// Otherwise there can be uses of a list this user doesn't see
+	const complete = proxyHosts !== null && me.data?.permissions?.visibility !== "user";
 	const all = [...lists.values()];
-	const uses = (list: AccessList) => usesOfList(Number(list.id), proxyHosts ?? []);
+	const uses = (list: AccessList) => usesOfList(list, proxyHosts ?? []);
 	const itemsOf = (list: AccessList) => groups.find((group) => group.id === `list-${list.id}`)?.hosts ?? [];
 
 	const text = query.trim().toLowerCase();
@@ -49,7 +56,12 @@ export default function AccessPage() {
 				describeList(a).rank - describeList(b).rank || a.name.localeCompare(b.name, "en", { numeric: true }),
 		);
 
-	const chosen = lists.get(Number(id));
+	// A list that disappears while it is open stays there, because it can hold changes
+	const found = lists.get(Number(id));
+	if (found && found !== opened) {
+		setOpened(found);
+	}
+	const chosen = found ?? (opened?.id === Number(id) ? opened : undefined);
 	const close = () => navigate("/access", { replace: true, preventScrollReset: true });
 	const guarded = groups.filter(({ kind }) => kind === "list").flatMap(({ hosts }) => hosts).length;
 	// Without its lists the page has nothing to say about hosts
@@ -62,7 +74,9 @@ export default function AccessPage() {
 				<>
 					<PageTitle
 						title={
-							proxyHosts?.length && all.length ? (
+							!listsLoaded ? (
+								<T id="ui.error.lists" />
+							) : proxyHosts?.length && all.length ? (
 								<T id="ui.access.title" data={{ guarded, total: proxyHosts.length }} />
 							) : (
 								<T id="ui.access.title.lists" data={{ count: all.length }} />
@@ -95,8 +109,15 @@ export default function AccessPage() {
 						}
 					/>
 				))}
+				{listsLoaded && id && id !== "new" && !chosen ? (
+					<div role="alert">
+						<Note>
+							<T id="ui.access.unknown" />
+						</Note>
+					</div>
+				) : null}
 				{shown.map((list) => {
-					const { hosts, paths } = uses(list);
+					const { paths, unseen } = uses(list);
 					return (
 						<ListCard
 							key={list.id}
@@ -104,8 +125,9 @@ export default function AccessPage() {
 							lists={lists}
 							places={places}
 							hosts={itemsOf(list)}
-							paths={paths.filter((host) => !itemsOf(list).some((item) => item.id === host.id))}
-							unseen={Math.max(Number(list.proxyHostCount ?? 0) - hosts.length, 0)}
+							paths={paths}
+							unseen={unseen}
+							complete={complete}
 							owner={list.owner && list.owner.id !== me.data?.id ? list.owner.name : undefined}
 							canEdit={canEdit}
 						/>
@@ -123,7 +145,16 @@ export default function AccessPage() {
 				) : null}
 			</div>
 			{canEdit && id === "new" ? <ListPanel lists={all} onClose={close} onSaved={close} /> : null}
-			{canEdit && chosen ? <EditPanel list={chosen} lists={all} uses={uses(chosen)} onClose={close} /> : null}
+			{canEdit && chosen ? (
+				<EditPanel
+					list={chosen}
+					lists={all}
+					uses={uses(chosen)}
+					complete={complete}
+					gone={!found}
+					onClose={close}
+				/>
+			) : null}
 		</SplitPage>
 	);
 }
@@ -132,21 +163,19 @@ interface EditProps {
 	list: AccessList;
 	lists: AccessList[];
 	uses: ListUses;
+	complete: boolean;
+	gone: boolean;
 	onClose: () => void;
 }
 
-function EditPanel({ list, lists, uses, onClose }: EditProps) {
+const join = (parts: string[]) => new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(parts);
+
+function EditPanel({ list, lists, uses, complete, gone, onClose }: EditProps) {
 	const queryClient = useQueryClient();
 	const [asking, setAsking] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const count = Math.max(Number(list.proxyHostCount ?? 0), uses.hosts.length);
-	const unseen = count - uses.hosts.length;
-	const names = (hosts: ListUses["hosts"], more = 0) =>
-		new Intl.ListFormat(getLocale(), { type: "conjunction" }).format([
-			...hosts.map((host) => host.domainNames[0]),
-			...(more ? [intl.formatMessage({ id: "ui.list.others" }, { count: more })] : []),
-		]);
+	const count = uses.hosts.length + uses.paths.length + uses.unseen;
 
 	const remove = async () => {
 		setBusy(true);
@@ -164,22 +193,16 @@ function EditPanel({ list, lists, uses, onClose }: EditProps) {
 		}
 	};
 
-	let effect: ReactNode = <T id="ui.list.delete.unused" />;
-	if (count) {
-		effect = (
-			<Note tone="bad">
-				<T id="ui.list.delete.public" data={{ count, hosts: names(uses.hosts, unseen) }} />
-			</Note>
-		);
-	}
-
 	return (
 		<>
 			<ListPanel
 				key={list.id}
 				list={list}
 				lists={lists}
-				hosts={count + uses.paths.length}
+				about={
+					<T id={count || complete ? "ui.list.edit.text" : "ui.list.edit.text.unknown"} data={{ count }} />
+				}
+				gone={gone}
 				onClose={onClose}
 				onSaved={onClose}
 				onDelete={() => setAsking(true)}
@@ -193,18 +216,59 @@ function EditPanel({ list, lists, uses, onClose }: EditProps) {
 				onConfirm={remove}
 				onCancel={() => setAsking(false)}
 			>
-				{count || !uses.paths.length ? effect : null}
-				{uses.paths.length ? (
-					<p className="mt-3">
-						<T id="ui.list.delete.paths" data={{ count: uses.paths.length, hosts: names(uses.paths) }} />
-					</p>
-				) : null}
+				<Consequences uses={uses} complete={complete} />
 				{error ? (
 					<p role="alert" className="wrap-anywhere mt-3 font-medium text-bad">
 						{error}
 					</p>
 				) : null}
 			</Confirm>
+		</>
+	);
+}
+
+/** What deleting a list does to the hosts behind it */
+function Consequences({ uses, complete }: { uses: ListUses; complete: boolean }) {
+	const { opened, moved, unseen } = uses;
+	const hosts = opened.hosts.length + unseen;
+	const names = [
+		...opened.hosts.map((host) => host.domainNames[0]),
+		...(unseen ? [intl.formatMessage({ id: "ui.list.others" }, { count: unseen })] : []),
+	];
+	return (
+		<>
+			{hosts ? (
+				<Note tone="bad">
+					<T id="ui.list.delete.public" data={{ count: hosts, hosts: join(names) }} />
+				</Note>
+			) : null}
+			{opened.paths.length ? (
+				<Note tone="bad">
+					<T
+						id="ui.list.delete.public.paths"
+						data={{ count: opened.paths.length, paths: join(opened.paths) }}
+					/>
+				</Note>
+			) : null}
+			{moved.length ? (
+				<p className="mt-3">
+					<T id="ui.list.delete.moved" data={{ hosts: join(moved.map((host) => host.domainNames[0])) }} />
+				</p>
+			) : null}
+			{complete ? null : (
+				<Note tone="bad">
+					<T id="ui.list.delete.unknown" />
+				</Note>
+			)}
+			<p className="mt-3">
+				<T
+					id={
+						hosts || opened.paths.length || moved.length || !complete
+							? "ui.undo.not"
+							: "ui.list.delete.unused"
+					}
+				/>
+			</p>
 		</>
 	);
 }

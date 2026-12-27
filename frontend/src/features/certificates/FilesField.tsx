@@ -1,7 +1,7 @@
 import { IconCheck, IconFileUpload, IconX } from "@tabler/icons-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "src/components/ui/button";
-import { FieldProblem } from "src/features/host/Step";
+import { FieldProblem, Note } from "src/features/host/Step";
 import { cn } from "src/lib/utils";
 import { getLocale, intl, T } from "src/locale";
 import { formatDay } from "./lib/certificates";
@@ -29,7 +29,7 @@ export function FilesField({ files, sorted, onChange, checked }: Props) {
 	const input = useRef<HTMLInputElement>(null);
 	const [over, setOver] = useState(false);
 	const [refused, setRefused] = useState<string[]>([]);
-	const { certificate, info, chain, keys, locked } = sorted;
+	const { certificate, info, chain, others, keys, fits, mismatch, locked } = sorted;
 
 	const add = async (list: FileList | null) => {
 		const picked = await Promise.all(
@@ -51,6 +51,8 @@ export function FilesField({ files, sorted, onChange, checked }: Props) {
 		keyProblem = "ui.cert.files.locked";
 	} else if (keys.length > 1) {
 		keyProblem = "ui.cert.files.keys";
+	} else if (mismatch) {
+		keyProblem = "ui.cert.files.mismatch";
 	}
 
 	return (
@@ -76,7 +78,7 @@ export function FilesField({ files, sorted, onChange, checked }: Props) {
 				<p id={`${id}-about`} className="max-w-[36ch] text-mute">
 					<T id="ui.cert.files.drop" />
 				</p>
-				<Button aria-describedby={`${id}-about`} onClick={() => input.current?.click()}>
+				<Button data-files aria-describedby={`${id}-about`} onClick={() => input.current?.click()}>
 					<T id="ui.cert.files.choose" />
 				</Button>
 				<input
@@ -150,12 +152,29 @@ export function FilesField({ files, sorted, onChange, checked }: Props) {
 					problem={keyProblem}
 					wrong={checked && !keys.length}
 				>
-					<T id="ui.cert.files.key.found" />
+					<T id={fits ? "ui.cert.files.key.fits" : "ui.cert.files.key.found"} />
 				</Found>
 				<Found found={chain.length > 0} title="ui.cert.files.chain" missing="ui.cert.files.chain.missing">
 					<T id="ui.cert.files.chain.found" data={{ count: chain.length }} />
 				</Found>
 			</ul>
+			{others.length ? (
+				<Note>
+					<T
+						id="ui.cert.files.others"
+						data={{
+							count: others.length,
+							names: new Intl.ListFormat(getLocale()).format(
+								others.map((other) =>
+									[other?.names[0] ?? "?", other ? formatDay(other.to) : ""]
+										.filter(Boolean)
+										.join(", "),
+								),
+							),
+						}}
+					/>
+				</Note>
+			) : null}
 		</div>
 	);
 }

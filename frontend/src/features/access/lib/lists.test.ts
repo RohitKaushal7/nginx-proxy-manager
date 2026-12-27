@@ -47,12 +47,40 @@ describe("reachByPlace", () => {
 describe("usesOfList", () => {
 	it("tells hosts from single paths", () => {
 		const hosts = [
-			{ id: 1, accessListId: 7, locations: [{ path: "/a", accessListId: 7 }] },
+			{ id: 1, domainNames: ["a.org"], accessListId: 7, locations: [{ path: "/a", accessListId: 7 }] },
 			{ id: 2, accessListId: 0, locations: [{ path: "/a", accessListId: 7 }] },
 			{ id: 3, accessListId: 8, locations: [] },
 		] as unknown as ProxyHost[];
-		const uses = usesOfList(7, hosts);
+		const uses = usesOfList({ id: 7, proxyHostCount: 3 } as AccessList, hosts);
 		expect(uses.hosts.map(({ id }) => id)).toEqual([1]);
 		expect(uses.paths.map(({ id }) => id)).toEqual([2]);
+		expect(uses.unseen).toBe(2);
+	});
+
+	const deleting = (host: object) => {
+		const { hosts, paths, opened, moved } = usesOfList({ id: 7 } as AccessList, [
+			{ id: 1, domainNames: ["a.org"], accessListId: 0, locations: [], ...host } as unknown as ProxyHost,
+		]);
+		return [hosts.length, paths.length, opened.hosts.length, opened.paths, moved.length];
+	};
+
+	it("knows what is open to everyone without the list", () => {
+		expect(deleting({ accessListId: 7 })).toEqual([1, 0, 1, [], 0]);
+		// A path on a host without a list has nothing to fall back to
+		expect(deleting({ locations: [{ path: "/admin", accessListId: 7 }] })).toEqual([0, 1, 0, ["a.org/admin"], 0]);
+		expect(deleting({ accessListId: 8, locations: [{ path: "/admin", accessListId: 7 }] })).toEqual([
+			0,
+			1,
+			0,
+			[],
+			1,
+		]);
+	});
+
+	it("knows that a list for / replaces the one of the host", () => {
+		const root = { path: "/", accessListId: 8 };
+		expect(deleting({ accessListId: 7, locations: [root] })).toEqual([0, 0, 0, [], 0]);
+		expect(deleting({ accessListId: 7, locations: [root, { path: "/api" }] })).toEqual([0, 1, 0, ["a.org/api"], 0]);
+		expect(deleting({ accessListId: 8, locations: [{ path: "/", accessListId: 7 }] })).toEqual([1, 0, 0, [], 1]);
 	});
 });

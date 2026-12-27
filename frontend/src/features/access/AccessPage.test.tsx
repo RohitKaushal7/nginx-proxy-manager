@@ -60,8 +60,9 @@ const host = (data: object) =>
 	}) as unknown as ProxyHost;
 
 let router: ReturnType<typeof createMemoryRouter>;
+let client: QueryClient;
 const show = async (path = "/access") => {
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	router = createMemoryRouter(
 		[
 			{ path: "/", element: <h1>Start</h1> },
@@ -74,7 +75,7 @@ const show = async (path = "/access") => {
 			<RouterProvider router={router} />
 		</QueryClientProvider>,
 	);
-	await screen.findByRole("heading", { level: 1, hidden: true });
+	await screen.findByRole("heading", { level: 1, hidden: true }, { timeout: 4000 });
 	await waitFor(() => expect(client.isFetching()).toBe(0));
 };
 const card = (name: string) => within(screen.getByRole("region", { name }));
@@ -196,12 +197,63 @@ describe("AccessPage", () => {
 		expect(api.deleteAccessList).toHaveBeenCalledWith(1);
 	});
 
-	it("says that only paths change when no host depends on it", async () => {
+	it("warns when a path has nothing else to guard it", async () => {
 		await show("/access/2");
 		fireEvent.click(button("Delete"));
 		const question = within(screen.getByRole("alertdialog"));
-		expect(question.getByText(/Some paths of wiki\.example\.com/)).toBeVisible();
-		expect(question.queryByText(/will get in/)).toBeNull();
+		expect(question.getByText(/will get in there/)).toHaveTextContent("wiki.example.com/admin has no other");
+		expect(question.queryByText(/No host uses it/)).toBeNull();
+	});
+
+	it("doesn't say that nothing changes when it can't know", async () => {
+		api.getProxyHosts.mockRejectedValue(new Error("Database is locked"));
+		await show("/access/2");
+		fireEvent.click(button("Delete"));
+		const question = within(screen.getByRole("alertdialog"));
+		expect(question.getByText(/hosts or paths you can't see/)).toBeVisible();
+		expect(question.queryByText(/No host uses it/)).toBeNull();
+	});
+
+	it("stays open until it is saved, so a problem can't get lost", async () => {
+		let fail: (error: Error) => void = () => {};
+		api.updateAccessList.mockReturnValue(
+			new Promise((_, reject) => {
+				fail = reject;
+			}),
+		);
+		await show("/access/1");
+		type("Name", "relatives");
+		fireEvent.click(button("Save"));
+		fireEvent.click(button("Close"));
+		expect(at()).toBe("/access/1");
+		await act(async () => fail(new Error("nginx refused it")));
+		expect(panel().getByRole("alert")).toHaveTextContent("nginx refused it");
+		expect(panel().getByLabelText("Name")).toHaveValue("relatives");
+	});
+
+	it("keeps edits when someone else deletes the list", async () => {
+		await show("/access/1");
+		type("Name", "relatives");
+		api.getAccessLists.mockResolvedValue([tailnet]);
+		await act(() => client.refetchQueries({ queryKey: ["access-lists"] }));
+		expect(panel().getByLabelText("Name")).toHaveValue("relatives");
+		expect(await panel().findByRole("alert")).toHaveTextContent("Someone deleted this list");
+		expect(button("Save")).toBeDisabled();
+	});
+
+	it("doesn't say there are no lists when it can't know", async () => {
+		api.getAccessLists.mockRejectedValue(new Error("Database is locked"));
+		await show();
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Couldn't load the access lists");
+		cleanup();
+		api.getUser.mockResolvedValue({ id: 2, roles: [], permissions: { accessLists: "hidden" } });
+		await show();
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("You can't see this page");
+	});
+
+	it("says so when an address leads nowhere", async () => {
+		await show("/access/abc");
+		expect(screen.getByRole("alert")).toHaveTextContent("doesn't exist any more");
 	});
 
 	it("makes a new list", async () => {

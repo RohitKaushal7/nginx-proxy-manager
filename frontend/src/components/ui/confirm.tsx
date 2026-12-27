@@ -1,6 +1,7 @@
 import { AlertDialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { Button } from "./button";
+import { useReturnFocus } from "./useReturnFocus";
 
 interface Props {
 	open: boolean;
@@ -15,11 +16,13 @@ interface Props {
 
 /** Asks before something that can't be undone */
 export function Confirm({ open, title, children, confirm, cancel, onConfirm, onCancel, busy }: Props) {
+	const returnFocus = useReturnFocus();
 	return (
 		<AlertDialog.Root open={open} onOpenChange={(next) => !next && onCancel()}>
 			<AlertDialog.Portal>
 				<AlertDialog.Overlay className="overlay-in fixed inset-0 z-50 bg-black/50" />
 				<AlertDialog.Content
+					{...returnFocus}
 					{...(children ? {} : { "aria-describedby": undefined })}
 					className="overlay-in fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border bg-up p-6 shadow-2xl outline-none"
 				>

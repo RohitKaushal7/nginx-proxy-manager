@@ -64,6 +64,10 @@ export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }:
 				<Note tone="bad">
 					<T id="ui.cert.empty.long" />
 				</Note>
+			) : state === "pending" ? (
+				<p className="mb-7">
+					<T id="ui.cert.pending.long" />
+				</p>
 			) : (
 				<div className="mt-1 mb-7">
 					<LifeBar item={item} />
@@ -105,9 +109,9 @@ export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }:
 				)}
 			</Section>
 
-			{canManage ? (
+			{canManage && state !== "pending" ? (
 				<Options>
-					{kind === "own" ? null : (
+					{kind === "own" || state === "empty" ? null : (
 						<OptionRow
 							title="ui.cert.renew"
 							text="ui.cert.renew.text"
@@ -134,7 +138,7 @@ export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }:
 							</p>
 						</OptionRow>
 					)}
-					{kind === "own" ? null : (
+					{kind === "own" || state === "empty" ? null : (
 						<OptionRow
 							title="ui.cert.download"
 							text="ui.cert.download.text"

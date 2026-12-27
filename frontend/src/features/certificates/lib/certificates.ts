@@ -41,12 +41,13 @@ export interface CertificateHost {
 
 /**
  * fine: nothing to do
+ * pending: Let's Encrypt is still checking the domains
  * soon: an own certificate that has to be replaced shortly
  * overdue: NPM should have renewed it by now, so something is in the way
  * expired: browsers warn visitors
  * empty: its files were never stored
  */
-export type CertificateState = "fine" | "soon" | "overdue" | "expired" | "empty";
+export type CertificateState = "fine" | "pending" | "soon" | "overdue" | "expired" | "empty";
 
 export interface CertificateItem {
 	id: number;
@@ -92,10 +93,23 @@ const hostsOf = (certificate: Certificate & { streams?: Stream[] }): Certificate
 	];
 };
 
+/**
+ * NPM stores a certificate before it asks Let's Encrypt for it, and says until then that it expires the moment
+ * it was added. If the request fails NPM removes it again, so an old one was cut off, by a restart for example.
+ */
+const isUnfinished = ({ createdOn, expiresOn }: Certificate): boolean => {
+	const [created, expires] = [createdOn, expiresOn].map((date) => (date ? parseDate(date)?.getTime() : undefined));
+	return created !== undefined && expires !== undefined && Math.abs(expires - created) < 60 * 1000;
+};
+
 const stateOf = (certificate: Certificate, days: number): CertificateState => {
 	const own = certificate.provider !== "letsencrypt";
 	if (own && !certificate.meta?.certificate) {
 		return "empty";
+	}
+	if (!own && isUnfinished(certificate)) {
+		// A day, because the server's clock can be in another time zone
+		return days > -1 ? "pending" : "empty";
 	}
 	if (days <= 0) {
 		return "expired";
@@ -123,8 +137,11 @@ export const toItem = (certificate: Certificate, now = Date.now()): CertificateI
 		kind: own ? "own" : meta?.dnsChallenge ? "dns" : "http",
 		dnsProvider: meta?.dnsChallenge ? meta.dnsProvider : undefined,
 		keyType: meta?.keyType,
-		expires: state === "empty" ? null : expires,
-		renews: own || !expires ? null : new Date(expires.getTime() - RENEWS_BEFORE * DAY),
+		expires: state === "empty" || state === "pending" ? null : expires,
+		renews:
+			own || !expires || state === "pending" || state === "empty"
+				? null
+				: new Date(expires.getTime() - RENEWS_BEFORE * DAY),
 		days,
 		state,
 		hosts,
