@@ -1,8 +1,9 @@
 import { IconAlertTriangle, IconLoader2, IconLock } from "@tabler/icons-react";
 import { Fragment } from "react";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
+import { usePaneLink } from "src/shell/usePane";
 import { HostPile } from "./HostRefs";
 import { LifeBar, LifeText } from "./Life";
 import { type CertificateItem, needsFix } from "./lib/certificates";
@@ -17,6 +18,7 @@ export function Kind({ item }: { item: CertificateItem }) {
 
 /** One line per certificate. Opens its panel. */
 export function CertificateRow({ item, renewing }: { item: CertificateItem; renewing: boolean }) {
+	const link = usePaneLink();
 	const busy = renewing || item.state === "pending";
 	const { id, name, names, hosts } = item;
 	const broken = needsFix(item);
@@ -24,11 +26,11 @@ export function CertificateRow({ item, renewing }: { item: CertificateItem; rene
 	const others = names.filter((other) => other !== name);
 
 	return (
-		<Link
+		<NavLink
 			to={`/certificates/${id}`}
-			preventScrollReset
+			{...link}
 			className={cn(
-				"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 rounded-2xl px-3 py-3.5 transition-colors hover:bg-up",
+				"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 rounded-2xl px-3 py-3.5 transition-colors hover:bg-up aria-[current=page]:bg-up2",
 				COLUMNS,
 			)}
 		>
@@ -73,6 +75,6 @@ export function CertificateRow({ item, renewing }: { item: CertificateItem; rene
 			<span className="row-start-1 col-start-2 justify-self-end @2xl:col-start-3">
 				<HostPile hosts={hosts} />
 			</span>
-		</Link>
+		</NavLink>
 	);
 }

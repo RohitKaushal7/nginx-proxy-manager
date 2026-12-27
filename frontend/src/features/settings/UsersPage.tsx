@@ -1,17 +1,20 @@
 import { IconChevronRight } from "@tabler/icons-react";
-import { useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { type ReactNode, useState } from "react";
+import { NavLink, useParams } from "react-router-dom";
 import type { User } from "src/api/backend";
 import { Avatar } from "src/components/ui/avatar";
 import { Button } from "src/components/ui/button";
 import { FindAndAdd } from "src/components/ui/find-and-add";
+import { AccountCards } from "src/features/account/AccountPage";
 import { usePermissions } from "src/features/usePermissions";
 import { useUsers } from "src/hooks";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
 import { isAdmin } from "src/modules/Permissions";
 import { Loading, NoPermission } from "src/shell/Message";
+import { Pane } from "src/shell/Pane";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
+import { usePane, usePaneLink } from "src/shell/usePane";
 import { describeUser } from "./describeUser";
 import { toUserDraft } from "./lib/users";
 import { SettingsNav } from "./SettingsNav";
@@ -20,7 +23,7 @@ import { UserPanel } from "./UserPanel";
 /** Who can sign in to NPM, and what they can do there */
 export default function UsersPage() {
 	const { id } = useParams();
-	const navigate = useNavigate();
+	const pane = usePane("/settings/users");
 	const { me, roles } = usePermissions();
 	const admin = isAdmin(roles);
 	const { data, error, refetch, isLoading } = useUsers(["permissions"], { enabled: admin, retry: 1 });
@@ -34,10 +37,6 @@ export default function UsersPage() {
 	if (!admin) {
 		return <NoPermission />;
 	}
-	// Some things about yourself work in another way, such as the password
-	if (id && Number(id) === me.data?.id) {
-		return <Navigate to="/account" replace />;
-	}
 
 	const all = data ?? [];
 	const text = query.trim().toLowerCase();
@@ -49,11 +48,32 @@ export default function UsersPage() {
 		setOpened(found);
 	}
 	const chosen = found ?? (opened?.id === Number(id) ? opened : undefined);
-	const close = () => navigate("/settings/users", { replace: true, preventScrollReset: true });
+	const actions = { onClose: pane.close, onSaved: pane.saved, onDeleted: pane.leave };
+	let picked: ReactNode = null;
+	if (id === "new") {
+		picked = <UserPanel {...actions} />;
+	} else if (me.data && Number(id) === me.data.id) {
+		// Some things about yourself work in another way, such as the password
+		picked = (
+			<Pane
+				key={me.data.id}
+				onClose={pane.close}
+				title={<bdi>{me.data.name}</bdi>}
+				description={describeUser(toUserDraft(me.data))}
+			>
+				<AccountCards me={me.data} />
+			</Pane>
+		);
+	} else if (chosen) {
+		picked = (
+			<UserPanel key={pane.keyOf(chosen.id)} user={chosen} justSaved={pane.justSaved(chosen.id)} {...actions} />
+		);
+	}
 
 	return (
 		<SplitPage
 			glow="pw"
+			pane={picked}
 			aside={
 				<>
 					<SettingsNav />
@@ -101,7 +121,7 @@ export default function UsersPage() {
 					<ul className="grid gap-2.5">
 						{shown.map((user) => (
 							<li key={user.id}>
-								<Row user={user} isMe={user.id === me.data?.id} />
+								<Row user={user} isMe={user.id === me.data?.id} compact={!!picked} />
 							</li>
 						))}
 					</ul>
@@ -112,21 +132,20 @@ export default function UsersPage() {
 					</p>
 				) : null}
 			</div>
-			{id === "new" ? <UserPanel onClose={close} /> : null}
-			{chosen ? <UserPanel key={chosen.id} user={chosen} onClose={close} /> : null}
 		</SplitPage>
 	);
 }
 
-function Row({ user, isMe }: { user: User; isMe: boolean }) {
+function Row({ user, isMe, compact }: { user: User; isMe: boolean; compact: boolean }) {
+	const link = usePaneLink();
 	const off = user.isDisabled;
 	return (
-		<Link
-			to={isMe ? "/account" : `/settings/users/${user.id}`}
-			preventScrollReset={!isMe}
-			className="flex items-center gap-4 rounded-[18px] bg-up px-4 py-3.5 transition-colors hover:bg-up2 sm:px-5"
+		<NavLink
+			to={`/settings/users/${user.id}`}
+			{...link}
+			className="group flex items-center gap-4 rounded-[18px] bg-up px-4 py-3.5 transition-colors hover:bg-up2 aria-[current=page]:bg-up2 sm:px-5"
 		>
-			<Avatar name={user.name} className={cn(off && "opacity-50")} />
+			<Avatar name={user.name} className={cn("group-aria-[current=page]:bg-tile", off && "opacity-50")} />
 			<span className="min-w-0 flex-1">
 				<span className="flex flex-wrap items-baseline gap-x-2.5">
 					<bdi className={cn("wrap-anywhere font-semibold text-lg tracking-[-0.015em]", off && "text-mute")}>
@@ -136,10 +155,12 @@ function Row({ user, isMe }: { user: User; isMe: boolean }) {
 					{off ? <Tag id="ui.users.off" /> : null}
 				</span>
 				<bdi className="wrap-anywhere block text-mute">{user.email}</bdi>
-				<span className="mt-1 block">{describeUser(toUserDraft(user))}</span>
+				{compact ? null : <span className="mt-1 block">{describeUser(toUserDraft(user))}</span>}
 			</span>
-			<IconChevronRight size={18} aria-hidden="true" className="shrink-0 text-mute rtl:rotate-180" />
-		</Link>
+			{compact ? null : (
+				<IconChevronRight size={18} aria-hidden="true" className="shrink-0 text-mute rtl:rotate-180" />
+			)}
+		</NavLink>
 	);
 }
 

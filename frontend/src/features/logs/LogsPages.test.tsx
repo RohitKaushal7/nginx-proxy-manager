@@ -188,17 +188,21 @@ describe("ActivityPage", () => {
 	it("shows what changed, by name", async () => {
 		await show("/logs/activity");
 		fireEvent.click(screen.getByRole("link", { name: /Anna changed photos/ }));
-		const panel = within(await screen.findByRole("dialog"));
+		const panel = within(screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement);
 		expect(panel.getAllByRole("listitem")).toHaveLength(1);
 		expect(panel.getByRole("listitem")).toHaveTextContent(/Access listPublic/);
 		expect(await panel.findByText("family")).toBeVisible();
 		expect(panel.getByRole("link", { name: "Open" })).toHaveAttribute("href", "/hosts/proxy/5");
-		fireEvent.click(panel.getByRole("button", { name: "Close" }));
+		fireEvent.click(panel.getByRole("button", { name: "Back" }));
 		await waitFor(() => expect(router.state.location.pathname).toBe("/logs/activity"));
 	});
 
 	it("doesn't link to what is gone", async () => {
 		await show("/logs/activity/2");
-		expect(within(await screen.findByRole("dialog")).queryByRole("link", { name: "Open" })).toBeNull();
+		expect(
+			within(screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement).queryByRole("link", {
+				name: "Open",
+			}),
+		).toBeNull();
 	});
 });

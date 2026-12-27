@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { type AccessList, deleteAccessList } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
@@ -13,14 +13,15 @@ import { getLocale, intl, T } from "src/locale";
 import { ACCESS_LISTS, isAdmin, MANAGE, VIEW } from "src/modules/Permissions";
 import { Loading, NoPermission } from "src/shell/Message";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
-import { ListCard } from "./ListCard";
+import { usePane } from "src/shell/usePane";
+import { ListCard, ListRow } from "./ListCard";
 import { ListPanel } from "./ListPanel";
 import { type ListUses, usesOfList } from "./lib/lists";
 
 /** Every access list, who it lets in and what is behind it */
 export default function AccessPage() {
 	const { id } = useParams();
-	const navigate = useNavigate();
+	const pane = usePane("/access");
 	const { me, may, roles } = usePermissions();
 	const { lists, places, groups, proxyHosts, errors, isLoading, listsLoaded } = useHostMap();
 	const [query, setQuery] = useState("");
@@ -62,14 +63,32 @@ export default function AccessPage() {
 		setOpened(found);
 	}
 	const chosen = found ?? (opened?.id === Number(id) ? opened : undefined);
-	const close = () => navigate("/access", { replace: true, preventScrollReset: true });
 	const guarded = groups.filter(({ kind }) => kind === "list").flatMap(({ hosts }) => hosts).length;
 	// Without its lists the page has nothing to say about hosts
 	const failed = errors.filter(({ type }) => type !== "redirection" && type !== "stream" && type !== "dead");
 
+	const add = canEdit && id === "new" ? <ListPanel lists={all} onClose={pane.close} onSaved={pane.saved} /> : null;
+	const edit =
+		canEdit && chosen ? (
+			<EditPanel
+				key={pane.keyOf(Number(chosen.id))}
+				list={chosen}
+				lists={all}
+				uses={uses(chosen)}
+				complete={complete}
+				gone={!found}
+				justSaved={pane.justSaved(Number(chosen.id))}
+				onClose={pane.close}
+				onSaved={pane.saved}
+				onDeleted={pane.leave}
+			/>
+		) : null;
+	const picked = add ?? edit;
+
 	return (
 		<SplitPage
 			glow="ip"
+			pane={picked}
 			aside={
 				<>
 					<PageTitle
@@ -117,7 +136,17 @@ export default function AccessPage() {
 					</div>
 				) : null}
 				{shown.map((list) => {
-					const { paths, unseen } = uses(list);
+					const { hosts, paths, unseen } = uses(list);
+					if (picked) {
+						return (
+							<ListRow
+								key={list.id}
+								list={list}
+								places={places}
+								uses={hosts.length + paths.length + unseen}
+							/>
+						);
+					}
 					return (
 						<ListCard
 							key={list.id}
@@ -145,17 +174,6 @@ export default function AccessPage() {
 					</p>
 				) : null}
 			</div>
-			{canEdit && id === "new" ? <ListPanel lists={all} onClose={close} onSaved={close} /> : null}
-			{canEdit && chosen ? (
-				<EditPanel
-					list={chosen}
-					lists={all}
-					uses={uses(chosen)}
-					complete={complete}
-					gone={!found}
-					onClose={close}
-				/>
-			) : null}
 		</SplitPage>
 	);
 }
@@ -166,12 +184,15 @@ interface EditProps {
 	uses: ListUses;
 	complete: boolean;
 	gone: boolean;
+	justSaved: boolean;
 	onClose: () => void;
+	onSaved: (id: number) => void;
+	onDeleted: () => void;
 }
 
 const join = (parts: string[]) => new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(parts);
 
-function EditPanel({ list, lists, uses, complete, gone, onClose }: EditProps) {
+function EditPanel({ list, lists, uses, complete, gone, onDeleted, ...rest }: EditProps) {
 	const queryClient = useQueryClient();
 	const [asking, setAsking] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -183,7 +204,7 @@ function EditPanel({ list, lists, uses, complete, gone, onClose }: EditProps) {
 		setError(null);
 		try {
 			await deleteAccessList(Number(list.id));
-			onClose();
+			onDeleted();
 		} catch (failure) {
 			setError((failure as Error).message);
 			setBusy(false);
@@ -197,15 +218,13 @@ function EditPanel({ list, lists, uses, complete, gone, onClose }: EditProps) {
 	return (
 		<>
 			<ListPanel
-				key={list.id}
 				list={list}
 				lists={lists}
 				about={
 					<T id={count || complete ? "ui.list.edit.text" : "ui.list.edit.text.unknown"} data={{ count }} />
 				}
 				gone={gone}
-				onClose={onClose}
-				onSaved={onClose}
+				{...rest}
 				onDelete={() => setAsking(true)}
 			/>
 			<Confirm

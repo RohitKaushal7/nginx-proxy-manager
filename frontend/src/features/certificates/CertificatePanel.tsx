@@ -4,11 +4,11 @@ import { type ReactNode, useState } from "react";
 import { deleteCertificate, downloadCertificate } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
-import { Sheet } from "src/components/ui/sheet";
 import { OptionRow, Options } from "src/features/host/Option";
 import { Note } from "src/features/host/Step";
 import { useDnsProviders } from "src/hooks";
 import { intl, T } from "src/locale";
+import { Pane } from "src/shell/Pane";
 import { HostLinks } from "./HostRefs";
 import { LifeBar, LifeText, Scale } from "./Life";
 import { type CertificateItem, formatDay } from "./lib/certificates";
@@ -20,10 +20,11 @@ interface Props {
 	renewal?: Renewal;
 	onRenew: () => void;
 	onClose: () => void;
+	onDeleted: () => void;
 }
 
 /** Everything about one certificate, and what can be done with it */
-export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }: Props) {
+export function CertificatePanel({ item, canManage, renewal, onRenew, onClose, onDeleted }: Props) {
 	const { id, name, names, kind, state, hosts, createdOn, owner } = item;
 	const queryClient = useQueryClient();
 	const [asking, setAsking] = useState(false);
@@ -49,7 +50,7 @@ export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }:
 		setAsking(false);
 		run("delete", async () => {
 			await deleteCertificate(id);
-			onClose();
+			onDeleted();
 			for (const key of ["certificates", "certificate", "audit-logs"]) {
 				queryClient.invalidateQueries({ queryKey: [key] });
 			}
@@ -59,7 +60,7 @@ export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }:
 	const renewing = renewal?.state === "busy";
 
 	return (
-		<Sheet open onClose={onClose} title={<bdi className="wrap-anywhere">{name}</bdi>}>
+		<Pane onClose={onClose} title={<bdi className="wrap-anywhere">{name}</bdi>}>
 			{state === "empty" ? (
 				<Note tone="bad">
 					<T id="ui.cert.empty.long" />
@@ -190,7 +191,7 @@ export function CertificatePanel({ item, canManage, renewal, onRenew, onClose }:
 			>
 				<T id="ui.cert.delete.text" />
 			</Confirm>
-		</Sheet>
+		</Pane>
 	);
 }
 

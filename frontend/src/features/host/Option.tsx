@@ -3,9 +3,18 @@ import { Switch } from "src/components/ui/switch";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 
-/** Rows of options that belong together */
-export function Options({ children }: { children: ReactNode }) {
-	return <div className="mt-3.5 max-w-2xl divide-y divide-bg overflow-hidden rounded-2xl bg-up">{children}</div>;
+/** Rows of options that belong together. `inset` is for on a card. */
+export function Options({ inset, children }: { inset?: boolean; children: ReactNode }) {
+	return (
+		<div
+			className={cn(
+				"mt-3.5 max-w-2xl divide-y divide-bg overflow-hidden rounded-2xl bg-up",
+				inset && "max-w-none divide-up bg-bg",
+			)}
+		>
+			{children}
+		</div>
+	);
 }
 
 interface RowProps {

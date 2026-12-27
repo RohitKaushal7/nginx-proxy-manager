@@ -8,13 +8,14 @@ import { useDiscard } from "src/components/ui/discard";
 import { Field } from "src/components/ui/field";
 import { Input } from "src/components/ui/input";
 import { PasswordInput } from "src/components/ui/password-input";
-import { Sheet } from "src/components/ui/sheet";
 import { useKeepFocus } from "src/components/ui/useKeepFocus";
 import { useAuthState } from "src/context";
+import { Card } from "src/features/account/parts";
 import { Option, OptionRow, Options } from "src/features/host/Option";
 import { Note } from "src/features/host/Step";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
+import { Pane } from "src/shell/Pane";
 import { describeUser } from "./describeUser";
 import {
 	changesBetween,
@@ -33,11 +34,14 @@ import { Permissions } from "./Permissions";
 interface Props {
 	/** Leave out for a new one */
 	user?: User;
+	justSaved?: boolean;
 	onClose: () => void;
+	onSaved: (id: number) => void;
+	onDeleted: () => void;
 }
 
 /** Everything about someone who can sign in */
-export function UserPanel({ user, onClose }: Props) {
+export function UserPanel({ user, justSaved, onClose, onSaved, onDeleted }: Props) {
 	const id = useId();
 	const queryClient = useQueryClient();
 	const { loginAs } = useAuthState();
@@ -61,11 +65,8 @@ export function UserPanel({ user, onClose }: Props) {
 	useKeepFocus(busy);
 	const { close, question } = useDiscard({ dirty, busy, onClose });
 
-	const refresh = () => {
-		for (const key of ["users", "user", "audit-logs"]) {
-			queryClient.invalidateQueries({ queryKey: [key] });
-		}
-	};
+	const refresh = () =>
+		Promise.all(["users", "user", "audit-logs"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 
 	/** Runs something that takes the server a moment. Stays busy when it worked, because the panel goes away then. */
 	const run = async (action: () => Promise<unknown>, unfinished = () => false) => {
@@ -121,7 +122,8 @@ export function UserPanel({ user, onClose }: Props) {
 				if (password) {
 					await updateAuth(at.id, password);
 				}
-				onClose();
+				await refresh();
+				onSaved(at.id);
 			},
 			() => !user && stored.current.id !== null,
 		);
@@ -140,10 +142,10 @@ export function UserPanel({ user, onClose }: Props) {
 	});
 
 	return (
-		<Sheet
-			open
+		<Pane
 			onClose={close}
-			title={user ? <bdi className="wrap-anywhere">{user.name}</bdi> : <T id="ui.users.new" />}
+			saved={justSaved}
+			title={user ? <bdi>{user.name}</bdi> : <T id="ui.users.new" />}
 			description={describeUser(tidied)}
 			footer={
 				<div className="flex w-full flex-wrap items-center justify-end gap-3">
@@ -168,44 +170,57 @@ export function UserPanel({ user, onClose }: Props) {
 				</div>
 			}
 		>
-			<fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4">
-				<Field id={`${id}-name`} label="ui.users.name" problem={problem("name")}>
-					<Input maxLength={50} {...input("name")} />
-				</Field>
-				<Field id={`${id}-nickname`} label="ui.users.nickname" hint={<T id="ui.users.nickname.text" />}>
-					<Input maxLength={30} placeholder={tidied.name.split(/\s+/)[0]} {...input("nickname")} />
-				</Field>
-				<Field
-					id={`${id}-email`}
-					label="email-address"
-					hint={<T id="ui.users.email.text" />}
-					problem={problem("email") ?? problem("taken")}
-				>
-					<Input type="email" {...input("email")} />
-				</Field>
-				<Field
-					id={`${id}-password`}
-					label={user ? "ui.users.password.new" : "password"}
-					hint={<T id={user ? "ui.users.password.keep" : "ui.users.password.text"} />}
-					problem={problem("password")}
-				>
-					<PasswordInput
+			<fieldset disabled={busy} className="grid grid-cols-1 gap-4">
+				<Card title="ui.account.profile">
+					<div className="grid grid-cols-1 gap-4">
+						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+							<Field id={`${id}-name`} label="ui.users.name" problem={problem("name")}>
+								<Input className="bg-bg" maxLength={50} {...input("name")} />
+							</Field>
+							<Field
+								id={`${id}-nickname`}
+								label="ui.users.nickname"
+								hint={<T id="ui.users.nickname.text" />}
+							>
+								<Input
+									className="bg-bg"
+									maxLength={30}
+									placeholder={tidied.name.split(/\s+/)[0]}
+									{...input("nickname")}
+								/>
+							</Field>
+						</div>
+						<Field
+							id={`${id}-email`}
+							label="email-address"
+							hint={<T id="ui.users.email.text" />}
+							problem={problem("email") ?? problem("taken")}
+						>
+							<Input className="bg-bg" type="email" {...input("email")} />
+						</Field>
+					</div>
+				</Card>
+				<Card title="password" text={user ? "ui.users.password.keep" : "ui.users.password.text"}>
+					<Field
 						id={`${id}-password`}
-						autoComplete="new-password"
-						maxLength={64}
-						value={draft.password}
-						aria-invalid={wrong === "password" || undefined}
-						aria-describedby={wrong === "password" ? `${id}-password-problem` : undefined}
-						onChange={(e) => change({ password: e.target.value })}
-						onGenerate={(password) => change({ password })}
-					/>
-				</Field>
-
-				<section className="mt-3">
-					<h3 className="font-semibold text-lg tracking-[-0.015em]">
-						<T id="ui.users.permissions" />
-					</h3>
-					<Options>
+						label={user ? "ui.users.password.new" : "password"}
+						problem={problem("password")}
+					>
+						<PasswordInput
+							id={`${id}-password`}
+							className="bg-bg"
+							autoComplete="new-password"
+							maxLength={64}
+							value={draft.password}
+							aria-invalid={wrong === "password" || undefined}
+							aria-describedby={wrong === "password" ? `${id}-password-problem` : undefined}
+							onChange={(e) => change({ password: e.target.value })}
+							onGenerate={(password) => change({ password })}
+						/>
+					</Field>
+				</Card>
+				<Card title="ui.users.permissions">
+					<Options inset>
 						<Option
 							title="ui.users.admin"
 							text="ui.users.admin.text"
@@ -218,7 +233,7 @@ export function UserPanel({ user, onClose }: Props) {
 							}}
 						/>
 					</Options>
-					<p className="mt-4 mb-2 text-mute">
+					<p className="mt-5 mb-2 text-mute">
 						<T id="ui.users.visibility" />
 					</p>
 					<Permissions
@@ -227,37 +242,38 @@ export function UserPanel({ user, onClose }: Props) {
 						value={draft.permissions}
 						onChange={(permissions) => change({ permissions })}
 					/>
-				</section>
-
+				</Card>
 				{user ? (
-					<Options>
-						<Option
-							title="ui.users.can-sign-in"
-							text="ui.users.can-sign-in.text"
-							checked={draft.canSignIn}
-							onChange={(canSignIn) => change({ canSignIn })}
-						/>
-						<OptionRow
-							title="ui.users.sign-in-as"
-							text={
-								user.isDisabled
-									? "ui.users.sign-in-as.off"
-									: dirty
-										? "ui.users.sign-in-as.save"
-										: "ui.users.sign-in-as.text"
-							}
-							wide
-							action={
-								<Button
-									disabled={busy || dirty || user.isDisabled}
-									onClick={() => run(() => loginAs(user.id))}
-								>
-									<IconLogin2 size={16} aria-hidden="true" />
-									<T id="sign-in" />
-								</Button>
-							}
-						/>
-					</Options>
+					<Card title="ui.users.access">
+						<Options inset>
+							<Option
+								title="ui.users.can-sign-in"
+								text="ui.users.can-sign-in.text"
+								checked={draft.canSignIn}
+								onChange={(canSignIn) => change({ canSignIn })}
+							/>
+							<OptionRow
+								title="ui.users.sign-in-as"
+								text={
+									user.isDisabled
+										? "ui.users.sign-in-as.off"
+										: dirty
+											? "ui.users.sign-in-as.save"
+											: "ui.users.sign-in-as.text"
+								}
+								wide
+								action={
+									<Button
+										disabled={busy || dirty || user.isDisabled}
+										onClick={() => run(() => loginAs(user.id))}
+									>
+										<IconLogin2 size={16} aria-hidden="true" />
+										<T id="sign-in" />
+									</Button>
+								}
+							/>
+						</Options>
+					</Card>
 				) : null}
 			</fieldset>
 			{question}
@@ -271,7 +287,7 @@ export function UserPanel({ user, onClose }: Props) {
 						setAsking(false);
 						run(async () => {
 							await deleteUser(user.id);
-							onClose();
+							onDeleted();
 						});
 					}}
 					onCancel={() => setAsking(false)}
@@ -282,6 +298,6 @@ export function UserPanel({ user, onClose }: Props) {
 					</Note>
 				</Confirm>
 			) : null}
-		</Sheet>
+		</Pane>
 	);
 }

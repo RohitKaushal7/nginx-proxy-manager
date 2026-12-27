@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useBlocker } from "react-router-dom";
 import { T } from "src/locale";
+import { DONE } from "src/shell/usePane";
 import { Confirm } from "./confirm";
 
 interface Options {
@@ -8,8 +9,8 @@ interface Options {
 	dirty: boolean;
 	/** It has to stay open to tell how something went */
 	busy?: boolean;
-	/** The page behind it has something to lose too, so the Back button only closes the panel */
-	onPage?: boolean;
+	/** It is on top of a page that has something to lose too, so the Back button only closes the panel */
+	overlay?: boolean;
 	onClose: () => void;
 }
 
@@ -50,18 +51,17 @@ export function LeaveGuard({ busy = false, title = "ui.leave", text = "ui.leave.
 	);
 }
 
-/** For a panel with something to fill in: asks before it closes and loses that. Put `question` inside the panel. */
-export const useDiscard = ({
-	dirty,
-	busy = false,
-	onPage = false,
-	onClose,
-}: Options): { close: () => void; question: ReactNode } => {
+/** For something to fill in: asks before it closes or makes place for another, and loses that. Render `question`. */
+export const useDiscard = ({ dirty, busy = false, overlay, onClose }: Options) => {
 	const [asking, setAsking] = useState(false);
 	const guarded = dirty || busy;
 
 	useCloseWarning(guarded);
 
+	if (!overlay) {
+		// Closing goes to another address, so the guard sees it
+		return { close: onClose, question: guarded ? <PaneGuard busy={busy} /> : null };
+	}
 	return {
 		close: () => {
 			if (busy) {
@@ -76,26 +76,40 @@ export const useDiscard = ({
 		question: (
 			<>
 				<Question open={asking} onDiscard={onClose} onStay={() => setAsking(false)} />
-				{guarded ? <BackGuard busy={busy} onClose={onPage ? onClose : undefined} /> : null}
+				{guarded ? <BackGuard busy={busy} onClose={onClose} /> : null}
 			</>
 		),
 	};
 };
 
+/** Whatever takes the place of the pane: the next in the list, another page, or nothing */
+function PaneGuard({ busy }: { busy: boolean }) {
+	const blocker = useBlocker(
+		({ currentLocation, nextLocation, historyAction }) =>
+			currentLocation.pathname !== nextLocation.pathname &&
+			// The Back button can come by an address that was saved earlier
+			(historyAction === "POP" || nextLocation.state?.done !== DONE.done),
+	);
+	return (
+		<Question
+			busy={busy}
+			open={blocker.state === "blocked"}
+			onDiscard={() => blocker.proceed?.()}
+			onStay={() => blocker.reset?.()}
+		/>
+	);
+}
+
 /** The Back button of the browser closes the panel too */
-function BackGuard({ busy, onClose }: { busy: boolean; onClose?: () => void }) {
+function BackGuard({ busy, onClose }: { busy: boolean; onClose: () => void }) {
 	const blocker = useBlocker(({ historyAction }) => historyAction === "POP");
 	return (
 		<Question
 			busy={busy}
 			open={blocker.state === "blocked"}
 			onDiscard={() => {
-				if (onClose) {
-					blocker.reset?.();
-					onClose();
-				} else {
-					blocker.proceed?.();
-				}
+				blocker.reset?.();
+				onClose();
 			}}
 			onStay={() => blocker.reset?.()}
 		/>

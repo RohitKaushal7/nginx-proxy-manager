@@ -20,8 +20,6 @@ import { TwoFactor } from "./TwoFactor";
 /** Your own name, password and second factor */
 export default function AccountPage() {
 	const { data: me, error, refetch, isLoading } = useUser("me", { retry: 1 });
-	const [unsaved, setUnsaved] = useState(false);
-	const [codesShown, setCodesShown] = useState(false);
 
 	if (isLoading) {
 		return <Loading />;
@@ -41,13 +39,9 @@ export default function AccountPage() {
 				) : null
 			}
 		>
-			<div className="grid min-w-0 max-w-2xl content-start gap-4 lg:pt-6">
+			<div className="min-w-0 max-w-3xl lg:pt-6">
 				{me ? (
-					<>
-						<Profile me={me} onUnsaved={setUnsaved} />
-						<Password email={me.email} />
-						<TwoFactor onCodesShown={setCodesShown} />
-					</>
+					<AccountCards me={me} />
 				) : (
 					<LoadFailed
 						title={<T id="ui.error.user" />}
@@ -60,13 +54,26 @@ export default function AccountPage() {
 					/>
 				)}
 			</div>
+		</SplitPage>
+	);
+}
+
+/** What you can change about yourself. Each part is saved by itself. */
+export function AccountCards({ me }: { me: User }) {
+	const [unsaved, setUnsaved] = useState(false);
+	const [codesShown, setCodesShown] = useState(false);
+	return (
+		<div className="grid grid-cols-1 gap-4">
+			<Profile me={me} onUnsaved={setUnsaved} />
+			<Password email={me.email} />
+			<TwoFactor onCodesShown={setCodesShown} />
 			{/* There can only be one of these at a time. The codes can't be shown again. */}
 			{codesShown ? (
 				<LeaveGuard title="ui.2fa.leave" text="ui.2fa.leave.text" />
 			) : unsaved ? (
 				<LeaveGuard />
 			) : null}
-		</SplitPage>
+		</div>
 	);
 }
 

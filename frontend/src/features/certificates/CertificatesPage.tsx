@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Button } from "src/components/ui/button";
 import { FindAndAdd } from "src/components/ui/find-and-add";
 import { Note } from "src/features/host/Step";
@@ -10,6 +10,7 @@ import { intl, T } from "src/locale";
 import { CERTIFICATES, MANAGE, VIEW } from "src/modules/Permissions";
 import { Loading, NoPermission } from "src/shell/Message";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
+import { usePane } from "src/shell/usePane";
 import { AddPanel } from "./AddPanel";
 import { CertificatePanel } from "./CertificatePanel";
 import { CertificateRow, COLUMNS } from "./CertificateRow";
@@ -20,7 +21,7 @@ import { useRenewals } from "./useRenewals";
 /** Every certificate on a line of the next three months, the most urgent first */
 export default function CertificatesPage() {
 	const { id } = useParams();
-	const navigate = useNavigate();
+	const pane = usePane("/certificates");
 	const { me, may } = usePermissions();
 	const { data, error, isLoading, refetch } = useCertificates(
 		["owner", "proxy_hosts", "redirection_hosts", "dead_hosts", "streams"],
@@ -42,12 +43,24 @@ export default function CertificatesPage() {
 	const text = query.trim().toLowerCase();
 	const shown = items.filter((item) => item.search.includes(text));
 	const chosen = items.find((item) => item.id === Number(id));
-	const goTo = (path: string) => navigate(path, { replace: true, preventScrollReset: true });
-	const close = () => goTo("/certificates");
+
+	const add = canManage && id === "new" ? <AddPanel onClose={pane.close} onAdded={pane.saved} /> : null;
+	const details = chosen ? (
+		<CertificatePanel
+			key={chosen.id}
+			item={chosen}
+			canManage={canManage}
+			renewal={renewals[chosen.id]}
+			onRenew={() => renew(chosen.id)}
+			onClose={pane.close}
+			onDeleted={pane.leave}
+		/>
+	) : null;
 
 	return (
 		<SplitPage
 			glow="ok"
+			pane={add ?? details}
 			aside={
 				<>
 					<PageTitle title={<Title items={items} failed={!data} />}>
@@ -108,19 +121,6 @@ export default function CertificatesPage() {
 					</p>
 				) : null}
 			</div>
-			{canManage && id === "new" ? (
-				<AddPanel onClose={close} onAdded={(added) => goTo(`/certificates/${added}`)} />
-			) : null}
-			{chosen ? (
-				<CertificatePanel
-					key={chosen.id}
-					item={chosen}
-					canManage={canManage}
-					renewal={renewals[chosen.id]}
-					onRenew={() => renew(chosen.id)}
-					onClose={close}
-				/>
-			) : null}
 		</SplitPage>
 	);
 }

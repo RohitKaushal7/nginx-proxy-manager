@@ -61,7 +61,7 @@ const show = async (path = "/certificates") => {
 	await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull(), { timeout: 3000 });
 	await waitFor(() => expect(client.isFetching()).toBe(0));
 };
-const panel = () => within(screen.getByRole("dialog"));
+const panel = () => within(screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement);
 const button = (name: string | RegExp) => panel().getByRole("button", { name });
 const at = () => router.state.location.pathname;
 const drop = async (...files: [name: string, text: string][]) => {
@@ -127,7 +127,7 @@ describe("CertificatesPage", () => {
 		);
 		await show("/certificates/2");
 		fireEvent.click(button("Renew"));
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
 		expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Renewing…");
 		await act(async () => fail(new Error("Port 80 is closed")));
 		fireEvent.click(screen.getByRole("link", { name: /^late/ }));
@@ -139,7 +139,7 @@ describe("CertificatesPage", () => {
 		await show("/certificates/2");
 		expect(panel().queryByRole("button", { name: "Renew" })).toBeNull();
 		expect(panel().queryByRole("button", { name: "Download" })).toBeNull();
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
 		expect(screen.queryByRole("link", { name: "Add" })).toBeNull();
 	});
 
@@ -160,12 +160,25 @@ describe("CertificatesPage", () => {
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("You can't see this page");
 	});
 
+	it("closes with Escape, but not from a menu on top of it", async () => {
+		await show("/certificates/new");
+		const kind = panel().getByRole("radio", { name: "DNS record" });
+		fireEvent.click(kind);
+		await waitFor(() => expect(panel().getByRole("combobox")).toBeEnabled());
+		fireEvent.keyDown(panel().getByRole("combobox"), { key: "Enter" });
+		expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+		fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+		expect(at()).toBe("/certificates/new");
+		fireEvent.keyDown(kind, { key: "Escape" });
+		await waitFor(() => expect(at()).toBe("/certificates"));
+	});
+
 	it("puts the keyboard back when the panel closes", async () => {
 		await show();
 		const row = screen.getByRole("link", { name: /^late/ });
 		row.focus();
 		fireEvent.click(row);
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
 		await waitFor(() => expect(screen.getByRole("link", { name: /^late/ })).toHaveFocus());
 	});
 
@@ -235,7 +248,8 @@ describe("a new certificate", () => {
 		await show("/certificates/new");
 		domain("a.example.com");
 		fireEvent.click(button("Request certificate"));
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
+		fireEvent.click(screen.getByRole("button", { name: "Stay" }));
 		expect(panel().getByText(/can take a few minutes/)).toBeVisible();
 		await act(async () => fail(new Error("NXDOMAIN")));
 		expect(panel().getByRole("alert")).toHaveTextContent("NXDOMAIN");
@@ -309,7 +323,7 @@ describe("a new certificate", () => {
 	it("asks before throwing away what was filled in, also with the Back button", async () => {
 		await show("/certificates/new");
 		domain("a.example.com");
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
 		fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
 		expect(at()).toBe("/certificates/new");
 		await act(() => router.navigate(-1));

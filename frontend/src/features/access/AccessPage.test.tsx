@@ -82,7 +82,7 @@ const show = async (path = "/access") => {
 	await waitFor(() => expect(client.isFetching()).toBe(0));
 };
 const card = (name: string) => within(screen.getByRole("region", { name }));
-const panel = () => within(screen.getByRole("dialog"));
+const panel = () => within(screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement);
 const button = (name: string | RegExp) => panel().getByRole("button", { name });
 const type = (name: string, value: string) => fireEvent.change(panel().getByLabelText(name), { target: { value } });
 const at = () => router.state.location.pathname;
@@ -186,7 +186,7 @@ describe("AccessPage", () => {
 		fireEvent.click(button("Add an address"));
 		type("Address 1", " 192.168.1.0/24 ");
 		fireEvent.click(button("Save"));
-		await waitFor(() => expect(at()).toBe("/access"));
+		expect(await screen.findByText("Saved")).toBeVisible();
 		expect(api.updateAccessList).toHaveBeenCalledWith({
 			id: 1,
 			name: "family",
@@ -266,7 +266,8 @@ describe("AccessPage", () => {
 		await show("/access/1");
 		type("Name", "relatives");
 		fireEvent.click(button("Save"));
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
+		fireEvent.click(screen.getByRole("button", { name: "Stay" }));
 		expect(at()).toBe("/access/1");
 		await act(async () => fail(new Error("nginx refused it")));
 		expect(panel().getByRole("alert")).toHaveTextContent("nginx refused it");
@@ -307,7 +308,7 @@ describe("AccessPage", () => {
 		type("Username 1", "cleo");
 		type("Password 1", "secret");
 		fireEvent.click(button("Create list"));
-		await waitFor(() => expect(at()).toBe("/access"));
+		await waitFor(() => expect(at()).toBe("/access/9"));
 		expect(api.createAccessList.mock.calls[0][0]).toMatchObject({
 			name: "friends",
 			items: [{ username: "cleo", password: "secret" }],
@@ -320,16 +321,35 @@ describe("AccessPage", () => {
 		await act(() => router.navigate(-1));
 		expect(at()).toBe("/access/1");
 		fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-		fireEvent.click(button("Close"));
+		fireEvent.click(button("Back"));
 		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Close" }));
 		await waitFor(() => expect(at()).toBe("/access"));
 		expect(api.updateAccessList).not.toHaveBeenCalled();
 	});
 
+	it("shows the next one right away, but not over changes", async () => {
+		await show("/access/1");
+		const pick = (name: RegExp) => fireEvent.click(screen.getByRole("link", { name }));
+		pick(/^tailnet/);
+		await waitFor(() => expect(panel().getByLabelText("Name")).toHaveValue("tailnet"));
+		expect(screen.getByRole("link", { name: /^tailnet/ })).toHaveAttribute("aria-current", "page");
+		type("Name", "vpn");
+		pick(/^family/);
+		expect(screen.getByRole("alertdialog")).toHaveTextContent("Close without saving?");
+		fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+		expect(panel().getByLabelText("Name")).toHaveValue("vpn");
+		pick(/^family/);
+		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Close" }));
+		await waitFor(() => expect(panel().getByLabelText("Name")).toHaveValue("family"));
+		// However many were looked at, the browser goes back to where it came from
+		await act(() => router.navigate(-1));
+		expect(at()).toBe("/");
+	});
+
 	it("only shows the lists to those who can't change them", async () => {
 		api.getUser.mockResolvedValue({ id: 2, roles: [], permissions: { accessLists: "view" } });
 		await show("/access/1");
-		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 		expect(screen.queryByRole("link", { name: /Edit|New list/ })).toBeNull();
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("2 access lists");
 		expect(card("family").getByText(/Used by 2 hosts you can't see/)).toBeVisible();

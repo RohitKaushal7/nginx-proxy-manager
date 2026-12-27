@@ -1511,6 +1511,9 @@
 	"ui.page.status.503.text": {
 		"defaultMessage": "Search engines come back later. Good during maintenance."
 	},
+	"ui.pane.back": {
+		"defaultMessage": "Back"
+	},
 	"ui.password.generate": {
 		"defaultMessage": "Make one up"
 	},
@@ -2086,6 +2089,9 @@
 	},
 	"ui.users.about": {
 		"defaultMessage": "This is about NPM itself. Who gets in to your hosts is up to your access lists."
+	},
+	"ui.users.access": {
+		"defaultMessage": "Access to NPM"
 	},
 	"ui.users.admin": {
 		"defaultMessage": "Admin"

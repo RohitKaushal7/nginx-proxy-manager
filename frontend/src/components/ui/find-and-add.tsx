@@ -26,7 +26,7 @@ export function FindAndAdd({ value, onChange, label, add }: Props) {
 			/>
 			{add ? (
 				<Button asChild variant="solid" className="h-12.5 rounded-[14px]">
-					<Link to={add.to} preventScrollReset>
+					<Link to={add.to} preventScrollReset viewTransition>
 						<IconPlus size={18} aria-hidden="true" />
 						{add.label}
 					</Link>

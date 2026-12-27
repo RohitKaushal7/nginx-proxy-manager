@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { AuditLog } from "src/api/backend";
 import { Button } from "src/components/ui/button";
-import { Sheet } from "src/components/ui/sheet";
 import { LIST_PARTS } from "src/features/hosts/useHostMap";
 import { useAccessLists, useCertificates } from "src/hooks";
 import { intl, parseDate, T } from "src/locale";
+import { Pane } from "src/shell/Pane";
 import { changesOf, linkOf, nameOf, type Summary, toJson } from "./lib/activity";
 import { formatMoment } from "./lib/days";
 import { fieldName, sentence, typeName } from "./objects";
@@ -31,8 +31,7 @@ export function EntryPanel({ entry, all, onClose }: Props) {
 	const isUpdate = entry.action === "updated";
 
 	return (
-		<Sheet
-			open
+		<Pane
 			onClose={onClose}
 			title={<span className="wrap-anywhere">{sentence(entry, <bdi key="name">{nameOf(entry, all)}</bdi>)}</span>}
 			description={typeName(entry)}
@@ -93,7 +92,7 @@ export function EntryPanel({ entry, all, onClose }: Props) {
 					{toJson(entry.meta, intl.formatMessage({ id: "ui.activity.hidden" }))}
 				</pre>
 			</details>
-		</Sheet>
+		</Pane>
 	);
 }
 

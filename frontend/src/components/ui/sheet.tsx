@@ -29,7 +29,7 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
 					{...(description ? {} : { "aria-describedby": undefined })}
 					className={cn(
 						"sheet-in fixed inset-y-0 end-0 z-50 flex w-full flex-col border-s bg-bg shadow-2xl outline-none",
-						wide ? "max-w-3xl" : "max-w-lg",
+						wide ? "max-w-3xl" : "max-w-xl",
 					)}
 				>
 					<header className="flex items-start gap-4 px-5 pt-5 pb-3 sm:px-7 sm:pt-7">
@@ -45,7 +45,7 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
 							</Button>
 						</Dialog.Close>
 					</header>
-					<div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-7">{children}</div>
+					<div className="@container min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-7">{children}</div>
 					{footer ? (
 						<footer className="flex justify-end gap-2 border-t px-5 py-4 sm:px-7">{footer}</footer>
 					) : null}

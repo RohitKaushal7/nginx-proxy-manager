@@ -171,7 +171,7 @@ export function AccessStep(props: Props) {
 			) : null}
 			{adding ? (
 				<ListPanel
-					onPage
+					overlay
 					lists={[...lists.values()]}
 					onClose={() => setAdding(false)}
 					onSaved={(created) => {

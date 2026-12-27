@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { NavLink, useParams } from "react-router-dom";
 import { Button } from "src/components/ui/button";
 import { FindAndAdd } from "src/components/ui/find-and-add";
 import { usePermissions } from "src/features/usePermissions";
@@ -9,6 +9,7 @@ import { intl, parseDate, T } from "src/locale";
 import { isAdmin } from "src/modules/Permissions";
 import { Loading, NoPermission } from "src/shell/Message";
 import { LoadFailed, PageTitle, SplitPage } from "src/shell/SplitPage";
+import { usePane, usePaneLink } from "src/shell/usePane";
 import { DayName } from "./DayName";
 import { EntryPanel } from "./EntryPanel";
 import { LogsNav } from "./LogsNav";
@@ -22,7 +23,8 @@ const LIMIT = 100;
 /** Who changed what in NPM */
 export default function ActivityPage() {
 	const { id } = useParams();
-	const navigate = useNavigate();
+	const { close } = usePane("/logs/activity");
+	const link = usePaneLink();
 	const { me, roles } = usePermissions();
 	const admin = isAdmin(roles);
 	const { data, error, refetch, isLoading } = useAuditLogs(["user"], { enabled: admin, retry: 1 });
@@ -46,6 +48,7 @@ export default function ActivityPage() {
 	return (
 		<SplitPage
 			glow="ip"
+			pane={chosen ? <EntryPanel key={chosen.id} entry={chosen} all={all} onClose={close} /> : null}
 			aside={
 				<>
 					<LogsNav />
@@ -103,10 +106,10 @@ export default function ActivityPage() {
 										>
 											<ObjectIcon type={entry.objectType} size={18} />
 										</span>
-										<Link
+										<NavLink
 											to={`/logs/activity/${entry.id}`}
-											preventScrollReset
-											className="-mx-2 flex items-baseline gap-4 rounded-xl px-2 py-2.5 transition-colors hover:bg-up"
+											{...link}
+											className="-mx-2 flex items-baseline gap-4 rounded-xl px-2 py-2.5 transition-colors hover:bg-up aria-[current=page]:bg-up2"
 										>
 											<span className="wrap-anywhere min-w-0 flex-1">
 												{sentence(
@@ -120,7 +123,7 @@ export default function ActivityPage() {
 											<span className="shrink-0 text-mute text-sm">
 												{time ? formatClock(time, false) : ""}
 											</span>
-										</Link>
+										</NavLink>
 									</li>
 								);
 							})}
@@ -139,13 +142,6 @@ export default function ActivityPage() {
 					</p>
 				) : null}
 			</div>
-			{chosen ? (
-				<EntryPanel
-					entry={chosen}
-					all={all}
-					onClose={() => navigate("/logs/activity", { replace: true, preventScrollReset: true })}
-				/>
-			) : null}
 		</SplitPage>
 	);
 }

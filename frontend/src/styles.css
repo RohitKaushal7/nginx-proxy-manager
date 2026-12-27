@@ -84,6 +84,11 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* Otherwise the longest line inside makes it wider than the page */
+	fieldset {
+		min-width: 0;
+	}
+
 	button:not(:disabled),
 	[role="menuitem"] {
 		cursor: pointer;
@@ -156,6 +161,81 @@
 ::view-transition-group(host-name) {
 	animation-duration: 0.4s;
 	animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+/*
+ * Picking something from a list: the title goes out on one side, the list takes its place, and the pane comes in on the
+ * other side. The list is laid out anew, so it isn't stretched from its old size.
+ */
+:root {
+	--aside-out: -60%;
+	--pane-out: 20%;
+	--start: left;
+}
+
+:root[dir="rtl"] {
+	--aside-out: 60%;
+	--pane-out: -20%;
+	--start: right;
+}
+
+::view-transition-group(split-aside),
+::view-transition-group(split-list),
+::view-transition-group(split-pane) {
+	animation-duration: 0.34s;
+	animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+::view-transition-old(split-list) {
+	display: none;
+}
+
+/* On a phone the pane takes its place */
+::view-transition-old(split-list):only-child {
+	display: block;
+	animation-duration: 0.2s;
+}
+
+::view-transition-new(split-list) {
+	animation: none;
+	width: 100%;
+	height: 100%;
+	object-fit: none;
+	object-position: var(--start) top;
+}
+
+::view-transition-old(split-aside):only-child {
+	animation: aside-out 0.26s ease-in both;
+}
+
+::view-transition-new(split-aside):only-child {
+	animation: aside-out 0.34s cubic-bezier(0.3, 0.8, 0.2, 1) reverse both;
+}
+
+::view-transition-old(split-pane):only-child {
+	animation: pane-out 0.22s ease-in both;
+}
+
+::view-transition-new(split-pane):only-child {
+	animation: pane-out 0.34s cubic-bezier(0.3, 0.8, 0.2, 1) reverse both;
+}
+
+@keyframes aside-out {
+	/* Gone before the list gets there */
+	45% {
+		opacity: 0;
+	}
+	to {
+		opacity: 0;
+		transform: translateX(var(--aside-out));
+	}
+}
+
+@keyframes pane-out {
+	to {
+		opacity: 0;
+		transform: translateX(var(--pane-out));
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

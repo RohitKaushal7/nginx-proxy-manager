@@ -12,7 +12,6 @@ import { Button } from "src/components/ui/button";
 import { useDiscard } from "src/components/ui/discard";
 import { Input } from "src/components/ui/input";
 import { Pills } from "src/components/ui/pills";
-import { Sheet } from "src/components/ui/sheet";
 import { DomainsField } from "src/features/host/DomainsField";
 import { tidyDomains } from "src/features/host/lib/draft";
 import { newSite } from "src/features/host/lib/suggest";
@@ -20,6 +19,7 @@ import { type Problems, required, validateSite } from "src/features/host/lib/val
 import { NewCertificate } from "src/features/host/NewCertificate";
 import { FieldProblem } from "src/features/host/Step";
 import { intl, T } from "src/locale";
+import { Pane } from "src/shell/Pane";
 import { FilesField, type PickedFile } from "./FilesField";
 import { type CertificateFiles, sortFiles } from "./lib/pem";
 import { Reachability } from "./Reachability";
@@ -126,8 +126,7 @@ export function AddPanel({ onClose, onAdded }: Props) {
 	};
 
 	return (
-		<Sheet
-			open
+		<Pane
 			onClose={close}
 			title={<T id="ui.cert.new" />}
 			description={<T id={own ? "ui.cert.new.own" : "ui.cert.new.le"} />}
@@ -151,7 +150,7 @@ export function AddPanel({ onClose, onAdded }: Props) {
 			}
 		>
 			<div ref={body} style={{ "--tone": "var(--ok)" } as React.CSSProperties}>
-				<fieldset disabled={busy} className="contents">
+				<fieldset disabled={busy}>
 					<Pills<Source>
 						label={intl.formatMessage({ id: "ui.cert.new.source" })}
 						options={[
@@ -222,7 +221,7 @@ export function AddPanel({ onClose, onAdded }: Props) {
 				</fieldset>
 			</div>
 			{question}
-		</Sheet>
+		</Pane>
 	);
 }
 

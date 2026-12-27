@@ -1,14 +1,15 @@
 import { IconBan, IconCheck, IconKey, IconPencil, IconUser } from "@tabler/icons-react";
 import { type ReactNode, useId } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import type { AccessList, ProxyHost } from "src/api/backend";
 import { Button } from "src/components/ui/button";
-import { aboutList } from "src/features/hosts/describe";
+import { aboutList, GATES } from "src/features/hosts/describe";
 import { HostTile } from "src/features/hosts/HostTile";
 import { describeList, type HostItem } from "src/features/hosts/lib/groups";
-import type { Place } from "src/features/hosts/lib/reach";
+import { listReach, type Place } from "src/features/hosts/lib/reach";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
+import { usePaneLink } from "src/shell/usePane";
 import { GateDrawing } from "./GateDrawing";
 import { LoginPages } from "./LoginPages";
 
@@ -34,6 +35,7 @@ interface Props {
 /** An access list as a gate: who comes from where, what they get, and what is behind it */
 export function ListCard({ list, lists, places, hosts, paths, unseen, complete, owner, canEdit, canConfigure }: Props) {
 	const id = useId();
+	const link = usePaneLink();
 	const about = describeList(list);
 	const items = list.items ?? [];
 	const clients = list.clients ?? [];
@@ -66,7 +68,7 @@ export function ListCard({ list, lists, places, hosts, paths, unseen, complete, 
 					<Button asChild className="bg-(--tone)/12 hover:bg-(--tone)/22">
 						<Link
 							to={`/access/${list.id}`}
-							preventScrollReset
+							{...link}
 							aria-label={intl.formatMessage({ id: "ui.list.edit" }, { name: list.name })}
 						>
 							<IconPencil size={16} aria-hidden="true" />
@@ -154,6 +156,36 @@ export function ListCard({ list, lists, places, hosts, paths, unseen, complete, 
 				</div>
 			</div>
 		</section>
+	);
+}
+
+/** The same in one line, for when one of them is open next to it */
+export function ListRow({ list, places, uses }: { list: AccessList; places: Place[]; uses: number }) {
+	const link = usePaneLink();
+	const about = describeList(list);
+	const { icon: Icon } = GATES[listReach(list, places[0])];
+	return (
+		<NavLink
+			to={`/access/${list.id}`}
+			{...link}
+			style={{ "--tone": `var(--${about.tone})` } as React.CSSProperties}
+			className="flex items-center gap-3 rounded-2xl bg-(--tone)/7 px-3.5 py-3 transition-colors hover:bg-(--tone)/14 aria-[current=page]:bg-(--tone)/22"
+		>
+			<span
+				aria-hidden="true"
+				className="grid size-9 shrink-0 place-items-center rounded-full bg-(--tone)/18 text-(--tone)"
+			>
+				<Icon size={18} stroke={2.2} />
+			</span>
+			<span className="wrap-anywhere min-w-0">
+				<b className="block font-semibold text-[17px] leading-tight tracking-[-0.01em]">{list.name}</b>
+				<span className="text-mute text-sm">
+					<T {...aboutList({ ...about, list }, places)} />
+					{" · "}
+					<T id="ui.cert.hosts" data={{ count: uses }} />
+				</span>
+			</span>
+		</NavLink>
 	);
 }
 

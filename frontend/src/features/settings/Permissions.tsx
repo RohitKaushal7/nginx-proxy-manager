@@ -30,7 +30,7 @@ export function Permissions({ userId, admin, value, onChange }: Props) {
 			/>
 			{admin ? null : (
 				<>
-					<div className="mt-3.5 divide-y divide-bg overflow-hidden rounded-2xl bg-up">
+					<div className="mt-3.5 divide-y divide-up overflow-hidden rounded-2xl bg-bg">
 						{AREAS.map((area) => {
 							const label = intl.formatMessage({ id: `ui.users.area.title.${area}` });
 							const needed = leastOf(area, value) !== HIDDEN;
@@ -94,7 +94,7 @@ function ExtraHosts({ userId, value, onChange }: ExtraProps) {
 		return null;
 	}
 	return (
-		<fieldset className="mt-5" aria-describedby={`${id}-about`}>
+		<fieldset className="mt-6 min-w-0" aria-describedby={`${id}-about`}>
 			<legend className="font-semibold text-base">
 				<T id="ui.users.extra" data={{ count: value.length }} />
 			</legend>
@@ -108,14 +108,14 @@ function ExtraHosts({ userId, value, onChange }: ExtraProps) {
 			) : null}
 			{others.length > 8 ? (
 				<Input
-					className="mb-2 h-11 rounded-xl"
+					className="mb-2 h-11 rounded-xl bg-bg"
 					value={query}
 					aria-label={label}
 					placeholder={label}
 					onChange={(e) => setQuery(e.target.value)}
 				/>
 			) : null}
-			<div className="max-h-72 divide-y divide-bg overflow-y-auto rounded-2xl bg-up">
+			<div className="max-h-72 divide-y divide-up overflow-y-auto rounded-2xl bg-bg">
 				{shown.map((host) => (
 					<label
 						key={host.id}

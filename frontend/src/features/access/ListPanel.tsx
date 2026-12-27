@@ -16,6 +16,7 @@ import { describeList } from "src/features/hosts/lib/groups";
 import { getPlaces } from "src/features/hosts/lib/reach";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
+import { Pane, type PaneProps } from "src/shell/Pane";
 import { GateDrawing } from "./GateDrawing";
 import { unusedRules } from "./lib/lists";
 
@@ -91,15 +92,16 @@ interface Props {
 	about?: ReactNode;
 	/** Someone else deleted it while it was open */
 	gone?: boolean;
-	/** It opened on top of a page that is being edited itself */
-	onPage?: boolean;
+	/** On top of a page that is being edited itself, instead of in the pane */
+	overlay?: boolean;
+	justSaved?: boolean;
 	onClose: () => void;
 	onSaved: (id: number) => void;
 	onDelete?: () => void;
 }
 
 /** Makes an access list, or changes one, and shows right away who would get in */
-export function ListPanel({ list, lists, about, gone, onPage, onClose, onSaved, onDelete }: Props) {
+export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClose, onSaved, onDelete }: Props) {
 	const id = useId();
 	const queryClient = useQueryClient();
 	const [saved] = useState(() => toDraft(list));
@@ -119,7 +121,7 @@ export function ListPanel({ list, lists, about, gone, onPage, onClose, onSaved, 
 	const cleaned = clean(draft);
 	const change = (patch: Partial<ListDraft>) => setDraft({ ...draft, ...patch });
 	const text = (name: string, number: number) => intl.formatMessage({ id: `ui.list.${name}` }, { number });
-	const { close, question } = useDiscard({ dirty: !isSame(cleaned, clean(saved)), busy, onPage, onClose });
+	const { close, question } = useDiscard({ dirty: !isSame(cleaned, clean(saved)), busy, overlay, onClose });
 
 	const save = async () => {
 		const found = check(cleaned);
@@ -153,11 +155,12 @@ export function ListPanel({ list, lists, about, gone, onPage, onClose, onSaved, 
 		}
 	};
 
+	const Frame = overlay ? Overlay : Pane;
 	return (
-		<Sheet
-			open
+		<Frame
 			onClose={close}
-			title={list ? <T id="ui.list.edit" data={{ name: list.name }} /> : <T id="ui.list.new" />}
+			saved={justSaved}
+			title={list ? <bdi>{list.name}</bdi> : <T id="ui.list.new" />}
 			description={about ?? <T id="ui.list.new.text" />}
 			footer={
 				<div className="flex w-full flex-wrap items-center justify-end gap-3">
@@ -267,9 +270,12 @@ export function ListPanel({ list, lists, about, gone, onPage, onClose, onSaved, 
 				</div>
 			) : null}
 			{question}
-		</Sheet>
+		</Frame>
 	);
 }
+
+/** The same in a panel on top of the page */
+const Overlay = ({ saved: _, ...props }: PaneProps) => <Sheet open {...props} />;
 
 /** Who gets in with the rules as they are now, before anything is saved */
 function Preview({ draft, lists }: { draft: ListDraft; lists: AccessList[] }) {

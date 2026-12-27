@@ -70,7 +70,7 @@ function DnsFields({ meta, onChange, problems }: Pick<Props, "meta" | "onChange"
 	const credentials = problems["meta.dnsProviderCredentials"];
 
 	return (
-		<div className="mt-3 grid gap-4">
+		<div className="mt-3 grid grid-cols-1 gap-4">
 			{error ? <Note tone="bad">{error.message}</Note> : null}
 			<div>
 				<label htmlFor={`${id}-provider`} className="mb-1.5 block text-mute text-sm">

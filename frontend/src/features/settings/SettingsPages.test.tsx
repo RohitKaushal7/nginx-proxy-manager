@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 	updateAuth: vi.fn(),
 	setPermissions: vi.fn(),
 	deleteUser: vi.fn(),
+	get2FAStatus: vi.fn(),
 	getSetting: vi.fn(),
 	updateSetting: vi.fn(),
 }));
@@ -70,7 +71,8 @@ const show = async (path: string) => {
 	await screen.findByRole("heading", { level: 1, hidden: true }, { timeout: 4000 });
 	await waitFor(() => expect(client.isFetching()).toBe(0));
 };
-const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const type = (name: string, value: string) =>
+	fireEvent.change(screen.getByLabelText(name, { selector: "input" }), { target: { value } });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const at = () => router.state.location.pathname;
 
@@ -81,10 +83,15 @@ beforeEach(() => {
 		{ id: 5, ownerUserId: 1, domainNames: ["photos.example.com"], forwardHost: "immich", forwardPort: 2283 },
 		{ id: 6, ownerUserId: 3, domainNames: ["anna.example.com"], forwardHost: "blog", forwardPort: 80 },
 	] as unknown as ProxyHost[]);
-	api.createUser.mockResolvedValue({ ...anna, id: 9, permissions: { visibility: "user", ...all } });
+	api.createUser.mockImplementation(async (user) => {
+		const made = { ...anna, ...user, id: 9, permissions: { visibility: "user", ...all } };
+		api.getUsers.mockResolvedValue([admin, anna, made]);
+		return made;
+	});
 	for (const answer of [api.updateUser, api.updateAuth, api.setPermissions, api.deleteUser]) {
 		answer.mockResolvedValue(true);
 	}
+	api.get2FAStatus.mockResolvedValue({ enabled: false, backupCodesRemaining: 0 });
 	api.getSetting.mockResolvedValue({ id: "default-site", value: "congratulations", meta: {} });
 	api.updateSetting.mockImplementation(async (setting) => setting);
 });
@@ -104,7 +111,7 @@ describe("UsersPage", () => {
 		);
 		expect(first).toHaveTextContent("Only what they add themselves.");
 		expect(second).toHaveTextContent(/RosaYou.*Admin: sees and changes everything/);
-		expect(within(second).getByRole("link")).toHaveAttribute("href", "/account");
+		expect(within(second).getByRole("link")).toHaveAttribute("href", "/settings/users/1");
 	});
 
 	it("adds someone, and gives them what was picked before they can sign in", async () => {
@@ -118,7 +125,7 @@ describe("UsersPage", () => {
 		expect(screen.getByText(/needs 8 to 64/)).toBeVisible();
 		expect(api.createUser).not.toHaveBeenCalled();
 		click("Make one up");
-		const password = (screen.getByLabelText("Password") as HTMLInputElement).value;
+		const password = (screen.getByLabelText("Password", { selector: "input" }) as HTMLInputElement).value;
 		expect(password).toHaveLength(20);
 
 		fireEvent.click(
@@ -126,7 +133,7 @@ describe("UsersPage", () => {
 		);
 		fireEvent.click(screen.getByRole("checkbox", { name: /photos/ }));
 		click("Add");
-		await waitFor(() => expect(at()).toBe("/settings/users"));
+		await waitFor(() => expect(at()).toBe("/settings/users/9"));
 		// NPM gives the permissions to the wrong user when the password comes along
 		expect(api.createUser).toHaveBeenCalledWith({
 			name: "Ben Okri",
@@ -154,7 +161,7 @@ describe("UsersPage", () => {
 		click("Add");
 		expect(await screen.findByRole("alert")).toHaveTextContent(/They were added, but.*No luck/);
 		click("Add");
-		await waitFor(() => expect(at()).toBe("/settings/users"));
+		await waitFor(() => expect(at()).toBe("/settings/users/9"));
 		expect(api.createUser).toHaveBeenCalledTimes(1);
 		expect(api.updateAuth).toHaveBeenCalledTimes(2);
 	});
@@ -169,7 +176,7 @@ describe("UsersPage", () => {
 		// The page looks like it did at first, but the server has an admin now
 		fireEvent.click(admin);
 		click("Save");
-		await waitFor(() => expect(at()).toBe("/settings/users"));
+		expect(await screen.findByText("Saved")).toBeVisible();
 		expect(api.updateUser).toHaveBeenLastCalledWith({ id: 3, roles: [] });
 	});
 
@@ -191,7 +198,7 @@ describe("UsersPage", () => {
 		fireEvent.click(screen.getByRole("switch", { name: "Admin" }));
 		expect(screen.queryByRole("radiogroup", { name: "Streams" })).toBeNull();
 		click("Save");
-		await waitFor(() => expect(at()).toBe("/settings/users"));
+		expect(await screen.findByText("Saved")).toBeVisible();
 		expect(api.updateUser).toHaveBeenCalledWith({ id: 3, roles: ["admin"] });
 		expect(api.setPermissions.mock.calls[0][1].visibility).toBe("all");
 		expect(api.updateAuth).not.toHaveBeenCalled();
@@ -206,7 +213,7 @@ describe("UsersPage", () => {
 	it("asks before it deletes someone, or loses changes", async () => {
 		await show("/settings/users/3");
 		type("Name", "Anna B");
-		click("Close");
+		click("Back");
 		expect(screen.getByRole("alertdialog")).toHaveTextContent("Close without saving?");
 		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Keep editing" }));
 		click("Delete");
@@ -225,9 +232,11 @@ describe("UsersPage", () => {
 		await waitFor(() => expect(auth.loginAs).toHaveBeenCalledWith(3));
 	});
 
-	it("sends you to your own page for your own account", async () => {
+	it("shows your own account in its own way", async () => {
 		await show("/settings/users/1");
-		await waitFor(() => expect(at()).toBe("/account"));
+		expect(screen.getByLabelText("Current password")).toBeVisible();
+		expect(screen.queryByRole("switch", { name: "Admin" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
 	});
 
 	it("is only for admins", async () => {
