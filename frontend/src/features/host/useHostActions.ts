@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { type ChosenIcon, withIcon } from "src/features/hosts/lib/appIcon";
 import { type CertificateDraft, withoutRequest } from "./lib/draft";
 import type { AnyHost, Kind } from "./lib/kinds";
 import type { HostId } from "./useHostData";
@@ -165,6 +166,19 @@ export const useHostActions = <H extends AnyHost, D extends CertificateDraft>(op
 				await kind.toggle(Number(id), enabled);
 				store(await kind.get(Number(id)));
 			}),
+		/** Right away, because it has nothing to do with how the host works. What is being edited stays as it is. */
+		setIcon: async (icon: ChosenIcon): Promise<string | null> => {
+			try {
+				const { meta } = await kind.get(Number(id));
+				await kind.update({ id, meta: withIcon(meta, icon) });
+				store(await kind.get(Number(id)));
+				return null;
+			} catch (error) {
+				return messageOf(error);
+			} finally {
+				refresh();
+			}
+		},
 		remove: () =>
 			run(async () => {
 				await kind.remove(Number(id));

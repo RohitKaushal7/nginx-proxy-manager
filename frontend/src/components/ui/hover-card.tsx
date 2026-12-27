@@ -11,7 +11,7 @@ interface Props {
 export function HoverCard({ children, card }: Props) {
 	const [open, setOpen] = useState(false);
 	return (
-		<Radix.Root open={open} onOpenChange={setOpen} openDelay={350} closeDelay={120}>
+		<Radix.Root open={open} onOpenChange={setOpen} openDelay={350} closeDelay={250}>
 			<Radix.Trigger asChild onClick={() => setOpen(false)}>
 				{children}
 			</Radix.Trigger>

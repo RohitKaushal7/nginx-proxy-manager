@@ -5,6 +5,8 @@ import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Select } from "src/components/ui/select";
 import { AppIcon } from "src/features/hosts/AppIcon";
+import type { HostItem } from "src/features/hosts/lib/groups";
+import { useHostMap } from "src/features/hosts/useHostMap";
 import { usePermissions } from "src/features/usePermissions";
 import { useLogSources } from "src/hooks";
 import { cn } from "src/lib/utils";
@@ -23,6 +25,13 @@ export default function TrafficPage() {
 	const { me, roles } = usePermissions();
 	const admin = isAdmin(roles);
 	const { data, error, refetch, isLoading } = useLogSources({ enabled: admin, retry: 1 });
+
+	// Only for their icons
+	const known = new Map(
+		useHostMap()
+			.groups.flatMap(({ hosts }) => hosts)
+			.map((host) => [`${host.type}-${host.id}`, host]),
+	);
 
 	if (me.isLoading || isLoading) {
 		return <Loading />;
@@ -63,7 +72,7 @@ export default function TrafficPage() {
 						/>
 						{chosen ? <ToHost item={chosen} /> : null}
 					</div>
-					<Sources groups={groups} chosen={wanted?.id} />
+					<Sources groups={groups} known={known} chosen={wanted?.id} />
 				</>
 			}
 		>
@@ -82,7 +91,13 @@ export default function TrafficPage() {
 				{wanted ? (
 					<>
 						<header className={cn("flex items-center gap-3.5", chosen && "max-lg:hidden")}>
-							{chosen ? <SourceIcon item={chosen} className="size-12 rounded-[14px] text-xl" /> : null}
+							{chosen ? (
+								<SourceIcon
+									item={chosen}
+									host={known.get(chosen.source.id)}
+									className="size-12 rounded-[14px] text-xl"
+								/>
+							) : null}
 							<div className="min-w-0 flex-1">
 								<h2 className="wrap-anywhere font-semibold text-2xl leading-tight tracking-[-0.03em]">
 									{chosen ? (
@@ -124,9 +139,23 @@ function ToHost({ item: { source } }: { item: NamedSource }) {
 
 const SERVER_ICONS = { system: IconServer, letsencrypt: IconCertificate };
 
-function SourceIcon({ item: { source, name }, className }: { item: NamedSource; className?: string }) {
+interface SourceIconProps {
+	item: NamedSource;
+	host?: HostItem;
+	className?: string;
+}
+
+function SourceIcon({ item: { source, name }, host, className }: SourceIconProps) {
 	if ("hostId" in source && source.hostType !== "stream") {
-		return <AppIcon name={name.replace(/^\*\./, "")} domain={name} className={className} />;
+		return (
+			<AppIcon
+				name={name.replace(/^\*\./, "")}
+				domain={name}
+				forwardHost={host?.forwardHost}
+				icon={host?.icon}
+				className={className}
+			/>
+		);
 	}
 	const Icon = "hostId" in source ? IconArrowsLeftRight : SERVER_ICONS[source.id];
 	return (
@@ -139,8 +168,14 @@ function SourceIcon({ item: { source, name }, className }: { item: NamedSource; 
 	);
 }
 
+interface SourcesProps {
+	groups: SourceGroup[];
+	known: Map<string, HostItem>;
+	chosen?: string;
+}
+
 /** Beside the log on wide screens. Smaller ones have a menu instead. */
-function Sources({ groups, chosen }: { groups: SourceGroup[]; chosen?: string }) {
+function Sources({ groups, known, chosen }: SourcesProps) {
 	const [query, setQuery] = useState("");
 	const text = query.trim().toLowerCase();
 	const shown = groups
@@ -181,7 +216,11 @@ function Sources({ groups, chosen }: { groups: SourceGroup[]; chosen?: string })
 											item.source.id === chosen ? "bg-up2" : "hover:bg-up",
 										)}
 									>
-										<SourceIcon item={item} className="size-7 rounded-lg text-sm" />
+										<SourceIcon
+											item={item}
+											host={known.get(item.source.id)}
+											className="size-7 rounded-lg text-sm"
+										/>
 										<bdi className="min-w-0 truncate">{item.name}</bdi>
 									</NavLink>
 								</li>

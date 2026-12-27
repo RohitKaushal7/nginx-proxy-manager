@@ -1,5 +1,6 @@
 import type { AccessList, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
 import { decidesAccess } from "./accessConfig";
+import { type ChosenIcon, chosenIcon } from "./appIcon";
 import { describePage, readPages } from "./page";
 import { hostReach, listReach, mainListId, type Place } from "./reach";
 import { customPaths, hostAndPort, joinPort, mainDestination, type Security, securityOf, toUrl } from "./url";
@@ -37,6 +38,8 @@ export interface HostItem {
 	search: string;
 	/** Host it goes to, which often names the app */
 	forwardHost?: string;
+	/** Picked by hand */
+	icon?: ChosenIcon;
 	proxy?: ProxyHost;
 }
 
@@ -118,6 +121,7 @@ const toItem = (
 		to,
 		target,
 		forwardHost,
+		icon: chosenIcon(host),
 		paths: [],
 		security:
 			type === "stream"

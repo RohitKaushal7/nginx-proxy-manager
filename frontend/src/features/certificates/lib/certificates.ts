@@ -1,4 +1,5 @@
 import type { Certificate, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
+import { type ChosenIcon, chosenIcon } from "src/features/hosts/lib/appIcon";
 import type { HostType } from "src/features/hosts/lib/groups";
 import { getLocale, parseDate } from "src/locale";
 import { type CertificateInfo, readCertificate } from "./pem";
@@ -37,6 +38,7 @@ export interface CertificateHost {
 	/** Its first domain, or the port of a stream */
 	name: string;
 	forwardHost?: string;
+	icon?: ChosenIcon;
 }
 
 /**
@@ -77,6 +79,7 @@ const hostsOf = (certificate: Certificate & { streams?: Stream[] }): Certificate
 			id: host.id,
 			name: host.domainNames?.[0] ?? `#${host.id}`,
 			forwardHost: "forwardHost" in host ? host.forwardHost : undefined,
+			icon: chosenIcon(host),
 		});
 	return [
 		...(certificate.proxyHosts ?? []).map(site("proxy")),

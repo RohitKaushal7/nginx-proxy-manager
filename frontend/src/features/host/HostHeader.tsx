@@ -3,9 +3,11 @@ import { useState } from "react";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
 import { AppIcon } from "src/features/hosts/AppIcon";
+import type { ChosenIcon } from "src/features/hosts/lib/appIcon";
 import type { HostType } from "src/features/hosts/lib/groups";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
+import { IconPicker } from "./IconPicker";
 import { LogsPanel } from "./LogsPanel";
 
 // Fits all four on one line. On a phone they are bigger, with the name below the icon.
@@ -27,26 +29,53 @@ interface Props {
 	canManage: boolean;
 	isAdmin: boolean;
 	busy: boolean;
+	icon: ChosenIcon;
+	onIcon: (icon: ChosenIcon) => void;
 	onToggle: () => void;
 	onDelete: () => void;
 }
 
 /** Name and icon of the host, and what can be done with it as a whole */
 export function HostHeader(props: Props) {
-	const { type, title, forwardHost, host, savedTitle, site, canManage, isAdmin, busy, onToggle, onDelete } = props;
+	const {
+		type,
+		title,
+		forwardHost,
+		host,
+		savedTitle,
+		site,
+		canManage,
+		isAdmin,
+		busy,
+		icon,
+		onIcon,
+		onToggle,
+		onDelete,
+	} = props;
 	const [showing, setShowing] = useState<"logs" | "delete" | null>(null);
 	const name = title.startsWith("*.") ? title : title.split(".")[0];
+
+	const picture = (
+		<AppIcon
+			name={name}
+			forwardHost={forwardHost}
+			domain={title}
+			icon={icon}
+			className="size-16 rounded-[18px] text-3xl sm:size-19 lg:size-26 lg:rounded-[27px] lg:text-[44px]"
+		/>
+	);
 
 	return (
 		<div>
 			<div className="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-5">
 				<div style={{ viewTransitionName: "host-icon" }}>
-					<AppIcon
-						name={name}
-						forwardHost={forwardHost}
-						domain={title}
-						className="size-16 rounded-[18px] text-3xl sm:size-19 lg:size-26 lg:rounded-[27px] lg:text-[44px]"
-					/>
+					{host && canManage ? (
+						<IconPicker name={name} forwardHost={forwardHost} domain={title} value={icon} onChange={onIcon}>
+							{picture}
+						</IconPicker>
+					) : (
+						picture
+					)}
 				</div>
 				<h1
 					style={{ viewTransitionName: "host-name" }}

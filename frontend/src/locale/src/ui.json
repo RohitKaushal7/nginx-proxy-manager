@@ -992,6 +992,27 @@
 	"ui.host.turn-on": {
 		"defaultMessage": "Turn on"
 	},
+	"ui.icon.auto": {
+		"defaultMessage": "By name"
+	},
+	"ui.icon.auto.found": {
+		"defaultMessage": "Found this one"
+	},
+	"ui.icon.auto.none": {
+		"defaultMessage": "Found none"
+	},
+	"ui.icon.change": {
+		"defaultMessage": "Change the icon"
+	},
+	"ui.icon.find": {
+		"defaultMessage": "Find an app"
+	},
+	"ui.icon.letter": {
+		"defaultMessage": "Just the letter"
+	},
+	"ui.icon.nothing": {
+		"defaultMessage": "No app by that name. Try a shorter one, or use the letter."
+	},
 	"ui.language": {
 		"defaultMessage": "Language"
 	},

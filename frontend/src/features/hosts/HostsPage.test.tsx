@@ -261,6 +261,9 @@ describe("HostsPage", () => {
 		fireEvent.focus(await tile(/^photos/, "family"));
 		const card = (await screen.findByText("http://pics.example.com")).closest("[data-side]");
 		expect(card).toHaveTextContent("http://photos.ts.example.com");
+		const link = within(card as HTMLElement).getByRole("link", { name: "http://pics.example.com" });
+		expect(link).toHaveAttribute("href", "http://pics.example.com");
+		expect(link).toHaveAttribute("target", "_blank");
 		expect(card).toHaveTextContent("/api → http://api:81");
 		expect(card).toHaveTextContent("http://photos:80");
 		expect(card).toHaveTextContent("family Anyone with a login");

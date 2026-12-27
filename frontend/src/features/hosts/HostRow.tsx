@@ -32,6 +32,7 @@ export function HostRow({ host, lists, place }: HostProps) {
 		>
 			<span className="@max-xl:row-span-2" style={moving ? { viewTransitionName: "host-icon" } : undefined}>
 				<AppIcon
+					icon={host.icon}
 					name={name}
 					forwardHost={host.forwardHost}
 					domain={domains[0]}

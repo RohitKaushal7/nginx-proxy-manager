@@ -8,6 +8,10 @@ import ActivityPage from "./ActivityPage";
 import TrafficPage from "./TrafficPage";
 
 const api = vi.hoisted(() => ({
+	getProxyHosts: vi.fn(),
+	getRedirectionHosts: vi.fn(),
+	getStreams: vi.fn(),
+	getDeadHosts: vi.fn(),
 	getUser: vi.fn(),
 	getLogSources: vi.fn(),
 	getLogTail: vi.fn(),
@@ -56,6 +60,15 @@ const show = async (path: string) => {
 const rows = () => screen.queryAllByRole("button", { name: /GET|Info|Error/ }).map((row) => row.textContent);
 
 beforeEach(() => {
+	for (const list of [
+		api.getProxyHosts,
+		api.getRedirectionHosts,
+		api.getStreams,
+		api.getDeadHosts,
+		api.getAccessLists,
+	]) {
+		list.mockResolvedValue([]);
+	}
 	api.getUser.mockResolvedValue({ id: 1, roles: ["admin"], permissions: {} } as unknown as User);
 	api.getLogSources.mockResolvedValue({
 		system: {},

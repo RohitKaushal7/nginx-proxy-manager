@@ -80,6 +80,8 @@ export function EditorPage(props: Props) {
 						canManage={!viewOnly}
 						isAdmin={editor.isAdmin}
 						busy={busy}
+						icon={editor.icon}
+						onIcon={editor.setIcon}
 						onToggle={editor.toggle}
 						onDelete={editor.remove}
 					/>

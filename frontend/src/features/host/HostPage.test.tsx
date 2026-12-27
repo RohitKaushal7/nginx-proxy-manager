@@ -551,6 +551,38 @@ describe("HostPage", () => {
 		});
 	});
 
+	it("changes the icon at once, and leaves everything else alone", async () => {
+		await show();
+		type(field("Host"), "edited");
+		api.updateProxyHost.mockImplementation(async ({ meta }) => {
+			api.getProxyHost.mockResolvedValue(host({ meta }));
+		});
+		const pickIcon = async (name: string | RegExp) => {
+			fireEvent.click(screen.getByRole("button", { name: "Change the icon" }));
+			fireEvent.click(await screen.findByRole("button", { name }));
+		};
+		fireEvent.click(screen.getByRole("button", { name: "Change the icon" }));
+		fireEvent.change(await screen.findByRole("searchbox", { name: "Find an app" }), { target: { value: "plex" } });
+		fireEvent.click(await screen.findByRole("button", { name: "plex" }));
+		await waitFor(() =>
+			expect(api.updateProxyHost).toHaveBeenLastCalledWith({
+				id: 5,
+				meta: { nginxOnline: true, nginxErr: null, icon: "plex" },
+			}),
+		);
+		await waitFor(() =>
+			expect(document.querySelector("h1")?.parentElement?.querySelector("img")?.src).toContain("plex"),
+		);
+		await pickIcon("Just the letter");
+		await waitFor(() => expect(api.updateProxyHost.mock.lastCall?.[0].meta.icon).toBe(""));
+		await waitFor(() => expect(document.querySelector("h1")?.parentElement?.querySelector("img")).toBeNull());
+		await pickIcon(/^By name/);
+		await waitFor(() => expect(api.updateProxyHost.mock.lastCall?.[0].meta).not.toHaveProperty("icon"));
+		// Still being edited
+		expect(field("Host")).toHaveValue("edited");
+		expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+	});
+
 	it("says who added it, and when", async () => {
 		api.getProxyHost.mockResolvedValue(host({ createdOn: "2026-12-01 10:00:00", owner: { name: "Rosa" } as User }));
 		await show();

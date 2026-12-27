@@ -32,6 +32,7 @@ export function HostCard({ host, lists, place }: HostProps) {
 		<div style={{ "--tone": `var(--${toneOf(listId, lists)})` } as React.CSSProperties}>
 			<div className="flex items-center gap-3 px-4 pt-4 pb-3">
 				<AppIcon
+					icon={host.icon}
 					name={name}
 					forwardHost={host.forwardHost}
 					domain={domains[0]}
@@ -51,6 +52,7 @@ export function HostCard({ host, lists, place }: HostProps) {
 			<div className="px-4 pb-4">
 				<RouteLines
 					arrives={works && reach !== "closed" && reach !== "unknown"}
+					isLive={(domain) => works && security !== null && !domain.includes("*")}
 					route={{
 						from: domains.length ? domains : [name],
 						security,

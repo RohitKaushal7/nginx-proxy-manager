@@ -24,6 +24,7 @@ function HostIcon({ host, className }: { host: CertificateHost; className?: stri
 			name={host.name}
 			domain={host.name}
 			forwardHost={host.forwardHost}
+			icon={host.icon}
 			className={cn("text-sm", className)}
 		/>
 	);

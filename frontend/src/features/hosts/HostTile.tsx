@@ -33,7 +33,13 @@ export function HostTile({ host, lists, place }: HostProps) {
 				)}
 			>
 				<span style={moving ? { viewTransitionName: "host-icon" } : undefined}>
-					<AppIcon name={name} forwardHost={host.forwardHost} domain={domains[0]} className="max-sm:size-8" />
+					<AppIcon
+						icon={host.icon}
+						name={name}
+						forwardHost={host.forwardHost}
+						domain={domains[0]}
+						className="max-sm:size-8"
+					/>
 				</span>
 				<span className="min-w-0 leading-tight">
 					<span className="flex gap-1.5">

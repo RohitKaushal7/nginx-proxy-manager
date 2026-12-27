@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate, useSearchParams } from "react-router-dom";
+import { type ChosenIcon, chosenIcon, withIcon } from "src/features/hosts/lib/appIcon";
 import { intl } from "src/locale";
 import { type CertificateDraft, isEqual, isSame, onlyChanges, tlsOf } from "./lib/draft";
 import type { StepId } from "./lib/journey";
@@ -47,6 +48,8 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 	const [error, setError] = useState(arrived?.error ?? null);
 	const [saveFailed, setSaveFailed] = useState(!!arrived?.error);
 	const [justSaved, setJustSaved] = useState(arrived?.saved ?? false);
+	// Shown while it is being saved
+	const [picked, setPicked] = useState<{ icon: ChosenIcon } | null>(null);
 	const [focus, setFocus] = useState<{ field: string } | null>(null);
 
 	const edited: D = { ...start, ...edits };
@@ -234,6 +237,17 @@ export const useEditor = <H extends AnyHost, D extends CertificateDraft>(options
 		toggle: async () => {
 			const problem = host?.enabled ? undefined : options.blocksTurningOn?.();
 			setError(problem ? intl.formatMessage(problem, problem.data) : await actions.toggle(!host?.enabled));
+		},
+		icon: picked ? picked.icon : chosenIcon(host),
+		setIcon: async (icon: ChosenIcon) => {
+			setPicked({ icon });
+			setError(await actions.setIcon(icon));
+			setPicked(null);
+			// Details for a new certificate are kept in the same place
+			setEdits((before) => (before.meta ? { ...before, meta: withIcon(before.meta, icon) } : before));
+			if (seen.current.meta) {
+				seen.current.meta = withIcon(seen.current.meta, icon);
+			}
 		},
 		remove: async () => setError(await actions.remove()),
 		blocker,

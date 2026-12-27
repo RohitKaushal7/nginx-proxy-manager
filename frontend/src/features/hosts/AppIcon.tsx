@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "src/lib/utils";
-import { findIcon } from "./lib/appIcon";
+import { type ChosenIcon, findIcon } from "./lib/appIcon";
 
-const useIconNames = () =>
+export const useIconNames = () =>
 	useQuery({
 		queryKey: ["app-icons"],
 		queryFn: async () => new Set<string>((await import("./app-icons.json")).default),
@@ -15,15 +15,17 @@ interface Props {
 	name: string;
 	forwardHost?: string;
 	domain?: string;
+	/** Picked by hand, instead of the one that is found by name */
+	icon?: ChosenIcon;
 	className?: string;
 }
 
-/** The app's own icon if there is one, otherwise the first letter of its name */
-export function AppIcon({ name, forwardHost = "", domain = "", className }: Props) {
+/** The icon of the app if there is one, otherwise the first letter of its name */
+export function AppIcon({ name, forwardHost = "", domain = "", icon: chosen, className }: Props) {
 	const { data: names } = useIconNames();
-	const icon = names ? findIcon(names, forwardHost, domain) : null;
+	const icon = chosen === undefined ? names && findIcon(names, forwardHost, domain) : chosen;
 	const [loaded, setLoaded] = useState<string | null>(null);
-	const visible = icon !== null && loaded === icon;
+	const visible = !!icon && loaded === icon;
 
 	return (
 		<span
@@ -37,7 +39,7 @@ export function AppIcon({ name, forwardHost = "", domain = "", className }: Prop
 			{visible ? null : (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase()}
 			{icon ? (
 				<img
-					src={`/images/apps/${icon}.webp`}
+					src={`/images/apps/${encodeURIComponent(icon)}.webp`}
 					alt=""
 					loading="lazy"
 					onLoad={() => setLoaded(icon)}
