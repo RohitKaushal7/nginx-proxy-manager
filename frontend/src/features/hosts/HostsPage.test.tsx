@@ -1,0 +1,203 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { AccessList, ProxyHost, User } from "src/api/backend";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import HostsPage from "./HostsPage";
+
+const api = vi.hoisted(() => ({
+	getUser: vi.fn(),
+	getProxyHosts: vi.fn(),
+	getRedirectionHosts: vi.fn(),
+	getStreams: vi.fn(),
+	getDeadHosts: vi.fn(),
+	getAccessLists: vi.fn(),
+}));
+
+vi.mock("src/api/backend", async (original) => ({ ...(await original<object>()), ...api }));
+
+const admin = { id: 1, roles: ["admin"], permissions: {} } as unknown as User;
+
+const list = (id: number, name: string, addresses: string[], logins = 0) =>
+	({
+		id,
+		name,
+		satisfyAny: false,
+		clients: addresses.map((address) => ({ address, directive: "allow" })),
+		items: Array.from({ length: logins }, () => ({ username: "u", password: "" })),
+	}) as unknown as AccessList;
+
+const host = (id: number, name: string, accessListId = 0, data: Partial<ProxyHost> = {}) =>
+	({
+		id,
+		domainNames: [`${name}.example.com`],
+		forwardScheme: "http",
+		forwardHost: name,
+		forwardPort: 80,
+		accessListId,
+		accessList: accessListId ? { id: accessListId, name: `list ${accessListId}` } : null,
+		advancedConfig: "",
+		enabled: true,
+		meta: {},
+		locations: [],
+		...data,
+	}) as unknown as ProxyHost;
+
+const show = () =>
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<MemoryRouter>
+				<HostsPage />
+			</MemoryRouter>
+		</QueryClientProvider>,
+	);
+
+const group = (name: string | RegExp) => screen.findByRole("region", { name }, { timeout: 4000 });
+const type = (text: string) => fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
+
+describe("HostsPage", () => {
+	beforeEach(() => {
+		api.getUser.mockResolvedValue(admin);
+		api.getProxyHosts.mockResolvedValue([host(1, "blog"), host(2, "photos", 1), host(3, "admin", 2)]);
+		api.getRedirectionHosts.mockResolvedValue([]);
+		api.getStreams.mockResolvedValue([]);
+		api.getDeadHosts.mockResolvedValue([]);
+		api.getAccessLists.mockResolvedValue([list(1, "family", [], 2), list(2, "tailnet-only", ["100.64.0.0/10"])]);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("groups hosts by access list and says what happens to a visitor from the internet", async () => {
+		show();
+		expect(await group("Public")).toHaveTextContent("Opens");
+		expect(await group("family")).toHaveTextContent("Asks for a login");
+		expect(await group("tailnet-only")).toHaveTextContent("Turned away");
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("From the internet, 1 of 3 hosts is open");
+		expect(within(await group("family")).getByRole("link")).toHaveAttribute("href", "/hosts/proxy/2");
+	});
+
+	it("shows the view from another place", async () => {
+		show();
+		fireEvent.click(await screen.findByRole("button", { name: "Tailnet" }));
+		expect(await group("tailnet-only")).toHaveTextContent("Opens");
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("On your tailnet, 2 of 3 hosts are open");
+		expect(screen.getByRole("button", { name: "Tailnet" })).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("has no switch when no list limits addresses", async () => {
+		api.getAccessLists.mockResolvedValue([list(1, "family", [], 2)]);
+		show();
+		await group("family");
+		expect(screen.queryByRole("button", { name: "Internet" })).toBeNull();
+	});
+
+	it("turns the switch into a menu when there are many places", async () => {
+		api.getAccessLists.mockResolvedValue([
+			list(1, "a", ["203.0.113.1", "203.0.113.2"]),
+			list(2, "b", ["203.0.113.3", "203.0.113.4"]),
+		]);
+		show();
+		expect(await screen.findByRole("combobox")).toBeVisible();
+		fireEvent.change(screen.getByRole("combobox"), { target: { value: "203.0.113.3" } });
+		expect(await group("b")).toHaveTextContent("Opens");
+		expect(await group("a")).toHaveTextContent("Turned away");
+	});
+
+	it("finds hosts and clears the search", async () => {
+		show();
+		await group("Public");
+		type("PHOTOS");
+		expect(screen.getAllByRole("region")).toHaveLength(1);
+		type("zzz");
+		expect(screen.queryAllByRole("region")).toHaveLength(0);
+		expect(screen.getByText(/no hosts match/i)).toBeVisible();
+		type("");
+		expect(screen.getAllByRole("region")).toHaveLength(3);
+	});
+
+	it("offers to add a host typed as one line, and keeps the map", async () => {
+		show();
+		await group("Public");
+		type("git.example.com gitea:3000");
+		const link = screen.getByRole("link", { name: /git\.example\.com/ });
+		expect(link).toHaveAttribute("href", "/hosts/proxy/new?add=git.example.com+gitea%3A3000");
+		expect(screen.getAllByRole("region")).toHaveLength(3);
+	});
+
+	it("does not offer adding to someone who can only look", async () => {
+		api.getUser.mockResolvedValue({
+			...admin,
+			roles: [],
+			permissions: { proxyHosts: "view", accessLists: "view" },
+		});
+		show();
+		await group("Public");
+		type("git.example.com gitea:3000");
+		expect(screen.queryByRole("link", { name: /git\.example\.com/ })).toBeNull();
+		expect(api.getStreams).not.toHaveBeenCalled();
+	});
+
+	it("never guesses when the rules are not available", async () => {
+		api.getUser.mockResolvedValue({
+			...admin,
+			roles: [],
+			permissions: { proxyHosts: "view", accessLists: "hidden" },
+		});
+		show();
+		expect(await group("list 2")).toHaveTextContent("Rules hidden");
+		expect(await group("Public")).toHaveTextContent("Opens");
+		expect(screen.queryByRole("button", { name: "Internet" })).toBeNull();
+		expect(api.getAccessLists).not.toHaveBeenCalled();
+	});
+
+	it("still shows hosts when the access lists fail to load", async () => {
+		api.getAccessLists.mockRejectedValue(new Error("Permission Denied"));
+		show();
+		expect(await group("list 2")).toHaveTextContent("Rules hidden");
+	});
+
+	it("shows a failed list of hosts with a way to retry, beside the ones that loaded", async () => {
+		api.getStreams.mockRejectedValue(new Error("Database is locked"));
+		show();
+		const alert = await screen.findByRole("alert", {}, { timeout: 4000 });
+		expect(alert).toHaveTextContent("Database is locked");
+		expect(await group("Public")).toBeVisible();
+
+		api.getStreams.mockResolvedValue([
+			{ id: 1, incomingPort: 5432, forwardingHost: "db", forwardingPort: 5432, enabled: true, meta: {} },
+		]);
+		fireEvent.click(within(alert).getByRole("button"));
+		expect(await group("Streams")).toHaveTextContent("5432");
+		await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+	});
+
+	it("says what stands out about a host", async () => {
+		api.getProxyHosts.mockResolvedValue([
+			host(1, "off", 0, { enabled: false }),
+			host(2, "broken", 0, { meta: { nginxOnline: false, nginxErr: "x" } }),
+			host(3, "split", 0, { locations: [{ path: "/a", accessListId: 1 }] as ProxyHost["locations"] }),
+			host(4, "own", 0, { advancedConfig: "location / { return 200; }" }),
+			host(5, "plain", 0, { domainNames: ["plain.example.com", "x.example.com", "y.example.com"] }),
+		]);
+		show();
+		const publicGroup = await group("Public");
+		const tile = (name: RegExp) => within(publicGroup).getByRole("link", { name });
+		expect(tile(/^off/)).toHaveTextContent("Off");
+		expect(tile(/^broken/)).toHaveTextContent("Needs a fix");
+		expect(tile(/^split/)).toHaveTextContent("Depends on the path");
+		expect(tile(/^own/)).toHaveTextContent("Set by custom config");
+		expect(tile(/^plain/)).toHaveTextContent("+2");
+		expect(tile(/^plain/)).toHaveTextContent("plain:80");
+		expect(screen.getByRole("link", { name: "1 needs a fix" })).toHaveAttribute("href", "/hosts/proxy/2");
+	});
+
+	it("invites to add the first host", async () => {
+		api.getProxyHosts.mockResolvedValue([]);
+		show();
+		expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("No hosts yet");
+		expect(screen.getByRole("textbox")).toHaveFocus();
+	});
+});

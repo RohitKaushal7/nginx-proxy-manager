@@ -89,6 +89,25 @@
 	}
 }
 
+/* One pulse along a map line, when the visitor moves */
+.map-pulse {
+	stroke-dasharray: 22 9999;
+	stroke-dashoffset: 22;
+	opacity: 0;
+	animation: map-pulse 1s cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+@keyframes map-pulse {
+	0%,
+	95% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		stroke-dashoffset: calc(var(--length) * -1px);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

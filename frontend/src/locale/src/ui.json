@@ -5,6 +5,156 @@
 	"ui.account.menu": {
 		"defaultMessage": "Menu and account"
 	},
+	"ui.add": {
+		"defaultMessage": "Add a host"
+	},
+	"ui.add.dead": {
+		"defaultMessage": "Add 404 page"
+	},
+	"ui.add.proxy": {
+		"defaultMessage": "Add host"
+	},
+	"ui.add.redirection": {
+		"defaultMessage": "Add redirect"
+	},
+	"ui.add.stream": {
+		"defaultMessage": "Add stream"
+	},
+	"ui.count.broken": {
+		"defaultMessage": "{count, plural, one {# needs} other {# need}} a fix"
+	},
+	"ui.count.closed": {
+		"defaultMessage": "{count, plural, one {# is} other {# are}} out of reach."
+	},
+	"ui.count.login": {
+		"defaultMessage": "{count, plural, one {# asks} other {# ask}} for a login."
+	},
+	"ui.count.off": {
+		"defaultMessage": "{count, plural, one {# is} other {# are}} turned off."
+	},
+	"ui.count.unclear": {
+		"defaultMessage": "{count, plural, one {# varies or can't be checked} other {# vary or can't be checked}}."
+	},
+	"ui.empty": {
+		"defaultMessage": "There are no hosts to show."
+	},
+	"ui.empty.add": {
+		"defaultMessage": "Type a domain and where it should go to add the first one."
+	},
+	"ui.error.dead": {
+		"defaultMessage": "Couldn't load the 404 pages"
+	},
+	"ui.error.proxy": {
+		"defaultMessage": "Couldn't load the proxy hosts"
+	},
+	"ui.error.redirection": {
+		"defaultMessage": "Couldn't load the redirects"
+	},
+	"ui.error.stream": {
+		"defaultMessage": "Couldn't load the streams"
+	},
+	"ui.find": {
+		"defaultMessage": "Find a host"
+	},
+	"ui.find.goes-to": {
+		"defaultMessage": "goes to {to}"
+	},
+	"ui.find.hint": {
+		"defaultMessage": "Add in one line:"
+	},
+	"ui.find.nothing": {
+		"defaultMessage": "No hosts match that search."
+	},
+	"ui.find.or-add": {
+		"defaultMessage": "Find a host, or add one"
+	},
+	"ui.gate.closed": {
+		"defaultMessage": "Turned away"
+	},
+	"ui.gate.login": {
+		"defaultMessage": "Asks for a login"
+	},
+	"ui.gate.open": {
+		"defaultMessage": "Opens"
+	},
+	"ui.gate.some": {
+		"defaultMessage": "Some devices"
+	},
+	"ui.gate.unknown": {
+		"defaultMessage": "Rules hidden"
+	},
+	"ui.group.dead": {
+		"defaultMessage": "404 pages"
+	},
+	"ui.group.dead.about": {
+		"defaultMessage": "Always answer with \"not found\""
+	},
+	"ui.group.either.about": {
+		"defaultMessage": "Allowed addresses, or anyone with a login"
+	},
+	"ui.group.hidden.about": {
+		"defaultMessage": "You can't see the rules of this list"
+	},
+	"ui.group.ip-pw.about": {
+		"defaultMessage": "Allowed addresses, with a login"
+	},
+	"ui.group.ip.about": {
+		"defaultMessage": "Allowed addresses only"
+	},
+	"ui.group.public": {
+		"defaultMessage": "Public"
+	},
+	"ui.group.public.about": {
+		"defaultMessage": "Anyone with the link"
+	},
+	"ui.group.pw.about": {
+		"defaultMessage": "Anyone with a login"
+	},
+	"ui.group.redirection": {
+		"defaultMessage": "Redirects"
+	},
+	"ui.group.redirection.about": {
+		"defaultMessage": "Send visitors to another address"
+	},
+	"ui.group.stream": {
+		"defaultMessage": "Streams"
+	},
+	"ui.group.stream.about": {
+		"defaultMessage": "Ports passed straight through"
+	},
+	"ui.group.unnamed": {
+		"defaultMessage": "Access list"
+	},
+	"ui.headline.address": {
+		"defaultMessage": "From {place}, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+	},
+	"ui.headline.empty": {
+		"defaultMessage": "No hosts yet"
+	},
+	"ui.headline.internet": {
+		"defaultMessage": "From the internet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+	},
+	"ui.headline.local": {
+		"defaultMessage": "On your local network, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+	},
+	"ui.headline.plain": {
+		"defaultMessage": "{count, plural, one {# host} other {# hosts}}"
+	},
+	"ui.headline.tailnet": {
+		"defaultMessage": "On your tailnet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+	},
+	"ui.host.broken": {
+		"defaultMessage": "Needs a fix"
+	},
+	"ui.host.custom": {
+		"defaultMessage": "Set by custom config"
+	},
+	"ui.host.off": {
+		"defaultMessage": "Off"
+	},
+	"ui.host.path": {
+		"defaultMessage": "Depends on the path"
+	},
 	"ui.language": {
 		"defaultMessage": "Language"
 	},
@@ -25,6 +175,21 @@
 	},
 	"ui.not-found.text": {
 		"defaultMessage": "Nothing lives at this address."
+	},
+	"ui.place.internet": {
+		"defaultMessage": "Internet"
+	},
+	"ui.place.label": {
+		"defaultMessage": "Show what's reachable from"
+	},
+	"ui.place.local": {
+		"defaultMessage": "Local network"
+	},
+	"ui.place.tailnet": {
+		"defaultMessage": "Tailnet"
+	},
+	"ui.retry": {
+		"defaultMessage": "Try again"
 	},
 	"ui.theme.dark": {
 		"defaultMessage": "Use dark theme"

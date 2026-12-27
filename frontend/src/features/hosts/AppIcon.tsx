@@ -1,0 +1,49 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { cn } from "src/lib/utils";
+import { findIcon } from "./lib/appIcon";
+
+const useIconNames = () =>
+	useQuery({
+		queryKey: ["app-icons"],
+		queryFn: async () => new Set<string>((await import("./app-icons.json")).default),
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
+	});
+
+interface Props {
+	name: string;
+	forwardHost?: string;
+	domain?: string;
+	className?: string;
+}
+
+/** The app's own icon if there is one, otherwise the first letter of its name */
+export function AppIcon({ name, forwardHost = "", domain = "", className }: Props) {
+	const { data: names } = useIconNames();
+	const icon = names ? findIcon(names, forwardHost, domain) : null;
+	const [loaded, setLoaded] = useState<string | null>(null);
+	const visible = icon !== null && loaded === icon;
+
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"relative grid size-9 shrink-0 place-items-center rounded-[10px] bg-tile font-bold",
+				visible && "bg-linear-to-b from-white to-[#dfe8f6]",
+				className,
+			)}
+		>
+			{visible ? null : (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase()}
+			{icon ? (
+				<img
+					src={`/images/apps/${icon}.webp`}
+					alt=""
+					loading="lazy"
+					onLoad={() => setLoaded(icon)}
+					className={cn("absolute inset-0 m-auto size-[68%] object-contain", !visible && "opacity-0")}
+				/>
+			) : null}
+		</span>
+	);
+}

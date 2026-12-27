@@ -1,0 +1,52 @@
+import { Link } from "react-router-dom";
+import type { AccessList } from "src/api/backend";
+import { cn } from "src/lib/utils";
+import { T } from "src/locale";
+import { AppIcon } from "./AppIcon";
+import type { HostItem } from "./lib/groups";
+import { hostReach, type Place } from "./lib/reach";
+
+interface Props {
+	host: HostItem;
+	lists: Map<number, AccessList>;
+	place: Place;
+}
+
+export function HostTile({ host, lists, place }: Props) {
+	const { name, suffix, extra, to, domains, href, enabled, broken, proxy } = host;
+	const reach = proxy ? hostReach(proxy, lists, place) : "open";
+
+	let detail = <>{to}</>;
+	if (!enabled) {
+		detail = <T id="ui.host.off" />;
+	} else if (broken) {
+		detail = <T id="ui.host.broken" />;
+	} else if (reach === "path" || reach === "custom") {
+		detail = <T id={`ui.host.${reach}`} />;
+	}
+
+	return (
+		<Link
+			to={href}
+			title={domains.join("\n") || undefined}
+			className={cn(
+				"flex min-w-0 items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-(--tone)/16",
+				!enabled && "opacity-55",
+			)}
+		>
+			<AppIcon name={name} forwardHost={proxy?.forwardHost} domain={domains[0]} />
+			<span className="min-w-0 leading-tight">
+				<span className="flex gap-1.5">
+					<span className="truncate font-semibold text-[15.5px] tracking-[-0.01em]" dir="ltr">
+						{name}
+						<span className="sr-only">{suffix}</span>
+					</span>
+					{extra ? <span className="text-mute">+{extra}</span> : null}
+				</span>
+				<span className={cn("block truncate text-[12.5px] text-mute", broken && "font-semibold text-bad")}>
+					{detail}
+				</span>
+			</span>
+		</Link>
+	);
+}

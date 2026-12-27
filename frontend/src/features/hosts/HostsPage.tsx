@@ -1,3 +1,103 @@
+import { useState } from "react";
+import { Button } from "src/components/ui/button";
+import { T } from "src/locale";
+import { Loading } from "src/shell/Message";
+import { FindField } from "./FindField";
+import { Headline } from "./Headline";
+import { HostMap } from "./HostMap";
+import { parseAdd } from "./lib/addInput";
+import { countHosts, filterGroups, type HostGroup } from "./lib/groups";
+import { PlaceSwitch } from "./PlaceSwitch";
+import { type LoadError, useHostMap } from "./useHostMap";
+
+const nothingYet: HostGroup = { id: "public", kind: "public", tone: "pub", hidden: false, hosts: [] };
+
 export default function HostsPage() {
-	return null;
+	const { groups, lists, places, errors, canAdd, isLoading } = useHostMap();
+	const [placeId, setPlaceId] = useState("internet");
+	const [moves, setMoves] = useState(0);
+	const [query, setQuery] = useState("");
+
+	if (isLoading) {
+		return <Loading />;
+	}
+
+	const place = places.find((p) => p.id === placeId) ?? places[0];
+	const hosts = groups.flatMap((group) => group.hosts);
+	const isEmpty = !hosts.length && !errors.length;
+	// The map stays as it is while a new host is typed
+	const isAdding = canAdd.includes("proxy") && parseAdd(query) !== null;
+	const shown = isAdding ? groups : filterGroups(groups, query);
+
+	return (
+		<div className="grid gap-x-10 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:px-9 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute -top-16 -z-10 h-190 w-full max-w-190 overflow-hidden bg-[radial-gradient(closest-side_at_30%_50%,var(--pub),transparent)] opacity-(--glow) [inset-inline-start:0]"
+			/>
+			<div className="relative z-10 grid content-start gap-4 pt-3 pb-7 lg:sticky lg:top-0 lg:self-start lg:pt-6">
+				<Headline
+					counts={countHosts(groups, lists, place)}
+					place={place}
+					hosts={hosts.length}
+					fix={hosts.find((host) => host.broken)?.href}
+				/>
+				{places.length > 1 ? (
+					<PlaceSwitch
+						places={places}
+						place={place}
+						onChange={(id) => {
+							setPlaceId(id);
+							setMoves(moves + 1);
+						}}
+					/>
+				) : null}
+				{hosts.length || canAdd.length ? (
+					<FindField
+						value={query}
+						onChange={setQuery}
+						firstMatch={shown[0]?.hosts[0]?.href}
+						canAdd={canAdd}
+						autoFocus={isEmpty}
+					/>
+				) : null}
+			</div>
+			<div className="grid content-start gap-3 lg:pt-6">
+				{errors.map((error) => (
+					<ErrorNote key={error.type} {...error} />
+				))}
+				{isEmpty ? (
+					<HostMap
+						groups={[nothingYet]}
+						lists={lists}
+						place={place}
+						moves={0}
+						empty={<T id={canAdd.includes("proxy") ? "ui.empty.add" : "ui.empty"} />}
+					/>
+				) : null}
+				{shown.length ? <HostMap groups={shown} lists={lists} place={place} moves={moves} /> : null}
+				{hosts.length && !shown.length ? (
+					<p className="py-6 text-lg text-mute">
+						<T id="ui.find.nothing" />
+					</p>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
+function ErrorNote({ type, message, retry }: LoadError) {
+	return (
+		<div role="alert" className="flex flex-wrap items-center gap-3 rounded-[18px] bg-bad/14 p-4">
+			<p className="min-w-0 flex-1">
+				<b className="block">
+					<T id={`ui.error.${type}`} />
+				</b>
+				{message}
+			</p>
+			<Button onClick={retry}>
+				<T id="ui.retry" />
+			</Button>
+		</div>
+	);
 }
