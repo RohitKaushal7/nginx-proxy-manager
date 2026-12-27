@@ -7,6 +7,7 @@ import type { StepProps } from "./props";
 export function DestinationStep({ draft, onChange, problems, state }: StepProps) {
 	return (
 		<Step
+			id="destination"
 			last
 			icon={IconBox}
 			state={state}

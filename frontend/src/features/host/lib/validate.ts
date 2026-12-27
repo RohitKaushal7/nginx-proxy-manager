@@ -1,3 +1,4 @@
+import type { ProxyLocation } from "src/api/backend";
 import type { HostDraft } from "./draft";
 
 export interface Problem {
@@ -32,6 +33,10 @@ const checkDestination = (host: string, port: number | "", prefix: string, probl
 	}
 };
 
+/** A path that was added but never filled in */
+export const isBlank = ({ path, forwardHost, advancedConfig }: ProxyLocation): boolean =>
+	![path, forwardHost, advancedConfig].some((value) => value?.trim());
+
 /** Everything the server would refuse, in the order of the page */
 export const validate = (draft: HostDraft): Problems => {
 	const { domainNames, certificateId, meta, locations } = draft;
@@ -59,7 +64,7 @@ export const validate = (draft: HostDraft): Problems => {
 	const paths = new Set<string>();
 	locations.forEach((location, index) => {
 		const path = location.path.trim();
-		if (!path && !location.forwardHost) {
+		if (isBlank(location)) {
 			return;
 		}
 		if (!path) {

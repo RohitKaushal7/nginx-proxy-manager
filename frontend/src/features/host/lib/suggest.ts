@@ -1,6 +1,8 @@
 import { isPast } from "date-fns";
 import type { Certificate, ProxyHost } from "src/api/backend";
+import { decidesAccess } from "src/features/hosts/lib/accessConfig";
 import type { NewHost } from "src/features/hosts/lib/addInput";
+import { mainListId } from "src/features/hosts/lib/reach";
 import { parseDate } from "src/locale";
 import type { HostDraft } from "./draft";
 
@@ -38,7 +40,10 @@ const parentOf = (domain?: string): string | null => {
 	return parent?.includes(".") ? parent : null;
 };
 
-/** The access list most hosts under the same parent domain use, so a new host fits in with its neighbours */
+/**
+ * The access list most hosts under the same parent domain use, so a new host fits in with its neighbours.
+ * Hosts with their own rules in their nginx config say nothing about lists: they can be closed without one.
+ */
 export const findAccessList = (hosts: ProxyHost[], domains: string[]): number | null => {
 	const parent = parentOf(domains[0]);
 	if (!parent) {
@@ -46,8 +51,12 @@ export const findAccessList = (hosts: ProxyHost[], domains: string[]): number | 
 	}
 	const uses = new Map<number, number>();
 	for (const host of hosts) {
-		if (host.domainNames.some((domain) => parentOf(domain) === parent)) {
-			const id = host.accessListId || 0;
+		const own = [host.advancedConfig, ...(host.locations ?? []).map((path) => path.advancedConfig)];
+		if (
+			host.domainNames.some((domain) => parentOf(domain) === parent) &&
+			!own.some((config) => decidesAccess(config ?? ""))
+		) {
+			const id = mainListId(host);
 			uses.set(id, (uses.get(id) ?? 0) + 1);
 		}
 	}

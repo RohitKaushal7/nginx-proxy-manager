@@ -75,7 +75,8 @@ export const useHostData = (id: HostId) => {
 			me.isLoading ||
 			accessLists.isLoading ||
 			(isNew ? hosts.isLoading || certificates.isLoading : host.isLoading),
-		error: me.error ?? (isNew || host.data ? null : host.error),
+		// A failed refresh doesn't matter while there is something to show
+		error: (me.data ? null : me.error) ?? (isNew || host.data ? null : host.error),
 		listsError: accessLists.error,
 		certificatesError: certificates.error,
 		retry: () => {

@@ -29,6 +29,7 @@ export function PathsStep(props: Props) {
 
 	return (
 		<Step
+			id="paths"
 			icon={IconArrowsSplit2}
 			state={state}
 			refused={refused}

@@ -50,6 +50,13 @@ describe("findAccessList", () => {
 		expect(findAccessList([host("a.example.com", 0), host("b.example.com", 5)], ["c.example.com"])).toBe(5);
 	});
 
+	it("doesn't take hosts for public that are closed in another way", () => {
+		const own = { ...host("a.example.com", 0), advancedConfig: "auth_request /auth;" } as ProxyHost;
+		const root = { ...host("b.example.com", 0), locations: [{ path: "/", accessListId: 4 }] } as ProxyHost;
+		expect(findAccessList([own], ["c.example.com"])).toBeNull();
+		expect(findAccessList([own, own, root], ["c.example.com"])).toBe(4);
+	});
+
 	it("suggests nothing without similar hosts", () => {
 		expect(findAccessList([host("a.example.org", 0)], ["a.example.com"])).toBeNull();
 		expect(findAccessList([host("a.com", 0)], ["b.com"])).toBeNull();

@@ -42,6 +42,19 @@ describe("readNginxError", () => {
 		});
 	});
 
+	it("doesn't blame a path to a host with a similar name", () => {
+		const message = 'nginx: [emerg] host not found in upstream "api-v2" in /data/nginx/proxy_host/5.conf:40';
+		expect(read(message, { locations: [{ path: "/api", forwardHost: "api" }] })).toMatchObject({ step: null });
+	});
+
+	it("looks past warnings about other hosts", () => {
+		const message = [
+			'nginx: [warn] the "listen ... http2" directive is deprecated in /data/nginx/proxy_host/3.conf:9',
+			'nginx: [emerg] unknown directive "nonsense" in /data/nginx/proxy_host/5.conf:33',
+		].join("\n");
+		expect(read(message, { advancedConfig: "nonsense on;" })).toMatchObject({ step: "config", otherHost: null });
+	});
+
 	it("notices when another host is to blame", () => {
 		expect(
 			read('nginx: [emerg] unknown directive "x" in /data/nginx/proxy_host/12.conf:3', {

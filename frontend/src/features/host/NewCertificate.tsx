@@ -11,12 +11,14 @@ import { FieldProblem, Note } from "./Step";
 
 interface Props {
 	meta: HostDraft["meta"];
+	/** As it is saved. The server adds what is sent to this. */
+	saved: HostDraft["meta"];
 	onChange: (meta: HostDraft["meta"]) => void;
 	problems: Problems;
 }
 
 /** How Let's Encrypt checks the domain for a new certificate */
-export function NewCertificate({ meta, onChange, problems }: Props) {
+export function NewCertificate({ meta, saved, onChange, problems }: Props) {
 	const dns = !!meta.dnsChallenge;
 
 	const turn = (on: boolean) => {
@@ -27,7 +29,12 @@ export function NewCertificate({ meta, onChange, problems }: Props) {
 			propagationSeconds: ____,
 			...rest
 		} = meta;
-		onChange(on ? { ...meta, dnsChallenge: true } : rest);
+		if (on) {
+			onChange({ ...meta, dnsChallenge: true });
+		} else {
+			// Leaving it out wouldn't turn it off
+			onChange(saved.dnsChallenge ? { ...rest, dnsChallenge: false } : rest);
+		}
 	};
 
 	return (
@@ -52,7 +59,7 @@ export function NewCertificate({ meta, onChange, problems }: Props) {
 	);
 }
 
-function DnsFields({ meta, onChange, problems }: Props) {
+function DnsFields({ meta, onChange, problems }: Omit<Props, "saved">) {
 	const id = useId();
 	const { data: providers = [], isLoading, error } = useDnsProviders();
 	const provider = problems["meta.dnsProvider"];

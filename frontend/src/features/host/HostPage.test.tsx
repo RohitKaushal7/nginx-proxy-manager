@@ -70,16 +70,19 @@ const host = (data: Partial<ProxyHost> = {}) =>
 	}) as unknown as ProxyHost;
 
 let router: ReturnType<typeof createMemoryRouter>;
+let client: QueryClient;
 const show = async (path = "/hosts/proxy/5") => {
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	router = createMemoryRouter(
 		[
 			{ path: "/", element: <h1>All hosts here</h1> },
 			{ path: "/hosts/proxy/:id", element: <HostPage /> },
+			{ path: "/other", element: <h1>Other page</h1> },
 		],
 		{ initialEntries: ["/", path], initialIndex: 1 },
 	);
 	render(
-		<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+		<QueryClientProvider client={client}>
 			<RouterProvider router={router} />
 		</QueryClientProvider>,
 	);
@@ -91,6 +94,17 @@ const field = (name: string | RegExp) => screen.getByRole("textbox", { name });
 const type = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const save = () => click(/^(Save|Add host)$/);
+const refetch = (key: string) => act(() => client.refetchQueries({ queryKey: [key] }));
+/** A request that is answered when the test says so */
+const pending = (mock: typeof api.getUser) => {
+	let answer: (value: unknown) => void = () => {};
+	mock.mockReturnValue(
+		new Promise((resolve) => {
+			answer = resolve;
+		}),
+	);
+	return (value: unknown) => act(async () => answer(value));
+};
 const step = (name: string | RegExp) => screen.getByRole("region", { name });
 
 describe("HostPage", () => {
@@ -446,5 +460,167 @@ describe("HostPage", () => {
 		await show("/hosts/proxy/77");
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Couldn't load this host");
 		expect(screen.getByText(/Item not found/)).toBeVisible();
+	});
+
+	it("keeps edits when something fails or loads again in the background", async () => {
+		api.getAccessLists.mockRejectedValue(new Error("x"));
+		await show();
+		type(field("Host"), "edited");
+		api.getUser.mockRejectedValue(new Error("Failed to fetch"));
+		client.setQueryDefaults(["user"], { retry: false });
+		const answer = pending(api.getAccessLists);
+		client.refetchQueries({ queryKey: ["access-lists"] });
+		await waitFor(() => expect(client.isFetching({ queryKey: ["access-lists"] })).toBe(1));
+		expect(field("Host")).toHaveValue("edited");
+		await answer(lists);
+		await refetch("user");
+		await waitFor(() => expect(client.getQueryState(["user", "me"])?.status).toBe("error"), { timeout: 4000 });
+		expect(field("Host")).toHaveValue("edited");
+	});
+
+	it("leaves alone what somebody else changed in the meantime", async () => {
+		api.getProxyHost.mockResolvedValue(host({ accessListId: 0 }));
+		await show();
+		type(field("Host"), "edited");
+		api.getProxyHost.mockResolvedValue(host({ accessListId: 1 }));
+		await refetch("proxy-host");
+		await waitFor(() => expect(screen.getByRole("radio", { name: "family" })).toBeChecked());
+		save();
+		await screen.findByText("Saved");
+		expect(api.updateProxyHost.mock.calls[0][0]).toMatchObject({ accessListId: 1, forwardHost: "edited" });
+	});
+
+	it("shows what the server has after a save that failed halfway, and can try again", async () => {
+		await show();
+		type(field("Host"), "edited");
+		api.updateProxyHost.mockRejectedValue(new Error("Internal Error"));
+		api.getProxyHost.mockResolvedValue(host({ forwardHost: "edited" }));
+		save();
+		expect(await screen.findByRole("alert")).toHaveTextContent("Internal Error");
+		expect(field("Host")).toHaveValue("edited");
+		expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+		save();
+		await waitFor(() => expect(api.updateProxyHost).toHaveBeenCalledTimes(2));
+	});
+
+	it("doesn't ask for a second certificate when a later step failed", async () => {
+		await show("/hosts/proxy/new?add=notes.elsewhere.net+memos:5230");
+		fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+		const created = host({
+			id: 8,
+			domainNames: ["notes.elsewhere.net"],
+			certificateId: 10,
+			accessListId: 0,
+			meta: {},
+		});
+		api.createProxyHost.mockRejectedValue(new Error("Internal Error"));
+		api.getProxyHosts.mockResolvedValue([host(), created]);
+		api.getProxyHost.mockResolvedValue(created);
+		save();
+		await waitFor(() => expect(router.state.location.pathname).toBe("/hosts/proxy/8"));
+		expect(await screen.findByRole("alert")).toHaveTextContent("setting it up didn't finish");
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent("other");
+		expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+	});
+
+	it("turns off the DNS check that is stored on the host", async () => {
+		const meta = { nginxOnline: true, dnsChallenge: true, dnsProvider: "cf", dnsProviderCredentials: "x" };
+		api.getProxyHost.mockResolvedValue(host({ certificateId: 0, meta }));
+		await show();
+		fireEvent.click(screen.getByRole("radio", { name: "HTTPS" }));
+		pick(screen.getByRole("combobox", { name: "Certificate" }), /^New/);
+		expect(screen.getByRole("radio", { name: "DNS record" })).toBeChecked();
+		fireEvent.click(screen.getByRole("radio", { name: "Visit on port 80" }));
+		save();
+		await screen.findByText("Saved");
+		expect(api.updateProxyHost.mock.calls[0][0].meta).toEqual({ nginxOnline: true, dnsChallenge: false });
+	});
+
+	it("asks before leaving while a host is being added, and doesn't pull you back", async () => {
+		await show("/hosts/proxy/new?add=notes.example.com+memos:5230");
+		const answer = pending(api.createProxyHost);
+		save();
+		await act(() => router.navigate("/other"));
+		const dialog = await screen.findByRole("alertdialog");
+		expect(dialog).toHaveTextContent("Leave while this is being saved?");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Leave" }));
+		expect(await screen.findByText("Other page")).toBeVisible();
+		await answer(host({ id: 8 }));
+		await waitFor(() => expect(client.isMutating() + client.isFetching()).toBe(0));
+		expect(router.state.location.pathname).toBe("/other");
+	});
+
+	it("keeps DNS details and a confirmed list when the address changes", async () => {
+		await show("/hosts/proxy/new?add=notes.ts.example.com+memos:5230");
+		fireEvent.click(screen.getByRole("radio", { name: "DNS record" }));
+		fireEvent.click(screen.getByRole("radio", { name: "tailnet" }));
+		type(field(/address/i), "notes.example.com");
+		expect(screen.getByRole("radio", { name: "DNS record" })).toBeChecked();
+		expect(screen.getByRole("combobox", { name: "Certificate" })).toHaveTextContent("New Let's Encrypt");
+		expect(screen.getByRole("radio", { name: "tailnet" })).toBeChecked();
+	});
+
+	it("doesn't call a connection encrypted when plain HTTP still works", async () => {
+		api.getProxyHost.mockResolvedValue(host({ sslForced: false }));
+		await show();
+		expect(step(/connection/i)).toHaveTextContent("only encrypted over HTTPS");
+		expect(screen.getByText(/passwords can be read/i)).toBeVisible();
+		fireEvent.click(screen.getByRole("switch", { name: "Always use HTTPS" }));
+		expect(screen.getByRole("region", { name: "The connection is encrypted" })).toBeVisible();
+	});
+
+	it("shows a problem at the path it belongs to, and never drops config", async () => {
+		await show();
+		click("Add a path");
+		click("Add a path");
+		const paths = () => screen.getAllByRole("textbox", { name: "Path" });
+		type(paths()[1], "bad path");
+		type(within(step(/paths go/)).getAllByRole("textbox", { name: "Host" })[1], "api");
+		save();
+		await waitFor(() => expect(paths()[1]).toBeInvalid());
+		expect(paths()[0]).toBeValid();
+
+		fireEvent.click(screen.getAllByRole("button", { name: /^Add nginx config for/ })[0]);
+		type(field(/^Nginx config for$/), "proxy_read_timeout 1h;");
+		type(paths()[1], "/api");
+		expect(paths()[0]).toBeInvalid();
+		save();
+		expect(api.updateProxyHost).not.toHaveBeenCalled();
+	});
+
+	it("doesn't undo edits when a new list arrives after closing its panel", async () => {
+		await show();
+		click("New list");
+		const panel = await screen.findByRole("dialog");
+		type(within(panel).getByRole("textbox", { name: "Name" }), "f");
+		fireEvent.click(within(panel).getByRole("button", { name: "Add an address" }));
+		type(within(panel).getByRole("textbox", { name: "Address 1" }), "192.168.1.0/24");
+		const answer = pending(api.createAccessList);
+		fireEvent.click(within(panel).getByRole("button", { name: "Create list" }));
+		fireEvent.click(within(panel).getByRole("button", { name: /close/i }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		type(field("Host"), "edited");
+		await answer({ id: 3 });
+		await waitFor(() => expect(client.isFetching()).toBe(0));
+		expect(field("Host")).toHaveValue("edited");
+		expect(screen.getByRole("radio", { name: "family" })).toBeChecked();
+	});
+
+	it("says who has to sign in when an address is also enough", async () => {
+		api.getAccessLists.mockResolvedValue([
+			{ ...lists[1], ...lists[0], satisfyAny: true, clients: lists[1].clients },
+		]);
+		await show();
+		expect(step(/access list/)).toHaveTextContent("Devices at an allowed address get straight in");
+	});
+
+	it("keeps the keyboard where it was when a button disappears", async () => {
+		await show();
+		click("Add a path");
+		type(field("Path"), "/api");
+		const remove = screen.getByRole("button", { name: "Remove path /api" });
+		remove.focus();
+		fireEvent.click(remove);
+		await waitFor(() => expect(document.activeElement).toHaveAttribute("data-step", "extras"));
 	});
 });

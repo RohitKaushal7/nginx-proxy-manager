@@ -44,6 +44,8 @@ export function Pills<V extends string | number>(props: Props<V>) {
 						className="sr-only"
 						checked={option.value === value}
 						onChange={() => onChange(option.value)}
+						// Clicking what is already picked confirms it, but isn't a change to the browser
+						onClick={() => option.value === value && onChange(option.value)}
 					/>
 					<span className="wrap-anywhere">{option.label}</span>
 				</label>

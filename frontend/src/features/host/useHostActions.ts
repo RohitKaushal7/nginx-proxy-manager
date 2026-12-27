@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
 	createProxyHost,
@@ -18,8 +18,9 @@ interface Handover {
 	id: number;
 	saved?: boolean;
 	draft?: HostDraft;
-	/** Why its certificate wasn't issued */
+	/** What went wrong after it was added */
 	error?: string;
+	step?: "certificate" | "setup";
 }
 
 // Not in the browser's history, because a draft can hold credentials for a DNS provider
@@ -45,11 +46,26 @@ interface Options {
 	onLeave: () => void;
 }
 
+/** `host` is what the server has now, also when only a part of it worked */
+interface Saved {
+	error: string | null;
+	host: ProxyHost | null;
+}
+
 /** Saving, turning off and deleting. Each reports a problem as text, or null when it worked. */
 export const useHostActions = ({ id, isAdmin, hosts, onLeave }: Options) => {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const [busy, setBusy] = useState(false);
+
+	// Someone who left in the meantime isn't pulled back
+	const here = useRef(true);
+	useEffect(() => {
+		here.current = true;
+		return () => {
+			here.current = false;
+		};
+	}, []);
 
 	const store = (host: ProxyHost) =>
 		queryClient.setQueryData<ProxyHost>(["proxy-host", host.id], (old) => ({ ...old, ...host }));
@@ -61,6 +77,9 @@ export const useHostActions = ({ id, isAdmin, hosts, onLeave }: Options) => {
 	};
 
 	const goTo = (next: Handover) => {
+		if (!here.current) {
+			return;
+		}
 		handover = next;
 		onLeave();
 		navigate(`/hosts/proxy/${next.id}`, { replace: true });
@@ -84,21 +103,27 @@ export const useHostActions = ({ id, isAdmin, hosts, onLeave }: Options) => {
 		try {
 			created = await createProxyHost(toPayload(draft, isAdmin) as ProxyHost);
 		} catch (error) {
-			// NPM adds the host before it asks for the certificate, and keeps it when that fails
+			// NPM keeps the host when something fails after adding it, such as the request for its certificate
 			const message = messageOf(error);
-			const added =
-				draft.certificateId === "new" && !/already in use/.test(message)
-					? (await getProxyHosts(HOST_EXPAND).catch(() => [])).find(
-							(host) =>
-								sameDomains(host.domainNames, draft.domainNames) &&
-								!hosts.some((known) => known.id === host.id),
-						)
-					: undefined;
+			const added = /already in use/.test(message)
+				? undefined
+				: (await getProxyHosts(HOST_EXPAND).catch(() => [])).find(
+						(host) =>
+							sameDomains(host.domainNames, draft.domainNames) &&
+							!hosts.some((known) => known.id === host.id),
+					);
 			if (!added) {
 				throw error;
 			}
 			store(added);
-			goTo({ id: added.id, draft, error: message });
+			const noCertificate = draft.certificateId === "new" && !added.certificateId;
+			goTo({
+				id: added.id,
+				error: message,
+				step: noCertificate ? "certificate" : "setup",
+				// With a certificate already issued, asking for another one would be a waste
+				draft: noCertificate ? draft : { ...draft, certificateId: added.certificateId || 0, meta: added.meta },
+			});
 			return;
 		}
 		// The answer was read before nginx looked at the host
@@ -109,16 +134,28 @@ export const useHostActions = ({ id, isAdmin, hosts, onLeave }: Options) => {
 		goTo({ id: created.id, saved: true });
 	};
 
+	const update = async (draft: HostDraft): Promise<Saved> => {
+		let host: ProxyHost | null = null;
+		const error = await run(async () => {
+			try {
+				host = await updateProxyHost({ id, ...toPayload(draft, isAdmin) } as ProxyHost);
+			} catch (failure) {
+				// It can be stored although nginx wasn't set up
+				host = await getProxyHost(Number(id), HOST_EXPAND).catch(() => null);
+				throw failure;
+			} finally {
+				if (host) {
+					store(host);
+				}
+			}
+		});
+		return { error, host };
+	};
+
 	return {
 		busy,
-		save: (draft: HostDraft) =>
-			run(async () => {
-				if (id === "new") {
-					await create(draft);
-				} else {
-					store(await updateProxyHost({ id, ...toPayload(draft, isAdmin) } as ProxyHost));
-				}
-			}),
+		create: (draft: HostDraft) => run(() => create(draft)),
+		update,
 		toggle: (enabled: boolean) =>
 			run(async () => {
 				await toggleProxyHost(Number(id), enabled);
@@ -127,8 +164,10 @@ export const useHostActions = ({ id, isAdmin, hosts, onLeave }: Options) => {
 		remove: () =>
 			run(async () => {
 				await deleteProxyHost(Number(id));
-				onLeave();
-				navigate("/", { replace: true });
+				if (here.current) {
+					onLeave();
+					navigate("/", { replace: true });
+				}
 			}),
 	};
 };

@@ -5,7 +5,7 @@ import { Pills } from "src/components/ui/pills";
 import { Select, type SelectOption } from "src/components/ui/select";
 import { getLocale, intl, parseDate, T } from "src/locale";
 import { TextButton } from "../DomainsField";
-import { type HostDraft, withCertificate } from "../lib/draft";
+import { type HostDraft, isExposed, tlsOf, withCertificate } from "../lib/draft";
 import { covers, findCertificate, isExpired } from "../lib/suggest";
 import { NewCertificate } from "../NewCertificate";
 import { Option, Options } from "../Option";
@@ -49,6 +49,8 @@ export function EncryptionStep(props: Props) {
 	const before = useRef<HostDraft | null>(null);
 	const { certificateId, domainNames, sslForced, hstsEnabled } = draft;
 	const secure = certificateId !== 0;
+	const exposed = isExposed(draft);
+	const how = secure ? (exposed ? "both" : "on") : "off";
 
 	const all =
 		current && !certificates.some((known) => known.id === current.id) ? [current, ...certificates] : certificates;
@@ -91,27 +93,26 @@ export function EncryptionStep(props: Props) {
 	);
 
 	const pick = (next: number | "new") => {
-		const changed = withCertificate(draft, next);
-		// Back to how it was saved, so nothing is left to save
-		onChange(next === saved.certificateId ? { ...changed, meta: saved.meta } : changed);
+		const changed = tlsOf(withCertificate(draft, next));
+		if (next === saved.certificateId) {
+			// Back to how it was saved, so nothing is left to save
+			changed.meta = saved.meta;
+		} else if (next === "new") {
+			// The server also uses what is stored from an earlier request, so show it
+			changed.meta = { ...saved.meta, ...changed.meta };
+		}
+		onChange(changed);
 	};
 
 	const turn = (on: boolean) => {
+		if (on === secure) {
+			return;
+		}
 		if (!on) {
 			before.current = draft;
 			pick(0);
 		} else if (before.current) {
-			const { certificateId, sslForced, http2Support, hstsEnabled, hstsSubdomains, trustForwardedProto, meta } =
-				before.current;
-			onChange({
-				certificateId,
-				sslForced,
-				http2Support,
-				hstsEnabled,
-				hstsSubdomains,
-				trustForwardedProto,
-				meta,
-			});
+			onChange(tlsOf(before.current));
 		} else {
 			const found = findCertificate(all, domainNames)?.id ?? (canRequest ? "new" : (all[0]?.id ?? 0));
 			setNone(!found);
@@ -124,12 +125,13 @@ export function EncryptionStep(props: Props) {
 
 	return (
 		<Step
-			icon={secure ? IconLock : IconLockOpen}
+			id="encryption"
+			icon={exposed ? IconLockOpen : IconLock}
 			state={state}
-			exposed={!secure}
+			exposed={exposed}
 			refused={refused}
-			title={<T id={`ui.step.encryption.${secure ? "on" : "off"}`} />}
-			text={<T id={`ui.step.encryption.${secure ? "on" : "off"}.text`} />}
+			title={<T id={`ui.step.encryption.${how}`} />}
+			text={<T id={`ui.step.encryption.${how}.text`} />}
 		>
 			<Pills
 				className="mt-3"
@@ -141,7 +143,7 @@ export function EncryptionStep(props: Props) {
 				value={secure ? "https" : "http"}
 				onChange={(value) => turn(value === "https")}
 			/>
-			{!secure && asksForLogin ? (
+			{exposed && asksForLogin ? (
 				<Note>
 					<T id="ui.step.encryption.login" />
 				</Note>
@@ -206,15 +208,21 @@ export function EncryptionStep(props: Props) {
 						) : null}
 					</div>
 					{certificateId === "new" ? (
-						<NewCertificate meta={draft.meta} onChange={(meta) => onChange({ meta })} problems={problems} />
+						<NewCertificate
+							meta={draft.meta}
+							saved={saved.meta}
+							onChange={(meta) => onChange({ meta })}
+							problems={problems}
+						/>
 					) : null}
-					{more || viewOnly ? (
+					{more || viewOnly || !sslForced ? (
 						<Options>
 							<Option
 								title="ui.tls.force"
 								text="ui.tls.force.text"
 								checked={sslForced}
-								onChange={(on) =>
+								onChange={(on) => {
+									setMore(true);
 									// The others only work together with this one, and the server turns them off too
 									onChange(
 										on
@@ -225,8 +233,8 @@ export function EncryptionStep(props: Props) {
 													hstsSubdomains: false,
 													trustForwardedProto: false,
 												},
-									)
-								}
+									);
+								}}
 							/>
 							<Option
 								title="ui.tls.http2"

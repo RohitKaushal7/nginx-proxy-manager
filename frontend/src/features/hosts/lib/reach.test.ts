@@ -235,6 +235,13 @@ describe("hostReach", () => {
 		expect(hostReach(host({ accessListId: 1 }), lists, lan)).toBe("open");
 	});
 
+	it("counts the rules in the config of a path, which come before its list", () => {
+		const path = (path: string) =>
+			[{ path, advancedConfig: "allow all;", accessListId: 0 }] as ProxyHost["locations"];
+		expect(hostReach(host({ accessListId: 1, locations: path("/") }), lists, internet)).toBe("custom");
+		expect(hostReach(host({ accessListId: 1, locations: path("/api") }), lists, internet)).toBe("path");
+	});
+
 	it("is unknown, never open, when the list is missing", () => {
 		expect(hostReach(host({ accessListId: 9 }), lists, internet)).toBe("unknown");
 	});

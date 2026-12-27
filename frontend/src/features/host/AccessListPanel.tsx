@@ -1,6 +1,6 @@
 import { IconX } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type AccessList, type AccessListClient, createAccessList } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
@@ -73,6 +73,14 @@ function Panel({ open, onClose, onCreated }: Props) {
 	const [draft, setDraft] = useState(empty);
 	const [problem, setProblem] = useState<ReactNode>(null);
 	const [busy, setBusy] = useState(false);
+	// Closed in the meantime: the list is made, but no longer picked
+	const shown = useRef(true);
+	useEffect(() => {
+		shown.current = true;
+		return () => {
+			shown.current = false;
+		};
+	}, []);
 	const { items, clients } = draft;
 	const change = (patch: Partial<ListDraft>) => setDraft({ ...draft, ...patch });
 	const text = (name: string, number: number) => intl.formatMessage({ id: `ui.list.${name}` }, { number });
@@ -90,7 +98,9 @@ function Panel({ open, onClose, onCreated }: Props) {
 			const created = await createAccessList(cleaned as AccessList);
 			await queryClient.invalidateQueries({ queryKey: ["access-lists"] });
 			queryClient.invalidateQueries({ queryKey: ["audit-logs"] });
-			onCreated(Number(created.id));
+			if (shown.current) {
+				onCreated(Number(created.id));
+			}
 		} catch (error) {
 			setProblem((error as Error).message);
 			setBusy(false);

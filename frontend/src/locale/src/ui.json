@@ -272,6 +272,12 @@
 	"ui.leave": {
 		"defaultMessage": "Leave without saving?"
 	},
+	"ui.leave.busy": {
+		"defaultMessage": "Leave while this is being saved?"
+	},
+	"ui.leave.busy.text": {
+		"defaultMessage": "It goes on without you, but you won't see here whether it worked."
+	},
 	"ui.leave.leave": {
 		"defaultMessage": "Leave"
 	},
@@ -470,6 +476,9 @@
 	"ui.save.failed.certificate.text": {
 		"defaultMessage": "Change what's needed and save to try again."
 	},
+	"ui.save.failed.setup": {
+		"defaultMessage": "The host was added, but setting it up didn't finish, so it isn't in use yet"
+	},
 	"ui.save.never": {
 		"defaultMessage": "Not in use yet"
 	},
@@ -487,6 +496,9 @@
 	},
 	"ui.step.access.config": {
 		"defaultMessage": "Your nginx config below also decides who gets in, so this list may not have the last word."
+	},
+	"ui.step.access.either.text": {
+		"defaultMessage": "Devices at an allowed address get straight in. Everyone else has to sign in."
 	},
 	"ui.step.access.ip.text": {
 		"defaultMessage": "Everyone else gets an error page and never reaches your app."
@@ -547,6 +559,12 @@
 	},
 	"ui.step.destination.text": {
 		"defaultMessage": "A container name, or an address this server can reach. NPM doesn't check whether the app is running."
+	},
+	"ui.step.encryption.both": {
+		"defaultMessage": "The connection is only encrypted over HTTPS"
+	},
+	"ui.step.encryption.both.text": {
+		"defaultMessage": "Visitors who open http:// aren't sent to HTTPS, so anyone along the way could read their traffic. Turn on \"Always use HTTPS\" to prevent that."
 	},
 	"ui.step.encryption.http": {
 		"defaultMessage": "HTTP only"

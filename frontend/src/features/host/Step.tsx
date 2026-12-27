@@ -2,12 +2,15 @@ import type { IconCheck } from "@tabler/icons-react";
 import { type ReactNode, useId } from "react";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
+import type { StepId } from "./lib/journey";
 import type { Problem } from "./lib/validate";
 
 /** "past": the visit ended before it got here */
 export type StepState = "passes" | "stops" | "past";
 
 interface Props {
+	/** Lets the page put the focus back here */
+	id: StepId;
 	icon: typeof IconCheck;
 	title: ReactNode;
 	text?: ReactNode;
@@ -24,11 +27,16 @@ interface Props {
 const DASHED = "bg-[repeating-linear-gradient(var(--dash)_0_6px,transparent_6px_13px)]";
 
 /** One stop on the way of a visit */
-export function Step({ icon: Icon, title, text, state, exposed, refused, last, children }: Props) {
+export function Step({ id: step, icon: Icon, title, text, state, exposed, refused, last, children }: Props) {
 	const id = useId();
 	const passes = state === "passes";
 	return (
-		<section aria-labelledby={id} className={cn("relative ps-13 sm:ps-15", !last && "pb-9")}>
+		<section
+			aria-labelledby={id}
+			data-step={step}
+			tabIndex={-1}
+			className={cn("relative outline-none ps-13 sm:ps-15", !last && "pb-9")}
+		>
 			{last ? null : (
 				<span
 					aria-hidden="true"

@@ -134,13 +134,18 @@ export const mainListId = (host: ProxyHost): number =>
 	host.locations?.find((path) => path.path === "/")?.accessListId || host.accessListId || 0;
 
 export const hostReach = (host: ProxyHost, lists: Map<number, AccessList>, place: Place): HostReach => {
-	if (decidesAccess(host.advancedConfig ?? "")) {
+	const decides = (config?: string) => decidesAccess(config ?? "");
+	const root = host.locations?.find((path) => path.path === "/");
+	// The config of a path comes before its access list, so its rules are the first to match
+	if (decides(host.advancedConfig) || decides(root?.advancedConfig)) {
 		return "custom";
 	}
 	const reach = (id: number) => (id ? listReach(lists.get(id), place) : "open");
 	const main = reach(mainListId(host));
 	const differs = host.locations?.some(
-		(path) => path.path !== "/" && reach(path.accessListId || host.accessListId || 0) !== main,
+		(path) =>
+			path !== root &&
+			(decides(path.advancedConfig) || reach(path.accessListId || host.accessListId || 0) !== main),
 	);
 	return differs ? "path" : main;
 };

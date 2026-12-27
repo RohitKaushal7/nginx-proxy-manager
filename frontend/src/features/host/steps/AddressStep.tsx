@@ -1,15 +1,17 @@
 import { IconLink } from "@tabler/icons-react";
 import { T } from "src/locale";
 import { DomainsField } from "../DomainsField";
+import { isExposed } from "../lib/draft";
 import { Step } from "../Step";
 import type { StepProps } from "./props";
 
 export function AddressStep({ draft, onChange, problems, state }: StepProps) {
 	return (
 		<Step
+			id="address"
 			icon={IconLink}
 			state={state}
-			exposed={!draft.certificateId}
+			exposed={isExposed(draft)}
 			title={<T id="ui.step.address" />}
 			text={<T id="ui.step.address.text" />}
 		>

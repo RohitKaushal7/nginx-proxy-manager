@@ -1,5 +1,5 @@
 import type { ProxyHost, ProxyLocation } from "src/api/backend";
-import { readDomains } from "./validate";
+import { isBlank, readDomains } from "./validate";
 
 /** The part of a proxy host that can be edited. Nothing is stored until it is saved. */
 export interface HostDraft {
@@ -43,8 +43,8 @@ export const toDraft = (host: ProxyHost): HostDraft => ({
 	meta: host.meta ?? {},
 });
 
-/** The draft without empty lines and stray spaces. What came from the server is left alone. */
-export const normalize = (draft: HostDraft, saved?: HostDraft): HostDraft => ({
+/** The draft without stray spaces, with every path still at its place. What came from the server is left alone. */
+export const tidy = (draft: HostDraft, saved?: HostDraft): HostDraft => ({
 	...draft,
 	domainNames: [
 		...new Set(
@@ -52,14 +52,18 @@ export const normalize = (draft: HostDraft, saved?: HostDraft): HostDraft => ({
 		),
 	],
 	forwardHost: draft.forwardHost.trim(),
-	locations: draft.locations
-		.map((location) =>
-			saved?.locations.includes(location)
-				? location
-				: { ...location, path: location.path.trim(), forwardHost: location.forwardHost.trim() },
-		)
-		.filter(({ path, forwardHost, advancedConfig }) => path || forwardHost || advancedConfig),
+	locations: draft.locations.map((location) =>
+		saved?.locations.includes(location)
+			? location
+			: { ...location, path: location.path.trim(), forwardHost: location.forwardHost.trim() },
+	),
 });
+
+/** Also without the paths that were added but never filled in */
+export const normalize = (draft: HostDraft, saved?: HostDraft): HostDraft => {
+	const tidied = tidy(draft, saved);
+	return { ...tidied, locations: tidied.locations.filter((location) => !isBlank(location)) };
+};
 
 /**
  * What the server is sent. Only admins may send nginx config. The config of a custom path is always sent
@@ -74,7 +78,22 @@ export const toPayload = (draft: HostDraft, isAdmin: boolean): Record<string, an
 	};
 };
 
-export const isSame = (a: HostDraft, b: HostDraft): boolean => JSON.stringify(a) === JSON.stringify(b);
+const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Only the changes that differ from what is saved, so everything else keeps following the server */
+export const onlyChanges = (edits: Partial<HostDraft>, saved: HostDraft): Partial<HostDraft> =>
+	Object.fromEntries(Object.entries(edits).filter(([key, value]) => !isEqual(value, saved[key as keyof HostDraft])));
+
+/** The certificate and everything that depends on it */
+export const tlsOf = (draft: HostDraft) => {
+	const { certificateId, sslForced, http2Support, hstsEnabled, hstsSubdomains, trustForwardedProto, meta } = draft;
+	return { certificateId, sslForced, http2Support, hstsEnabled, hstsSubdomains, trustForwardedProto, meta };
+};
+
+/** Whether anyone along the way can read a visit: nginx also answers plain HTTP unless it's told to redirect */
+export const isExposed = (draft: HostDraft): boolean => !draft.certificateId || !draft.sslForced;
+
+export const isSame = (a: HostDraft, b: HostDraft): boolean => isEqual(a, b);
 
 const REQUEST_FIELDS = ["dnsChallenge", "dnsProvider", "dnsProviderCredentials", "propagationSeconds", "keyType"];
 

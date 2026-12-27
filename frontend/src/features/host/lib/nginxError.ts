@@ -17,9 +17,8 @@ const findStep = (message: string, host: Source): NginxError["step"] => {
 	}
 	const upstream = message.match(/host not found in upstream "([^"]+)"/)?.[1];
 	if (upstream) {
-		return host.locations?.some(({ forwardHost }) => forwardHost && upstream.startsWith(forwardHost.split("/")[0]))
-			? "paths"
-			: null;
+		const name = upstream.split(":")[0];
+		return host.locations?.some(({ forwardHost }) => forwardHost?.split("/")[0] === name) ? "paths" : null;
 	}
 	const quoted = [...message.matchAll(/"([^"]+)"/g)].map(([, text]) => text);
 	if (quoted.some((text) => host.advancedConfig?.includes(text))) {
@@ -36,7 +35,9 @@ export const readNginxError = (host: Source): NginxError | null => {
 		return null;
 	}
 	const message = String(host.meta.nginxErr ?? "").trim();
-	const file = message.match(/\/proxy_host\/(\d+)\.conf/)?.[1];
+	// Warnings about other hosts come first
+	const cause = message.split("\n").find((line) => line.includes("[emerg]")) ?? message;
+	const file = cause.match(/\/proxy_host\/(\d+)\.conf/)?.[1];
 	const otherHost = file && Number(file) !== host.id ? Number(file) : null;
-	return { message, step: otherHost ? null : findStep(message, host), otherHost };
+	return { message, step: otherHost ? null : findStep(cause, host), otherHost };
 };

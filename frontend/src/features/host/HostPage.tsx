@@ -11,7 +11,7 @@ import { usePlace } from "src/features/hosts/usePlace";
 import { T } from "src/locale";
 import { Loading, Message } from "src/shell/Message";
 import { HostHeader } from "./HostHeader";
-import { type HostDraft, isSame, normalize, toDraft, withCertificate } from "./lib/draft";
+import { type HostDraft, isSame, normalize, onlyChanges, tidy, tlsOf, toDraft, withCertificate } from "./lib/draft";
 import { journey, type StepId } from "./lib/journey";
 import { readNginxError } from "./lib/nginxError";
 import { findAccessList, findCertificate, newDraft } from "./lib/suggest";
@@ -37,11 +37,17 @@ export default function HostPage() {
 
 function Loader({ id }: { id: HostId }) {
 	const data = useHostData(id);
+	const usable = !data.error && (id === "new" || data.host !== null);
+	// From then on refreshing in the background never replaces the page, which would lose what was typed
+	const [ready, setReady] = useState(false);
+	if (!ready && usable && !data.isLoading) {
+		setReady(true);
+	}
 
-	if (data.isLoading) {
+	if (!ready && data.isLoading) {
 		return <Loading />;
 	}
-	if (data.error || (id !== "new" && !data.host)) {
+	if (!usable) {
 		return (
 			<Message
 				title={<T id="ui.error.host" />}
@@ -80,18 +86,22 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 	const navigate = useNavigate();
 	const arrived = useHandover(id);
 	const start = useStart(host);
-	// Only what was changed is kept, so the page follows the server until then
-	const [edits, setEdits] = useState<HostDraft | null>(arrived?.draft ?? null);
+	// Only what was changed is kept, so everything else follows the server
+	const [edits, setEdits] = useState<Partial<HostDraft>>(() =>
+		arrived?.draft ? onlyChanges(arrived.draft, start) : {},
+	);
+	// Choices made for a new host, which suggestions leave alone
 	const [byHand, setByHand] = useState({ list: false, certificate: false });
 	const [checking, setChecking] = useState(false);
 	const [error, setError] = useState(arrived?.error ?? null);
+	const [saveFailed, setSaveFailed] = useState(!!arrived?.error);
 	const [justSaved, setJustSaved] = useState(arrived?.saved ?? false);
 	const [focus, setFocus] = useState<{ field: string } | null>(null);
 
-	const suggest = (draft: HostDraft, touched = byHand): HostDraft => {
+	const suggest = (draft: HostDraft): HostDraft => {
 		const domains = normalize(draft).domainNames;
-		const suggested = touched.list ? draft : { ...draft, accessListId: findAccessList(hosts, domains) };
-		return touched.certificate
+		const suggested = byHand.list ? draft : { ...draft, accessListId: findAccessList(hosts, domains) };
+		return byHand.certificate
 			? suggested
 			: withCertificate(
 					suggested,
@@ -99,11 +109,12 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 				);
 	};
 
-	const base = isNew ? suggest(start, { list: false, certificate: false }) : start;
-	const draft = edits ?? base;
-	const cleaned = normalize(draft, base);
-	const changed = edits !== null && !isSame(cleaned, base);
-	const problems = checking ? validate(cleaned) : {};
+	const edited = { ...start, ...edits };
+	const draft = isNew ? suggest(edited) : edited;
+	const cleaned = normalize(draft, start);
+	const changed = Object.keys(edits).length > 0 && !isSame(cleaned, start);
+	const check = () => validate(tidy(draft, start));
+	const problems = checking ? check() : {};
 
 	const leaving = useRef(false);
 	const actions = useHostActions({
@@ -116,16 +127,16 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 	});
 	const blocker = useBlocker(
 		({ currentLocation, nextLocation }) =>
-			changed && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
+			(changed || actions.busy) && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
 	);
 	useEffect(() => {
-		if (!changed) {
+		if (!changed && !actions.busy) {
 			return;
 		}
 		const ask = (event: BeforeUnloadEvent) => event.preventDefault();
 		window.addEventListener("beforeunload", ask);
 		return () => window.removeEventListener("beforeunload", ask);
-	}, [changed]);
+	}, [changed, actions.busy]);
 
 	const page = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -140,35 +151,62 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 		return () => clearTimeout(timer);
 	}, [justSaved]);
 
+	const lastStep = useRef<string | null>(null);
+	// Buttons that are used can disappear, such as Save or the one that removes a path. Without this the
+	// keyboard would start again at the top.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: looks after everything that can remove a button
+	useEffect(() => {
+		if (lastStep.current && !actions.busy && document.activeElement === document.body) {
+			const step = page.current?.querySelector<HTMLElement>(`[data-step="${lastStep.current}"]`);
+			(step ?? page.current?.querySelector<HTMLElement>('[data-step="extras"]'))?.focus({ preventScroll: true });
+		}
+	}, [edits, actions.busy]);
+
 	const change = (patch: Partial<HostDraft>) => {
-		const next = { ...draft, ...patch };
 		setJustSaved(false);
 		if (!isNew) {
-			setEdits(next);
+			setEdits((before) => onlyChanges({ ...before, ...patch }, start));
 			return;
 		}
-		const touched = {
-			list: byHand.list || "accessListId" in patch,
-			certificate: byHand.certificate || "certificateId" in patch,
-		};
-		setByHand(touched);
-		setEdits("domainNames" in patch ? suggest(next, touched) : next);
+		const certificate = "certificateId" in patch || "meta" in patch;
+		setByHand((before) => ({
+			list: before.list || "accessListId" in patch,
+			certificate: before.certificate || certificate,
+		}));
+		// What was only suggested so far becomes a choice
+		const tls = certificate && !byHand.certificate ? tlsOf(draft) : {};
+		setEdits((before) => ({ ...before, ...tls, ...patch }));
 	};
 
 	const save = async () => {
-		const [first] = Object.keys(validate(cleaned));
+		const [first] = Object.keys(check());
 		setError(null);
+		setSaveFailed(false);
 		if (first) {
 			setChecking(true);
 			setFocus({ field: first });
 			return;
 		}
-		const failed = await actions.save(cleaned);
-		setError(failed);
-		if (failed === null && !isNew) {
-			setEdits(null);
+		if (isNew) {
+			const failed = await actions.create(cleaned);
+			setError(failed);
+			return;
+		}
+		const saved = await actions.update(cleaned);
+		if (saved.error === null) {
+			setEdits({});
 			setChecking(false);
 			setJustSaved(true);
+			return;
+		}
+		setError(saved.error);
+		setSaveFailed(true);
+		const stored = saved.host && toDraft(saved.host);
+		if (stored?.certificateId && cleaned.certificateId === "new" && stored.certificateId !== start.certificateId) {
+			// The certificate was issued before it went wrong, so don't ask for another one
+			setEdits(onlyChanges({ ...cleaned, ...tlsOf(stored) }, stored));
+		} else if (stored) {
+			setEdits((before) => onlyChanges(before, stored));
 		}
 	};
 
@@ -177,9 +215,10 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 			navigate("/");
 			return;
 		}
-		setEdits(null);
+		setEdits({});
 		setChecking(false);
 		setError(null);
+		setSaveFailed(false);
 	};
 
 	const addPath = () => {
@@ -223,7 +262,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 			mode = "new";
 		} else if (changed) {
 			mode = "changed";
-		} else if (neverSetUp) {
+		} else if (neverSetUp || saveFailed) {
 			mode = "never";
 		} else if (justSaved && !refusal) {
 			mode = "saved";
@@ -275,6 +314,9 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 					disabled={!may.manage || actions.busy}
 					data-view-only={may.manage ? undefined : ""}
 					className="group/page min-w-0"
+					onFocusCapture={(e) => {
+						lastStep.current = e.target.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
+					}}
 				>
 					<div ref={path} className="relative">
 						<VisitRun path={path} trigger={`${place.id} ${accessListId} ${verdict}`} />
@@ -282,7 +324,7 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 						<EncryptionStep
 							{...step("encryption")}
 							refused={refusal?.step === "certificate"}
-							saved={base}
+							saved={start}
 							viewOnly={!may.manage}
 							certificates={certificates}
 							current={host?.certificate}
@@ -324,25 +366,35 @@ function Editor({ id, data }: { id: HostId; data: HostData }) {
 				mode={mode}
 				busy={actions.busy}
 				requesting={cleaned.certificateId === "new"}
-				error={error ? <SaveError message={error} certificate={error === arrived?.error} /> : null}
+				error={
+					error ? (
+						<SaveError message={error} added={error === arrived?.error ? arrived.step : undefined} />
+					) : null
+				}
 				onSave={save}
 				onUndo={undo}
 			/>
 			<Confirm
 				open={blocker.state === "blocked"}
-				title={<T id="ui.leave" />}
+				title={<T id={actions.busy ? "ui.leave.busy" : "ui.leave"} />}
 				confirm={<T id="ui.leave.leave" />}
 				cancel={<T id="ui.leave.stay" />}
 				onConfirm={() => blocker.proceed?.()}
 				onCancel={() => blocker.reset?.()}
 			>
-				<T id="ui.leave.text" />
+				<T id={actions.busy ? "ui.leave.busy.text" : "ui.leave.text"} />
 			</Confirm>
 		</div>
 	);
 }
 
-function SaveError({ message, certificate }: { message: string; certificate: boolean }) {
+interface SaveErrorProps {
+	message: string;
+	/** What went wrong after a new host was added */
+	added?: "certificate" | "setup";
+}
+
+function SaveError({ message, added }: SaveErrorProps) {
 	const box = useRef<HTMLSpanElement>(null);
 
 	// Certbot starts with warnings and only says at the end what went wrong
@@ -354,12 +406,12 @@ function SaveError({ message, certificate }: { message: string; certificate: boo
 	return (
 		<>
 			<b className="block">
-				<T id={certificate ? "ui.save.failed.certificate" : "ui.save.failed"} />
+				<T id={added ? `ui.save.failed.${added}` : "ui.save.failed"} />
 			</b>
 			<span ref={box} className="my-1 block max-h-28 overflow-y-auto">
 				{message}
 			</span>
-			{certificate ? <T id="ui.save.failed.certificate.text" /> : null}
+			{added ? <T id="ui.save.failed.certificate.text" /> : null}
 		</>
 	);
 }

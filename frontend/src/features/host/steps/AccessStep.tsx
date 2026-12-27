@@ -35,6 +35,9 @@ export function AccessStep(props: Props) {
 	const reach = (from: Place) => (accessListId ? listReach(list, from) : "open");
 	const about = accessListId ? describeList(list) : { tone: "pub" as const, hidden: false };
 
+	// An allowed address is enough, so not everyone has to sign in
+	const either = !!list?.satisfyAny && !!list.items?.length && !!list.clients?.length && about.tone !== "pub";
+
 	let title = <T id="ui.step.access.none" />;
 	if (accessListId) {
 		title = name ? <T id="ui.step.access.list" data={{ name }} /> : <T id="ui.step.access.unnamed" />;
@@ -44,6 +47,7 @@ export function AccessStep(props: Props) {
 
 	return (
 		<Step
+			id="access"
 			icon={chosen ? GATES[reach(place)].icon : IconHelp}
 			state={state}
 			title={title}
@@ -55,7 +59,7 @@ export function AccessStep(props: Props) {
 								<T {...aboutList({ ...about, list }, places)} />.{" "}
 							</>
 						) : null}
-						{about.hidden ? null : <T id={`ui.step.access.${about.tone}.text`} />}
+						{about.hidden ? null : <T id={`ui.step.access.${either ? "either" : about.tone}.text`} />}
 					</>
 				) : (
 					<T id="ui.step.access.none.text" />

@@ -16,6 +16,7 @@ interface Props extends StepProps {
 export function ExtrasStep({ draft, onChange, state, refused, canConfigure, onAddPath }: Props) {
 	return (
 		<Step
+			id="extras"
 			icon={IconAdjustmentsHorizontal}
 			state={state}
 			refused={refused}
