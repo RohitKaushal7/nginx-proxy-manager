@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { T } from "src/locale";
+import { PageTitle } from "src/shell/SplitPage";
 import type { Counts } from "./lib/groups";
 import type { Place } from "./lib/reach";
 
@@ -35,22 +36,17 @@ export function Headline({ counts, place, hosts, failed, fix }: Props) {
 	].filter(({ count }) => count > 0);
 
 	return (
-		<div className="mb-5">
-			<h1 className="max-w-[15em] text-balance font-semibold text-[clamp(1.75rem,5.2vw,2.875rem)] lg:text-[2.1rem] xl:text-[2.45rem] leading-[1.06] tracking-[-0.035em]">
-				{title}
-			</h1>
-			<p className="mt-2 text-base text-mute">
-				{details.map(({ id, count }) => (
-					<Fragment key={id}>
-						<T id={id} data={{ count }} />{" "}
-					</Fragment>
-				))}
-				{broken && fix ? (
-					<Link to={fix} className="font-semibold text-bad underline underline-offset-3">
-						<T id="ui.count.broken" data={{ count: broken }} />
-					</Link>
-				) : null}
-			</p>
-		</div>
+		<PageTitle title={title}>
+			{details.map(({ id, count }) => (
+				<Fragment key={id}>
+					<T id={id} data={{ count }} />{" "}
+				</Fragment>
+			))}
+			{broken && fix ? (
+				<Link to={fix} className="font-semibold text-bad underline underline-offset-3">
+					<T id="ui.count.broken" data={{ count: broken }} />
+				</Link>
+			) : null}
+		</PageTitle>
 	);
 }

@@ -3,6 +3,7 @@ import { Button } from "src/components/ui/button";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { Loading } from "src/shell/Message";
+import { LoadFailed, SplitPage } from "src/shell/SplitPage";
 import { FindField } from "./FindField";
 import { Headline } from "./Headline";
 import { HostGroupCard, isGated } from "./HostGroupCard";
@@ -36,40 +37,39 @@ export default function HostsPage() {
 	const others = shown.filter((group) => !isGated(group));
 
 	return (
-		<div className="grid gap-x-10 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:px-9 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-			<div
-				aria-hidden="true"
-				className="pointer-events-none absolute -top-16 -z-10 h-190 w-full max-w-190 overflow-hidden bg-[radial-gradient(closest-side_at_30%_50%,var(--pub),transparent)] opacity-(--glow) [inset-inline-start:0]"
-			/>
-			<div className="relative z-10 grid content-start gap-4 pt-3 pb-7 lg:sticky lg:top-0 lg:self-start lg:pt-6">
-				<Headline
-					counts={countHosts(groups, lists, place)}
-					place={place}
-					hosts={hosts.length}
-					failed={errors.length > 0}
-					fix={hosts.find((host) => host.broken)?.href}
-				/>
-				{places.length > 1 ? (
-					<PlaceSwitch
-						places={places}
+		<SplitPage
+			aside={
+				<>
+					<Headline
+						counts={countHosts(groups, lists, place)}
 						place={place}
-						onChange={(id) => {
-							setPlace(id);
-							setMoves(moves + 1);
-						}}
+						hosts={hosts.length}
+						failed={errors.length > 0}
+						fix={hosts.find((host) => host.broken)?.href}
 					/>
-				) : null}
-				{hosts.length || canAdd.length ? (
-					<FindField
-						value={query}
-						onChange={setQuery}
-						firstMatch={shown[0]?.hosts[0]?.href}
-						canAdd={canAdd}
-						autoFocus={isEmpty}
-					/>
-				) : null}
-				{hosts.length ? <ViewSwitch value={view} onChange={setView} /> : null}
-			</div>
+					{places.length > 1 ? (
+						<PlaceSwitch
+							places={places}
+							place={place}
+							onChange={(id) => {
+								setPlace(id);
+								setMoves(moves + 1);
+							}}
+						/>
+					) : null}
+					{hosts.length || canAdd.length ? (
+						<FindField
+							value={query}
+							onChange={setQuery}
+							firstMatch={shown[0]?.hosts[0]?.href}
+							canAdd={canAdd}
+							autoFocus={isEmpty}
+						/>
+					) : null}
+					{hosts.length ? <ViewSwitch value={view} onChange={setView} /> : null}
+				</>
+			}
+		>
 			<HostsView value={view}>
 				<div className="grid min-w-0 content-start gap-3 lg:pt-6">
 					{errors.map((error) => (
@@ -113,22 +113,20 @@ export default function HostsPage() {
 					) : null}
 				</div>
 			</HostsView>
-		</div>
+		</SplitPage>
 	);
 }
 
 function ErrorNote({ type, message, retry }: LoadError) {
 	return (
-		<div role="alert" className="flex flex-wrap items-center gap-3 rounded-[18px] bg-bad/14 p-4">
-			<p className="min-w-0 flex-1">
-				<b className="block">
-					<T id={`ui.error.${type}`} />
-				</b>
-				{message}
-			</p>
-			<Button onClick={retry}>
-				<T id="ui.retry" />
-			</Button>
-		</div>
+		<LoadFailed
+			title={<T id={`ui.error.${type}`} />}
+			message={message}
+			retry={
+				<Button onClick={retry}>
+					<T id="ui.retry" />
+				</Button>
+			}
+		/>
 	);
 }

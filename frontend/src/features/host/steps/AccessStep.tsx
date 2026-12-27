@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import type { AccessList } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Pills } from "src/components/ui/pills";
+import { ListPanel } from "src/features/access/ListPanel";
 import { aboutList, GATES } from "src/features/hosts/describe";
 import { decidesAccess } from "src/features/hosts/lib/accessConfig";
 import { describeList } from "src/features/hosts/lib/groups";
@@ -10,7 +11,6 @@ import { listReach, type Place } from "src/features/hosts/lib/reach";
 import { placeName } from "src/features/hosts/PlaceIcon";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
-import { AccessListPanel } from "../AccessListPanel";
 import { FieldProblem, Note, Step } from "../Step";
 import type { StepProps } from "./props";
 
@@ -122,14 +122,16 @@ export function AccessStep(props: Props) {
 					<T id="ui.step.access.root" />
 				</Note>
 			) : null}
-			<AccessListPanel
-				open={adding}
-				onClose={() => setAdding(false)}
-				onCreated={(created) => {
-					setAdding(false);
-					onChange({ accessListId: created });
-				}}
-			/>
+			{adding ? (
+				<ListPanel
+					lists={[...lists.values()]}
+					onClose={() => setAdding(false)}
+					onSaved={(created) => {
+						setAdding(false);
+						onChange({ accessListId: created });
+					}}
+				/>
+			) : null}
 		</Step>
 	);
 }

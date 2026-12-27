@@ -1,0 +1,243 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import type { AccessList, ProxyHost, User } from "src/api/backend";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AccessPage from "./AccessPage";
+
+const api = vi.hoisted(() => ({
+	getUser: vi.fn(),
+	getAccessLists: vi.fn(),
+	getProxyHosts: vi.fn(),
+	getRedirectionHosts: vi.fn(),
+	getStreams: vi.fn(),
+	getDeadHosts: vi.fn(),
+	createAccessList: vi.fn(),
+	updateAccessList: vi.fn(),
+	deleteAccessList: vi.fn(),
+}));
+
+vi.mock("src/api/backend", async (original) => ({ ...(await original<object>()), ...api }));
+
+const family = {
+	id: 1,
+	name: "family",
+	satisfyAny: false,
+	passAuth: false,
+	proxyHostCount: 2,
+	items: [
+		{ id: 1, username: "anna", password: "", hint: "s***" },
+		{ id: 2, username: "ben", password: "", hint: "s***" },
+	],
+	clients: [],
+	owner: { id: 3, name: "Someone else" },
+} as unknown as AccessList;
+const tailnet = {
+	id: 2,
+	name: "tailnet",
+	satisfyAny: false,
+	passAuth: false,
+	proxyHostCount: 0,
+	items: [],
+	clients: [{ id: 1, address: "100.64.0.0/10", directive: "allow" }],
+	owner: { id: 1, name: "Me" },
+} as unknown as AccessList;
+
+const host = (data: object) =>
+	({
+		id: 5,
+		domainNames: ["photos.example.com"],
+		forwardScheme: "http",
+		forwardHost: "immich",
+		forwardPort: 2283,
+		accessListId: 0,
+		certificateId: 0,
+		advancedConfig: "",
+		locations: [],
+		meta: { nginxOnline: true },
+		enabled: true,
+		...data,
+	}) as unknown as ProxyHost;
+
+let router: ReturnType<typeof createMemoryRouter>;
+const show = async (path = "/access") => {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	router = createMemoryRouter(
+		[
+			{ path: "/", element: <h1>Start</h1> },
+			{ path: "/access/:id?", element: <AccessPage /> },
+		],
+		{ initialEntries: ["/", path], initialIndex: 1 },
+	);
+	render(
+		<QueryClientProvider client={client}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>,
+	);
+	await screen.findByRole("heading", { level: 1, hidden: true });
+	await waitFor(() => expect(client.isFetching()).toBe(0));
+};
+const card = (name: string) => within(screen.getByRole("region", { name }));
+const panel = () => within(screen.getByRole("dialog"));
+const button = (name: string | RegExp) => panel().getByRole("button", { name });
+const type = (name: string, value: string) => fireEvent.change(panel().getByLabelText(name), { target: { value } });
+const at = () => router.state.location.pathname;
+
+describe("AccessPage", () => {
+	beforeEach(() => {
+		api.getUser.mockResolvedValue({ id: 1, roles: ["admin"], permissions: {} } as unknown as User);
+		api.getAccessLists.mockResolvedValue([tailnet, family]);
+		api.getProxyHosts.mockResolvedValue([
+			host({ accessListId: 1 }),
+			host({ id: 6, domainNames: ["wiki.example.com"], locations: [{ path: "/admin", accessListId: 2 }] }),
+		]);
+		for (const others of [api.getRedirectionHosts, api.getStreams, api.getDeadHosts]) {
+			others.mockResolvedValue([]);
+		}
+		api.updateAccessList.mockResolvedValue({ id: 1 });
+		api.createAccessList.mockResolvedValue({ id: 9 });
+		api.deleteAccessList.mockResolvedValue(true);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.resetAllMocks();
+	});
+
+	it("shows what visitors from each place get, and what is behind each list", async () => {
+		await show();
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("1 of 2 hosts is behind an access list");
+		const places = card("tailnet")
+			.getAllByRole("listitem")
+			.map((item) => item.textContent);
+		expect(places.slice(0, 2)).toEqual(["InternetTurned away", "TailnetOpens"]);
+		expect(
+			card("tailnet")
+				.getByText(/Also for some paths of/)
+				.closest("p"),
+		).toHaveTextContent("wiki.example.com");
+		expect(card("family").getByText("anna")).toBeVisible();
+		expect(card("family").getByRole("link", { name: /photos/ })).toHaveAttribute("href", "/hosts/proxy/5");
+		expect(card("family").getByText(/one host you can't see/)).toBeVisible();
+		expect(card("family").getByText(/added by Someone else/)).toBeVisible();
+		expect(card("tailnet").queryByText(/added by/)).toBeNull();
+	});
+
+	it("finds a list by login, address or host", async () => {
+		await show();
+		const names = () => screen.queryAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+		for (const [text, found] of [
+			["BEN", ["family"]],
+			["100.64", ["tailnet"]],
+			["immich", ["family"]],
+			["nothing", []],
+		] as const) {
+			fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
+			expect(names()).toEqual(found);
+		}
+	});
+
+	it("keeps passwords that weren't touched", async () => {
+		await show("/access/1");
+		type("Password 2", "new secret");
+		fireEvent.click(button("Add an address"));
+		type("Address 1", " 192.168.1.0/24 ");
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(at()).toBe("/access"));
+		expect(api.updateAccessList).toHaveBeenCalledWith({
+			id: 1,
+			name: "family",
+			satisfyAny: false,
+			passAuth: false,
+			items: [
+				{ username: "anna", password: "" },
+				{ username: "ben", password: "new secret" },
+			],
+			clients: [{ address: "192.168.1.0/24", directive: "allow" }],
+		});
+	});
+
+	it("doesn't let a renamed login disappear", async () => {
+		await show("/access/1");
+		type("Username 1", "anne");
+		fireEvent.click(button("Save"));
+		expect(panel().getByRole("alert")).toHaveTextContent('Enter the password again to rename "anna"');
+		type("Password 1", "again");
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(api.updateAccessList).toHaveBeenCalled());
+		expect(api.updateAccessList.mock.calls[0][0].items[0]).toEqual({ username: "anne", password: "again" });
+	});
+
+	it("shows who gets in while the rules change, and which rule is never used", async () => {
+		await show("/access/2");
+		const preview = () => within(panel().getByRole("region", { name: "Who gets in" }));
+		expect(preview().getByRole("status")).toHaveTextContent("Only your tailnet");
+		fireEvent.click(button("Add an address"));
+		type("Address 2", "100.64.0.5");
+		expect(panel().getByText(/Never used/)).toBeVisible();
+		fireEvent.click(button("Move rule 2 up"));
+		expect(panel().getByLabelText("Address 1")).toHaveValue("100.64.0.5");
+		expect(panel().queryByText(/Never used/)).toBeNull();
+		fireEvent.click(button("Add a login"));
+		type("Username 1", "anna");
+		expect(preview().getByRole("status")).toHaveTextContent("with a login");
+		expect(api.updateAccessList).not.toHaveBeenCalled();
+	});
+
+	it("says which hosts become public before a list is deleted", async () => {
+		await show("/access/1");
+		fireEvent.click(button("Delete"));
+		const question = within(screen.getByRole("alertdialog"));
+		expect(question.getByText(/will get in/)).toHaveTextContent(
+			"photos.example.com and one host you can't see have no other access list",
+		);
+		fireEvent.click(question.getByRole("button", { name: "Delete" }));
+		await waitFor(() => expect(at()).toBe("/access"));
+		expect(api.deleteAccessList).toHaveBeenCalledWith(1);
+	});
+
+	it("says that only paths change when no host depends on it", async () => {
+		await show("/access/2");
+		fireEvent.click(button("Delete"));
+		const question = within(screen.getByRole("alertdialog"));
+		expect(question.getByText(/Some paths of wiki\.example\.com/)).toBeVisible();
+		expect(question.queryByText(/will get in/)).toBeNull();
+	});
+
+	it("makes a new list", async () => {
+		await show("/access/new");
+		type("Name", "friends");
+		fireEvent.click(button("Create list"));
+		expect(panel().getByRole("alert")).toHaveTextContent("Add at least one login or address.");
+		fireEvent.click(button("Add a login"));
+		type("Username 1", "cleo");
+		type("Password 1", "secret");
+		fireEvent.click(button("Create list"));
+		await waitFor(() => expect(at()).toBe("/access"));
+		expect(api.createAccessList.mock.calls[0][0]).toMatchObject({
+			name: "friends",
+			items: [{ username: "cleo", password: "secret" }],
+		});
+	});
+
+	it("asks before losing changes, also with the Back button", async () => {
+		await show("/access/1");
+		type("Name", "relatives");
+		await act(() => router.navigate(-1));
+		expect(at()).toBe("/access/1");
+		fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+		fireEvent.click(button("Close"));
+		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Close" }));
+		await waitFor(() => expect(at()).toBe("/access"));
+		expect(api.updateAccessList).not.toHaveBeenCalled();
+	});
+
+	it("only shows the lists to those who can't change them", async () => {
+		api.getUser.mockResolvedValue({ id: 2, roles: [], permissions: { accessLists: "view" } });
+		await show("/access/1");
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByRole("link", { name: /Edit|New list/ })).toBeNull();
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("2 access lists");
+		expect(card("family").getByText(/Used by 2 hosts you can't see/)).toBeVisible();
+	});
+});

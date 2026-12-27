@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import type { AccessList } from "src/api/backend";
-import { useAccessLists, useDeadHosts, useProxyHosts, useRedirectionHosts, useStreams, useUser } from "src/hooks";
+import type { AccessList, AccessListExpansion } from "src/api/backend";
+import { usePermissions } from "src/features/usePermissions";
+import { useAccessLists, useDeadHosts, useProxyHosts, useRedirectionHosts, useStreams } from "src/hooks";
 import {
 	ACCESS_LISTS,
 	DEAD_HOSTS,
-	hasPermission,
 	MANAGE,
 	PROXY_HOSTS,
 	REDIRECTION_HOSTS,
@@ -22,6 +22,9 @@ export const SECTIONS: Record<HostType, Section> = {
 	dead: DEAD_HOSTS,
 };
 
+/** Asked for in the same way everywhere, so the pages share what they loaded */
+export const LIST_PARTS: AccessListExpansion[] = ["items", "clients", "owner"];
+
 export interface LoadError {
 	type: HostType | "user" | "lists";
 	message: string;
@@ -30,11 +33,8 @@ export interface LoadError {
 
 /** Everything the homepage shows, limited to what the user may view */
 export const useHostMap = () => {
-	const me = useUser("me", { retry: 1 });
-	const user = me.data;
-	const may = (section: Section, permission: typeof VIEW | typeof MANAGE = VIEW) =>
-		hasPermission(section, permission, user?.permissions, user?.roles);
-	const options = (section: Section) => ({ enabled: may(section), retry: 1 });
+	const { me, may } = usePermissions();
+	const options = (section: Section) => ({ enabled: may(section, VIEW), retry: 1 });
 
 	const queries = {
 		proxy: useProxyHosts(["access_list"], options(PROXY_HOSTS)),
@@ -43,7 +43,7 @@ export const useHostMap = () => {
 		dead: useDeadHosts(undefined, options(DEAD_HOSTS)),
 	};
 	// Without the access lists the map still works, it just can't tell who gets in
-	const accessLists = useAccessLists(["items", "clients"], options(ACCESS_LISTS));
+	const accessLists = useAccessLists(LIST_PARTS, options(ACCESS_LISTS));
 
 	const { data: proxy } = queries.proxy;
 	const { data: redirection } = queries.redirection;
@@ -73,6 +73,9 @@ export const useHostMap = () => {
 
 	return {
 		...map,
+		/** Null when this user may not see them, or while they load */
+		proxyHosts: proxy ?? null,
+		listsLoaded: accessLists.data !== undefined,
 		isLoading: me.isLoading || accessLists.isLoading || types.some((type) => queries[type].isLoading),
 		errors: [
 			...failed("user", me),

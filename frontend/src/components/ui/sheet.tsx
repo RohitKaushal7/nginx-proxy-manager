@@ -1,6 +1,7 @@
 import { IconX } from "@tabler/icons-react";
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
+import { cn } from "src/lib/utils";
 import { intl } from "src/locale";
 import { Button } from "./button";
 
@@ -11,10 +12,12 @@ interface Props {
 	description?: ReactNode;
 	children: ReactNode;
 	footer?: ReactNode;
+	/** The content takes the height there is and scrolls by itself */
+	fill?: boolean;
 }
 
 /** A panel at the side of the page, for something small that shouldn't take you away */
-export function Sheet({ open, onClose, title, description, children, footer }: Props) {
+export function Sheet({ open, onClose, title, description, children, footer, fill }: Props) {
 	return (
 		<Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
 			<Dialog.Portal>
@@ -36,7 +39,11 @@ export function Sheet({ open, onClose, title, description, children, footer }: P
 							</Button>
 						</Dialog.Close>
 					</header>
-					<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-6 sm:px-7">{children}</div>
+					<div
+						className={cn("min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-7", fill && "flex flex-col")}
+					>
+						{children}
+					</div>
 					{footer ? (
 						<footer className="flex justify-end gap-2 border-t px-5 py-4 sm:px-7">{footer}</footer>
 					) : null}

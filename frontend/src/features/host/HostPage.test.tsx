@@ -450,9 +450,7 @@ describe("HostPage", () => {
 		const panel = await screen.findByRole("dialog", { name: "New access list" });
 		type(within(panel).getByRole("textbox", { name: "Name" }), "friends");
 		fireEvent.click(within(panel).getByRole("button", { name: "Create list" }));
-		expect(await within(panel).findByRole("alert")).toHaveTextContent(
-			"Either one Authorization or one Access Rule is required",
-		);
+		expect(await within(panel).findByRole("alert")).toHaveTextContent("Add at least one login or address.");
 		fireEvent.click(within(panel).getByRole("button", { name: "Add an address" }));
 		type(within(panel).getByRole("textbox", { name: "Address 1" }), "nonsense");
 		fireEvent.click(within(panel).getByRole("button", { name: "Create list" }));

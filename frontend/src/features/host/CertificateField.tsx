@@ -1,22 +1,20 @@
 import { useId } from "react";
 import type { Certificate } from "src/api/backend";
 import { Select, type SelectOption } from "src/components/ui/select";
-import { getLocale, intl, parseDate, T } from "src/locale";
+import { formatDay, namesOf } from "src/features/certificates/lib/certificates";
+import { getLocale, intl, T } from "src/locale";
 import type { CertificateDraft } from "./lib/draft";
 import { covers, isExpired } from "./lib/suggest";
 import type { Problems } from "./lib/validate";
 import { NewCertificate } from "./NewCertificate";
 import { FieldProblem, Note } from "./Step";
 
-const formatDay = (value: string) =>
-	new Intl.DateTimeFormat(getLocale(), { dateStyle: "medium" }).format(parseDate(value) ?? undefined);
-
 /** Adds the host's own certificate for users who can't see the others */
 export const withCurrent = (certificates: Certificate[], current?: Certificate): Certificate[] =>
 	current && !certificates.some((known) => known.id === current.id) ? [current, ...certificates] : certificates;
 
 const toOption = (certificate: Certificate): SelectOption<number | "new"> => {
-	const domains = certificate.domainNames.join(", ");
+	const domains = namesOf(certificate).join(", ");
 	const label = certificate.niceName || domains;
 	const expiry = certificate.expiresOn
 		? intl.formatMessage(

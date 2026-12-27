@@ -1,4 +1,25 @@
 {
+	"ui.access.about": {
+		"defaultMessage": "An access list stands in front of your hosts and decides who gets in: people with a login, devices at certain addresses, or only those with both."
+	},
+	"ui.access.empty": {
+		"defaultMessage": "There are no access lists you can see."
+	},
+	"ui.access.empty.add": {
+		"defaultMessage": "Without one, everyone who knows the address of a host gets in. Add a list, then pick it on the hosts it should guard."
+	},
+	"ui.access.find": {
+		"defaultMessage": "Find a list, login, address or host"
+	},
+	"ui.access.nothing": {
+		"defaultMessage": "No access lists match that search."
+	},
+	"ui.access.title": {
+		"defaultMessage": "{guarded} of {total} {total, plural, one {host} other {hosts}} {guarded, plural, one {is} other {are}} behind an access list"
+	},
+	"ui.access.title.lists": {
+		"defaultMessage": "{count, plural, =0 {No access lists yet} one {# access list} other {# access lists}}"
+	},
 	"ui.account": {
 		"defaultMessage": "Your account"
 	},
@@ -22,6 +43,255 @@
 	},
 	"ui.back": {
 		"defaultMessage": "All hosts"
+	},
+	"ui.cert.about": {
+		"defaultMessage": "A certificate encrypts visits, and shows browsers that they really reached your site."
+	},
+	"ui.cert.about.dns": {
+		"defaultMessage": "From Let's Encrypt. To renew it, NPM adds a DNS record at {provider}, so the credentials for that have to stay valid."
+	},
+	"ui.cert.about.http": {
+		"defaultMessage": "From Let's Encrypt. To renew it, they visit these domains on port 80, so they have to keep pointing to this server."
+	},
+	"ui.cert.about.own": {
+		"defaultMessage": "Your own files. NPM uses them as they are."
+	},
+	"ui.cert.added": {
+		"defaultMessage": "Added on {date}"
+	},
+	"ui.cert.added.by": {
+		"defaultMessage": "Added on {date} by {name}"
+	},
+	"ui.cert.covers": {
+		"defaultMessage": "Valid for"
+	},
+	"ui.cert.delete": {
+		"defaultMessage": "Delete"
+	},
+	"ui.cert.delete.le": {
+		"defaultMessage": "Also tells Let's Encrypt that it is no longer valid."
+	},
+	"ui.cert.delete.own": {
+		"defaultMessage": "Removes it from NPM."
+	},
+	"ui.cert.delete.text": {
+		"defaultMessage": "No host uses it. This can't be undone."
+	},
+	"ui.cert.delete.used": {
+		"defaultMessage": "Not possible while hosts use it. Give them another certificate first."
+	},
+	"ui.cert.download": {
+		"defaultMessage": "Download"
+	},
+	"ui.cert.download.text": {
+		"defaultMessage": "A zip with the certificate and its private key. Anyone with the key can pretend to be your site, so keep it safe."
+	},
+	"ui.cert.empty": {
+		"defaultMessage": "Has no files, so it can't be used"
+	},
+	"ui.cert.empty.long": {
+		"defaultMessage": "The files of this certificate were never stored, so no host can use it. Delete it and add it again."
+	},
+	"ui.cert.expired": {
+		"defaultMessage": "Expired on {date}"
+	},
+	"ui.cert.expired.long": {
+		"defaultMessage": "Expired on {date}, so browsers warn visitors. Add the new files as a new certificate, and pick it on the hosts below."
+	},
+	"ui.cert.expired.renews.long": {
+		"defaultMessage": "Expired on {date}, so browsers warn visitors. NPM should have renewed it by itself. Renew it now to see what is in the way."
+	},
+	"ui.cert.files.certificate": {
+		"defaultMessage": "Certificate"
+	},
+	"ui.cert.files.certificate.found": {
+		"defaultMessage": "For {names}, valid until {date}"
+	},
+	"ui.cert.files.certificate.missing": {
+		"defaultMessage": "Still missing. Often called fullchain.pem or ends in .crt."
+	},
+	"ui.cert.files.chain": {
+		"defaultMessage": "Certificates in between"
+	},
+	"ui.cert.files.chain.found": {
+		"defaultMessage": "{count, plural, one {Found one} other {Found #}}"
+	},
+	"ui.cert.files.chain.missing": {
+		"defaultMessage": "None. Fine for self-signed ones, but public ones usually come with one, and some devices refuse them without it."
+	},
+	"ui.cert.files.choose": {
+		"defaultMessage": "Choose files"
+	},
+	"ui.cert.files.drop": {
+		"defaultMessage": "Drop the files you got here, all at once. NPM finds out which is which."
+	},
+	"ui.cert.files.expired": {
+		"defaultMessage": "This certificate has expired, so NPM won't take it."
+	},
+	"ui.cert.files.key": {
+		"defaultMessage": "Private key"
+	},
+	"ui.cert.files.key.found": {
+		"defaultMessage": "Found. It has to belong to the certificate, which NPM checks when you add it."
+	},
+	"ui.cert.files.key.missing": {
+		"defaultMessage": "Still missing. Often called privkey.pem or ends in .key."
+	},
+	"ui.cert.files.keys": {
+		"defaultMessage": "There are several keys. Remove the files that don't belong to this certificate."
+	},
+	"ui.cert.files.locked": {
+		"defaultMessage": "This key is protected by a passphrase, which NPM can't use. Remove the passphrase first."
+	},
+	"ui.cert.files.refused": {
+		"defaultMessage": "No certificate or key found in {names}. NPM needs text files that start with \"-----BEGIN\"."
+	},
+	"ui.cert.files.remove": {
+		"defaultMessage": "Remove {name}"
+	},
+	"ui.cert.find": {
+		"defaultMessage": "Find a certificate or host"
+	},
+	"ui.cert.hosts": {
+		"defaultMessage": "Used by {count, plural, one {# host} other {# hosts}}"
+	},
+	"ui.cert.key": {
+		"defaultMessage": "Kind of key"
+	},
+	"ui.cert.key.text": {
+		"defaultMessage": "ECDSA is faster and works with every browser of the last ten years. Pick RSA only for very old devices."
+	},
+	"ui.cert.kind.dns": {
+		"defaultMessage": "Let's Encrypt, by DNS"
+	},
+	"ui.cert.kind.http": {
+		"defaultMessage": "Let's Encrypt"
+	},
+	"ui.cert.kind.own": {
+		"defaultMessage": "Your own"
+	},
+	"ui.cert.new": {
+		"defaultMessage": "New certificate"
+	},
+	"ui.cert.new.add": {
+		"defaultMessage": "Add certificate"
+	},
+	"ui.cert.new.busy": {
+		"defaultMessage": "Let's Encrypt is checking your domains, which can take a few minutes. Hosts on these domains are paused until it's done."
+	},
+	"ui.cert.new.domains": {
+		"defaultMessage": "Domains"
+	},
+	"ui.cert.new.le": {
+		"defaultMessage": "Free, valid within a minute or two, and it renews by itself."
+	},
+	"ui.cert.new.name": {
+		"defaultMessage": "Name in NPM"
+	},
+	"ui.cert.new.own": {
+		"defaultMessage": "For a certificate you got somewhere else. You have to replace it yourself before it runs out."
+	},
+	"ui.cert.new.request": {
+		"defaultMessage": "Request certificate"
+	},
+	"ui.cert.new.source": {
+		"defaultMessage": "Where the certificate comes from"
+	},
+	"ui.cert.new.source.le": {
+		"defaultMessage": "Let's Encrypt"
+	},
+	"ui.cert.new.source.own": {
+		"defaultMessage": "Your own files"
+	},
+	"ui.cert.none": {
+		"defaultMessage": "There are no certificates you can see."
+	},
+	"ui.cert.none.add": {
+		"defaultMessage": "You can also ask for one while adding a host. NPM then does both in one go."
+	},
+	"ui.cert.nothing": {
+		"defaultMessage": "No certificates match that search."
+	},
+	"ui.cert.overdue": {
+		"defaultMessage": "Should have renewed on {renews}, runs out in {days, plural, one {a day} other {# days}}"
+	},
+	"ui.cert.overdue.long": {
+		"defaultMessage": "NPM should have renewed this on {renews}, but it still runs out on {date}. Renew it now to see what is in the way."
+	},
+	"ui.cert.own": {
+		"defaultMessage": "Valid until {date}, doesn't renew by itself"
+	},
+	"ui.cert.own.long": {
+		"defaultMessage": "Valid until {date}. This one doesn't renew by itself: add the new files as a new certificate before then, and pick it on the hosts below."
+	},
+	"ui.cert.port": {
+		"defaultMessage": "Port {port}"
+	},
+	"ui.cert.provider": {
+		"defaultMessage": "your DNS provider"
+	},
+	"ui.cert.renew": {
+		"defaultMessage": "Renew now"
+	},
+	"ui.cert.renew.text": {
+		"defaultMessage": "NPM does this by itself 30 days before the end. Only needed after fixing a problem, and Let's Encrypt allows it just 5 times a week."
+	},
+	"ui.cert.renewed": {
+		"defaultMessage": "Renewed"
+	},
+	"ui.cert.renewing": {
+		"defaultMessage": "Renewing…"
+	},
+	"ui.cert.renews": {
+		"defaultMessage": "Renews by itself around {renews}"
+	},
+	"ui.cert.renews.long": {
+		"defaultMessage": "Valid until {date}. NPM renews it by itself around {renews}."
+	},
+	"ui.cert.scale.days": {
+		"defaultMessage": "{days} days"
+	},
+	"ui.cert.scale.today": {
+		"defaultMessage": "Today"
+	},
+	"ui.cert.soon": {
+		"defaultMessage": "{days, plural, one {Runs out within a day} other {Runs out in # days}}, doesn't renew by itself"
+	},
+	"ui.cert.soon.long": {
+		"defaultMessage": "Runs out on {date}. This one doesn't renew by itself: add the new files as a new certificate before then, and pick it on the hosts below."
+	},
+	"ui.cert.summary.next": {
+		"defaultMessage": "Next to renew by itself: {name}, around {date}."
+	},
+	"ui.cert.summary.soon": {
+		"defaultMessage": "{count, plural, one {One runs} other {# run}} out soon and {count, plural, one {doesn't} other {don't}} renew by {count, plural, one {itself} other {themselves}}."
+	},
+	"ui.cert.test": {
+		"defaultMessage": "Check if they can be reached"
+	},
+	"ui.cert.test.busy": {
+		"defaultMessage": "Checking…"
+	},
+	"ui.cert.test.text": {
+		"defaultMessage": "Visits the domains from the internet, as Let's Encrypt will. NPM uses the service site24x7.com for this, which gets to see them."
+	},
+	"ui.cert.title": {
+		"defaultMessage": "{total, plural, one {Your certificate is in order} other {All # certificates are in order}}"
+	},
+	"ui.cert.title.broken": {
+		"defaultMessage": "{total, plural, one {Your certificate needs a fix} other {{broken} of {total} certificates {broken, plural, one {needs} other {need}} a fix}}"
+	},
+	"ui.cert.title.empty": {
+		"defaultMessage": "No certificates yet"
+	},
+	"ui.cert.unused": {
+		"defaultMessage": "Not used"
+	},
+	"ui.cert.used-by": {
+		"defaultMessage": "Used by"
+	},
+	"ui.cert.used-by.none": {
+		"defaultMessage": "No host uses it yet. You can pick it in the encryption step of a host."
 	},
 	"ui.certificate": {
 		"defaultMessage": "Certificate"
@@ -97,6 +367,18 @@
 	},
 	"ui.destination.scheme": {
 		"defaultMessage": "Protocol"
+	},
+	"ui.discard": {
+		"defaultMessage": "Close without saving?"
+	},
+	"ui.discard.discard": {
+		"defaultMessage": "Close"
+	},
+	"ui.discard.stay": {
+		"defaultMessage": "Keep editing"
+	},
+	"ui.discard.text": {
+		"defaultMessage": "What you filled in will be lost."
 	},
 	"ui.empty": {
 		"defaultMessage": "There are no hosts to show."
@@ -320,6 +602,21 @@
 	"ui.list.create": {
 		"defaultMessage": "Create list"
 	},
+	"ui.list.delete.paths": {
+		"defaultMessage": "Some paths of {hosts} use it. They will follow the access list of their host instead."
+	},
+	"ui.list.delete.public": {
+		"defaultMessage": "{hosts} {count, plural, one {has} other {have}} no other access list, so everyone who knows the address will get in. Give {count, plural, one {it} other {them}} another list first if you don't want that."
+	},
+	"ui.list.delete.unused": {
+		"defaultMessage": "No host uses it, so nothing else changes. This can't be undone."
+	},
+	"ui.list.edit": {
+		"defaultMessage": "Edit {name}"
+	},
+	"ui.list.edit.text": {
+		"defaultMessage": "{count, plural, =0 {No host uses it yet.} one {One host uses it. Changes count there as soon as you save.} other {# hosts use it. Changes count for all of them as soon as you save.}}"
+	},
 	"ui.list.login.add": {
 		"defaultMessage": "Add a login"
 	},
@@ -328,6 +625,9 @@
 	},
 	"ui.list.login.remove": {
 		"defaultMessage": "Remove login {number}"
+	},
+	"ui.list.login.unchanged": {
+		"defaultMessage": "Unchanged"
 	},
 	"ui.list.login.user": {
 		"defaultMessage": "Username {number}"
@@ -345,7 +645,13 @@
 		"defaultMessage": "New access list"
 	},
 	"ui.list.new.text": {
-		"defaultMessage": "You can use it for other hosts too."
+		"defaultMessage": "You can use it for as many hosts as you like."
+	},
+	"ui.list.no-hosts": {
+		"defaultMessage": "No host uses this list yet."
+	},
+	"ui.list.others": {
+		"defaultMessage": "{count, plural, one {one host you can't see} other {# hosts you can't see}}"
 	},
 	"ui.list.pass": {
 		"defaultMessage": "Pass the login on to the app"
@@ -353,23 +659,56 @@
 	"ui.list.pass.text": {
 		"defaultMessage": "The app receives the username and password too. Only for apps that expect them."
 	},
+	"ui.list.paths": {
+		"defaultMessage": "Also for some paths of"
+	},
+	"ui.list.preview": {
+		"defaultMessage": "Who gets in"
+	},
+	"ui.list.preview.empty": {
+		"defaultMessage": "Add a login or an address to say who gets in."
+	},
 	"ui.list.problem.address": {
 		"defaultMessage": "\"{address}\" isn't an address or a range, such as 192.168.1.0/24."
+	},
+	"ui.list.problem.empty": {
+		"defaultMessage": "Add at least one login or address."
 	},
 	"ui.list.problem.login": {
 		"defaultMessage": "Every login needs a username without a colon, and a password."
 	},
+	"ui.list.problem.login-twice": {
+		"defaultMessage": "Two logins have the same username."
+	},
 	"ui.list.problem.name": {
 		"defaultMessage": "Give the list a name."
 	},
+	"ui.list.problem.renamed": {
+		"defaultMessage": "NPM stores the password with the username. Enter the password again to rename \"{name}\"."
+	},
+	"ui.list.rest": {
+		"defaultMessage": "everyone else"
+	},
 	"ui.list.rule": {
 		"defaultMessage": "Rule {number}"
+	},
+	"ui.list.rule.unused": {
+		"defaultMessage": "Never used: the rules above already decide for this address."
+	},
+	"ui.list.rule.up": {
+		"defaultMessage": "Move rule {number} up"
 	},
 	"ui.list.rules": {
 		"defaultMessage": "Addresses"
 	},
 	"ui.list.rules.text": {
-		"defaultMessage": "nginx goes through them from top to bottom and stops at the first match. Anyone who matches none is turned away."
+		"defaultMessage": "nginx goes through them from top to bottom and stops at the first match. Addresses that match none are not allowed."
+	},
+	"ui.list.unseen": {
+		"defaultMessage": "Used by {count, plural, one {one host} other {# hosts}} you can't see."
+	},
+	"ui.list.unseen.more": {
+		"defaultMessage": "And {count, plural, one {one host} other {# hosts}} you can't see."
 	},
 	"ui.logs.access": {
 		"defaultMessage": "Visits"
@@ -442,6 +781,9 @@
 	},
 	"ui.not-found.text": {
 		"defaultMessage": "Nothing lives at this address."
+	},
+	"ui.owner": {
+		"defaultMessage": "added by {name}"
 	},
 	"ui.page.add": {
 		"defaultMessage": "Add a page"

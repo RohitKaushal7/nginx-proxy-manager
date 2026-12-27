@@ -13,7 +13,7 @@ export function LogsPanel({ id, name, onClose }: { id: number; name: string; onC
 	const { data, error, isLoading, isFetching, refetch } = useProxyHostLogs(id, log);
 
 	return (
-		<Sheet open onClose={onClose} title={<T id="ui.logs.title" />} description={name}>
+		<Sheet open fill onClose={onClose} title={<T id="ui.logs.title" />} description={name}>
 			<div className="mb-3 flex flex-wrap items-center gap-2">
 				<Pills<Log>
 					className="flex-1"

@@ -1,5 +1,6 @@
 import { isPast } from "date-fns";
 import type { Certificate, ProxyHost } from "src/api/backend";
+import { namesOf } from "src/features/certificates/lib/certificates";
 import { decidesAccess } from "src/features/hosts/lib/accessConfig";
 import type { NewHost } from "src/features/hosts/lib/addInput";
 import { mainListId } from "src/features/hosts/lib/reach";
@@ -9,7 +10,7 @@ import { type HostDraft, type SiteDraft, withCertificate } from "./draft";
 /** Whether a certificate is valid for a domain. A wildcard stands for exactly one level. */
 export const covers = (certificate: Certificate, domain: string): boolean => {
 	const name = domain.toLowerCase();
-	return certificate.domainNames.some((covered) => {
+	return namesOf(certificate).some((covered) => {
 		const pattern = covered.toLowerCase();
 		return pattern === name || (pattern.startsWith("*.") && pattern.slice(1) === name.slice(name.indexOf(".")));
 	});
