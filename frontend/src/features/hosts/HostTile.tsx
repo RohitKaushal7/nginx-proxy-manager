@@ -17,7 +17,7 @@ export interface HostProps {
 }
 
 export function HostTile({ host, lists, place }: HostProps) {
-	const { name, suffix, spelled, extra, to, domains, href, enabled, broken, proxy, security } = host;
+	const { name, suffix, spelled, extra, to, domains, href, enabled, broken, security } = host;
 	const state = hostState(host, lists, place);
 	// Icon and name move to the host's page and back
 	const moving = useViewTransitionState(href);
@@ -33,12 +33,7 @@ export function HostTile({ host, lists, place }: HostProps) {
 				)}
 			>
 				<span style={moving ? { viewTransitionName: "host-icon" } : undefined}>
-					<AppIcon
-						name={name}
-						forwardHost={proxy?.forwardHost}
-						domain={domains[0]}
-						className="max-sm:size-8"
-					/>
+					<AppIcon name={name} forwardHost={host.forwardHost} domain={domains[0]} className="max-sm:size-8" />
 				</span>
 				<span className="min-w-0 leading-tight">
 					<span className="flex gap-1.5">

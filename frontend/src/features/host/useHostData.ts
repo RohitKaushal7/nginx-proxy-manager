@@ -1,49 +1,86 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { type AccessList, getProxyHost, type ProxyHost, type ProxyHostExpansion } from "src/api/backend";
-import { useAccessLists, useCertificates, useProxyHosts, useUser } from "src/hooks";
-import { ACCESS_LISTS, CERTIFICATES, hasPermission, isAdmin, MANAGE, PROXY_HOSTS, VIEW } from "src/modules/Permissions";
+import type { AccessList, ProxyHost } from "src/api/backend";
+import { useAccessLists, useCertificates, useUser } from "src/hooks";
+import { ACCESS_LISTS, CERTIFICATES, hasPermission, isAdmin, MANAGE, VIEW } from "src/modules/Permissions";
+import type { CertificateDraft } from "./lib/draft";
+import type { AnyHost, Kind } from "./lib/kinds";
 
 export type HostId = number | "new";
 
-export const HOST_EXPAND: ProxyHostExpansion[] = ["access_list", "certificate"];
-const LIST_EXPAND: ProxyHostExpansion[] = ["access_list"];
-
-/** What the page needs to show a host, limited to what the user may see */
-export const useHostData = (id: HostId) => {
-	const isNew = id === "new";
-	const queryClient = useQueryClient();
+const usePermissions = () => {
 	const me = useUser("me", { retry: 1 });
 	const permissions = me.data?.permissions;
 	const roles = me.data?.roles;
-	const may = {
-		manage: hasPermission(PROXY_HOSTS, MANAGE, permissions, roles),
-		addLists: hasPermission(ACCESS_LISTS, MANAGE, permissions, roles),
-		addCertificates: hasPermission(CERTIFICATES, MANAGE, permissions, roles),
-		config: isAdmin(roles),
+	return {
+		me,
+		roles,
+		may: (section: Parameters<typeof hasPermission>[0], level: typeof MANAGE | typeof VIEW) =>
+			hasPermission(section, level, permissions, roles),
 	};
+};
 
-	const host = useQuery<ProxyHost, Error>({
-		queryKey: ["proxy-host", id],
-		queryFn: () => getProxyHost(Number(id), HOST_EXPAND),
+/** What the page needs to show a host, limited to what the user may see */
+export const useHostData = <H extends AnyHost, D extends CertificateDraft>(kind: Kind<H, D>, id: HostId) => {
+	const isNew = id === "new";
+	const queryClient = useQueryClient();
+	const { me, roles, may } = usePermissions();
+	const canManage = may(kind.section, MANAGE);
+
+	const host = useQuery<H, Error>({
+		queryKey: [kind.key, id],
+		queryFn: () => kind.get(Number(id)),
 		enabled: !isNew,
 		retry: 1,
 		// The homepage already has most of it, so the page is there at once
-		placeholderData: () =>
-			queryClient
-				.getQueryData<ProxyHost[]>(["proxy-hosts", { expand: LIST_EXPAND }])
-				?.find((known) => known.id === id),
+		placeholderData: () => queryClient.getQueryData<H[]>(kind.listKey)?.find((known) => known.id === id) as any,
 	});
-	// Other hosts are only needed for suggestions, and to name one that is in the way
-	const hosts = useProxyHosts(LIST_EXPAND, { enabled: isNew && may.manage, retry: 1 });
-	const accessLists = useAccessLists(["items", "clients"], {
-		enabled: hasPermission(ACCESS_LISTS, VIEW, permissions, roles),
+	// The others are needed for suggestions, and to see whether a port is taken
+	const needsOthers = isNew || kind.type === "stream";
+	const hosts = useQuery<H[], Error>({
+		queryKey: kind.listKey,
+		queryFn: kind.list,
+		staleTime: 60 * 1000,
+		enabled: needsOthers && canManage,
 		retry: 1,
 	});
-	const certificates = useCertificates(undefined, {
-		enabled: hasPermission(CERTIFICATES, VIEW, permissions, roles),
-		retry: 1,
-	});
+	const certificates = useCertificates(undefined, { enabled: may(CERTIFICATES, VIEW), retry: 1 });
+
+	return {
+		may: {
+			manage: canManage,
+			addCertificates: may(CERTIFICATES, MANAGE),
+			config: isAdmin(roles),
+		},
+		host: host.data ?? null,
+		hosts: hosts.data ?? [],
+		certificates: certificates.data ?? [],
+		isLoading: me.isLoading || (isNew ? hosts.isLoading || certificates.isLoading : host.isLoading),
+		// A failed refresh doesn't matter while there is something to show
+		error: (me.data ? null : me.error) ?? (isNew || host.data ? null : host.error),
+		certificatesError: certificates.error,
+		retry: () => {
+			for (const query of [me, host, certificates]) {
+				if (query.error) {
+					query.refetch();
+				}
+			}
+		},
+	};
+};
+
+export type HostData<H extends AnyHost> = Omit<
+	ReturnType<typeof useHostData<H, CertificateDraft>>,
+	"host" | "hosts"
+> & {
+	host: H | null;
+	hosts: H[];
+};
+
+/** The access lists, which only proxy hosts have */
+export const useLists = (host: ProxyHost | null, hosts: ProxyHost[]) => {
+	const { may } = usePermissions();
+	const accessLists = useAccessLists(["items", "clients"], { enabled: may(ACCESS_LISTS, VIEW), retry: 1 });
 
 	const lists = useMemo(
 		() => new Map((accessLists.data ?? []).map((list): [number, AccessList] => [Number(list.id), list])),
@@ -53,7 +90,7 @@ export const useHostData = (id: HostId) => {
 	/** Names of the lists, also those whose rules this user can't see */
 	const listNames = useMemo(() => {
 		const names = new Map<number, string>();
-		for (const list of [...(hosts.data ?? []), host.data].map((known) => known?.accessList)) {
+		for (const list of [...hosts, host].map((known) => known?.accessList)) {
 			if (list?.id) {
 				names.set(list.id, list.name);
 			}
@@ -62,31 +99,13 @@ export const useHostData = (id: HostId) => {
 			names.set(listId, name);
 		}
 		return new Map([...names].sort(([, a], [, b]) => a.localeCompare(b, "en", { numeric: true })));
-	}, [hosts.data, host.data, lists]);
+	}, [hosts, host, lists]);
 
 	return {
-		may,
-		host: host.data ?? null,
-		hosts: hosts.data ?? [],
 		lists,
 		listNames,
-		certificates: certificates.data ?? [],
-		isLoading:
-			me.isLoading ||
-			accessLists.isLoading ||
-			(isNew ? hosts.isLoading || certificates.isLoading : host.isLoading),
-		// A failed refresh doesn't matter while there is something to show
-		error: (me.data ? null : me.error) ?? (isNew || host.data ? null : host.error),
-		listsError: accessLists.error,
-		certificatesError: certificates.error,
-		retry: () => {
-			for (const query of [me, host, accessLists, certificates]) {
-				if (query.error) {
-					query.refetch();
-				}
-			}
-		},
+		canAdd: may(ACCESS_LISTS, MANAGE),
+		isLoading: accessLists.isLoading,
+		error: accessLists.error,
 	};
 };
-
-export type HostData = ReturnType<typeof useHostData>;

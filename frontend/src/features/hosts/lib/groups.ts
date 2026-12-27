@@ -29,6 +29,8 @@ export interface HostItem {
 	/** nginx rejected the config, or was never given one */
 	broken: boolean;
 	search: string;
+	/** Host it goes to, which often names the app */
+	forwardHost?: string;
 	proxy?: ProxyHost;
 }
 
@@ -78,9 +80,14 @@ interface About {
 	target?: string;
 	listName?: string;
 	title?: string;
+	forwardHost?: string;
 }
 
-const toItem = (type: HostType, host: Source, { to, target = to, listName = "", title }: About): HostItem => {
+const toItem = (
+	type: HostType,
+	host: Source,
+	{ to, target = to, listName = "", title, forwardHost }: About,
+): HostItem => {
 	const domains = host.domainNames ?? [];
 	const full = title ?? domains[0] ?? `#${host.id}`;
 	const dot = title || full.startsWith("*.") ? -1 : full.indexOf(".");
@@ -94,6 +101,7 @@ const toItem = (type: HostType, host: Source, { to, target = to, listName = "", 
 		extra: Math.max(domains.length - 1, 0),
 		to,
 		target,
+		forwardHost,
 		security:
 			type === "stream"
 				? null
@@ -150,6 +158,7 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 					to: hostAndPort(mainDestination(host)),
 					target: toUrl(mainDestination(host)),
 					listName,
+					forwardHost: host.forwardHost,
 				}),
 				proxy: host,
 			}));
@@ -186,6 +195,7 @@ export const buildGroups = (data: HostData, lists: Map<number, AccessList>): Hos
 				toItem("stream", host, {
 					to: `${host.forwardingHost}:${host.forwardingPort}`,
 					title: String(host.incomingPort),
+					forwardHost: host.forwardingHost,
 				}),
 			),
 		],

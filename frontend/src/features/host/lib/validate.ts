@@ -1,5 +1,5 @@
 import type { ProxyLocation } from "src/api/backend";
-import type { HostDraft } from "./draft";
+import type { HostDraft, SiteDraft } from "./draft";
 
 export interface Problem {
 	id: string;
@@ -15,12 +15,12 @@ const FORWARD_HOST = /^[^\s\p{Cc};{}"'#\\$/]+(?:\/[^\s\p{Cc};{}"'#\\]*)?$/u;
 const PATH =
 	/^(?!(?:=|~\*?|\^~)$)(?:(?:=|~\*?|\^~) +)?(?:"(?:[^"\\\p{Cc}]|\\[^\p{Cc}])+"|(?:[^\s\p{Cc};{}"'#\\]|\\[^\s\p{Cc}])+)$/u;
 
-const isDomain = (domain: string) =>
+export const isDomain = (domain: string) =>
 	domain.length >= 3 && DOMAIN.test(domain) && !/\*.*\*/.test(domain) && !/^\*\.[^.]+$/.test(domain);
 
-const isPort = (port: number | "") => Number.isInteger(port) && Number(port) >= 1 && Number(port) <= 65535;
+export const isPort = (port: number | "") => Number.isInteger(port) && Number(port) >= 1 && Number(port) <= 65535;
 
-const required: Problem = { id: "error.required" };
+export const required: Problem = { id: "error.required" };
 
 const checkDestination = (host: string, port: number | "", prefix: string, problems: Problems) => {
 	if (!host.trim()) {
@@ -37,9 +37,16 @@ const checkDestination = (host: string, port: number | "", prefix: string, probl
 export const isBlank = ({ path, forwardHost, advancedConfig }: ProxyLocation): boolean =>
 	![path, forwardHost, advancedConfig].some((value) => value?.trim());
 
-/** Everything the server would refuse, in the order of the page */
-export const validate = (draft: HostDraft): Problems => {
-	const { domainNames, certificateId, meta, locations } = draft;
+/** Problems with the settings for a new certificate */
+export const checkRequest = (meta: SiteDraft["meta"]): Problems => {
+	if (!meta.dnsProvider) {
+		return { "meta.dnsProvider": required };
+	}
+	return meta.dnsProviderCredentials?.trim() ? {} : { "meta.dnsProviderCredentials": required };
+};
+
+/** Problems with the addresses and the certificate, which every website has */
+export const validateSite = ({ domainNames, certificateId, meta }: SiteDraft): Problems => {
 	const problems: Problems = {};
 
 	const invalid = domainNames.find((domain) => !isDomain(domain));
@@ -51,16 +58,19 @@ export const validate = (draft: HostDraft): Problems => {
 
 	if (certificateId === "new") {
 		if (meta.dnsChallenge) {
-			if (!meta.dnsProvider) {
-				problems["meta.dnsProvider"] = required;
-			} else if (!meta.dnsProviderCredentials?.trim()) {
-				problems["meta.dnsProviderCredentials"] = required;
-			}
+			Object.assign(problems, checkRequest(meta));
 		} else if (domainNames.some((domain) => domain.startsWith("*"))) {
 			problems.certificateId = { id: "ui.problem.wildcard" };
 		}
 	}
 
+	return problems;
+};
+
+/** Everything the server would refuse, in the order of the page */
+export const validate = (draft: HostDraft): Problems => {
+	const { locations } = draft;
+	const problems = validateSite(draft);
 	const paths = new Set<string>();
 	locations.forEach((location, index) => {
 		const path = location.path.trim();

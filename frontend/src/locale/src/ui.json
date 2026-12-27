@@ -236,9 +236,6 @@
 	"ui.headline.tailnet": {
 		"defaultMessage": "On your tailnet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
-	"ui.host.add-title": {
-		"defaultMessage": "New host"
-	},
 	"ui.host.broken": {
 		"defaultMessage": "Needs a fix"
 	},
@@ -250,6 +247,12 @@
 	},
 	"ui.host.delete": {
 		"defaultMessage": "Delete {name}?"
+	},
+	"ui.host.delete.stream": {
+		"defaultMessage": "Delete the stream on port {name}?"
+	},
+	"ui.host.delete.stream.text": {
+		"defaultMessage": "The port stops working right away. This can't be undone."
 	},
 	"ui.host.delete.text": {
 		"defaultMessage": "Its address stops working right away. This can't be undone."
@@ -392,6 +395,18 @@
 	"ui.nav.access": {
 		"defaultMessage": "Access"
 	},
+	"ui.new.dead": {
+		"defaultMessage": "New 404 page"
+	},
+	"ui.new.proxy": {
+		"defaultMessage": "New host"
+	},
+	"ui.new.redirection": {
+		"defaultMessage": "New redirect"
+	},
+	"ui.new.stream": {
+		"defaultMessage": "New stream"
+	},
 	"ui.nginx.never": {
 		"defaultMessage": "nginx isn't using this host yet"
 	},
@@ -443,6 +458,9 @@
 	"ui.problem.access": {
 		"defaultMessage": "Choose an access list, or \"Public\" to let everyone in."
 	},
+	"ui.problem.certificate-domains": {
+		"defaultMessage": "Add the domain the certificate is for."
+	},
 	"ui.problem.domain": {
 		"defaultMessage": "\"{domain}\" isn't a valid domain."
 	},
@@ -460,6 +478,12 @@
 	},
 	"ui.problem.port": {
 		"defaultMessage": "Use a port from 1 to 65535."
+	},
+	"ui.problem.port-taken": {
+		"defaultMessage": "Port {port} is already used by the stream to {target}."
+	},
+	"ui.problem.target": {
+		"defaultMessage": "Use a domain, such as new.example.com. A path after it is fine."
 	},
 	"ui.problem.wildcard": {
 		"defaultMessage": "Let's Encrypt only gives out wildcard certificates with a DNS record."
@@ -482,6 +506,9 @@
 	"ui.save.failed.certificate": {
 		"defaultMessage": "The host was added, but its certificate wasn't issued, so it isn't in use yet"
 	},
+	"ui.save.failed.certificate.stream": {
+		"defaultMessage": "A certificate for an existing stream has to be made on the Certificates page first. Pick it here, or save to pass everything on as it is."
+	},
 	"ui.save.failed.certificate.text": {
 		"defaultMessage": "Change what's needed and save to try again."
 	},
@@ -490,9 +517,6 @@
 	},
 	"ui.save.never": {
 		"defaultMessage": "Not in use yet"
-	},
-	"ui.save.new": {
-		"defaultMessage": "New host"
 	},
 	"ui.save.saved": {
 		"defaultMessage": "Saved"
@@ -662,6 +686,12 @@
 	"ui.step.extras.websockets.text": {
 		"defaultMessage": "Keeps a live connection open for things that update instantly, like chat, dashboards and web terminals. Without it those parts of an app stop working."
 	},
+	"ui.step.missing": {
+		"defaultMessage": "The visitor sees a \"not found\" page"
+	},
+	"ui.step.missing.text": {
+		"defaultMessage": "nginx answers itself, no app is involved. Handy for a domain you own but don't use yet."
+	},
 	"ui.step.paths": {
 		"defaultMessage": "Some paths go their own way"
 	},
@@ -694,6 +724,132 @@
 	},
 	"ui.step.paths.who": {
 		"defaultMessage": "Who gets in"
+	},
+	"ui.step.port": {
+		"defaultMessage": "Something connects to a port"
+	},
+	"ui.step.port.both": {
+		"defaultMessage": "TCP and UDP"
+	},
+	"ui.step.port.both.text": {
+		"defaultMessage": "Listens for both. Some games and DNS need this."
+	},
+	"ui.step.port.field": {
+		"defaultMessage": "Incoming port"
+	},
+	"ui.step.port.nginx": {
+		"defaultMessage": "nginx already uses port {port} itself, so this stream won't work. NPM doesn't notice that when saving."
+	},
+	"ui.step.port.tcp.text": {
+		"defaultMessage": "What most programs use, such as databases, SSH and mail."
+	},
+	"ui.step.port.text": {
+		"defaultMessage": "Any program, not just a browser. If NPM runs in Docker, this port has to be published there too."
+	},
+	"ui.step.port.udp.text": {
+		"defaultMessage": "Used by games, voice, VPNs and DNS."
+	},
+	"ui.step.stream": {
+		"defaultMessage": "It's passed on to your app"
+	},
+	"ui.step.stream.text": {
+		"defaultMessage": "A container name, or an address this server can reach. nginx looks the name up when you save, but doesn't check whether the app is running."
+	},
+	"ui.step.target": {
+		"defaultMessage": "The visitor is sent to"
+	},
+	"ui.step.target.300": {
+		"defaultMessage": "300 Multiple choices"
+	},
+	"ui.step.target.300.text": {
+		"defaultMessage": "Doesn't redirect: nginx shows the new address as plain text."
+	},
+	"ui.step.target.301": {
+		"defaultMessage": "301 Moved for good"
+	},
+	"ui.step.target.301.text": {
+		"defaultMessage": "Browsers and search engines remember it, so it's hard to take back."
+	},
+	"ui.step.target.302": {
+		"defaultMessage": "302 Moved for now"
+	},
+	"ui.step.target.302.text": {
+		"defaultMessage": "Asked again on every visit. Good while you're still trying things out."
+	},
+	"ui.step.target.303": {
+		"defaultMessage": "303 See other"
+	},
+	"ui.step.target.303.text": {
+		"defaultMessage": "For after a form is sent: the new address is always opened as a normal page."
+	},
+	"ui.step.target.307": {
+		"defaultMessage": "307 Moved for now, keeps forms"
+	},
+	"ui.step.target.307.text": {
+		"defaultMessage": "Like 302, but a form that is sent arrives at the new address too."
+	},
+	"ui.step.target.308": {
+		"defaultMessage": "308 Moved for good, keeps forms"
+	},
+	"ui.step.target.308.text": {
+		"defaultMessage": "Like 301, but a form that is sent arrives at the new address too."
+	},
+	"ui.step.target.auto": {
+		"defaultMessage": "http(s)://"
+	},
+	"ui.step.target.auto.text": {
+		"defaultMessage": "Keeps what the visitor used"
+	},
+	"ui.step.target.domain": {
+		"defaultMessage": "New address"
+	},
+	"ui.step.target.keep": {
+		"defaultMessage": "Keep the rest of the address"
+	},
+	"ui.step.target.keep.text": {
+		"defaultMessage": "A visit to /photos continues at /photos on the new address. Turned off, everyone lands on its start page."
+	},
+	"ui.step.target.kind": {
+		"defaultMessage": "Kind of redirect"
+	},
+	"ui.step.target.loop": {
+		"defaultMessage": "This sends visitors back to the address they came from, so their browser gives up after a few rounds."
+	},
+	"ui.step.target.text": {
+		"defaultMessage": "The browser opens this address instead. It doesn't have to be on this server."
+	},
+	"ui.step.tls.both": {
+		"defaultMessage": "Only TCP is decrypted. UDP is still passed on as it is."
+	},
+	"ui.step.tls.decrypt": {
+		"defaultMessage": "Decrypt here (TLS)"
+	},
+	"ui.step.tls.domains": {
+		"defaultMessage": "The domains for the new certificate. A stream itself answers on every address."
+	},
+	"ui.step.tls.keep": {
+		"defaultMessage": "Leave as it is"
+	},
+	"ui.step.tls.none": {
+		"defaultMessage": "There is no certificate yet. For an existing stream, make one on the Certificates page first."
+	},
+	"ui.step.tls.off": {
+		"defaultMessage": "The connection is passed on as it is"
+	},
+	"ui.step.tls.off.text": {
+		"defaultMessage": "nginx doesn't look inside. If the program encrypts its connection, it stays encrypted all the way."
+	},
+	"ui.step.tls.on": {
+		"defaultMessage": "nginx decrypts the connection"
+	},
+	"ui.step.tls.on.text": {
+		"defaultMessage": "It's encrypted up to here, with the certificate below. From here on it's passed on unencrypted."
+	},
+	"ui.step.tls.udp": {
+		"defaultMessage": "The connection is passed on as it is"
+	},
+	"ui.step.tls.udp.text": {
+		"defaultMessage": "nginx doesn't look inside. Using a certificate only works with TCP."
 	},
 	"ui.summary": {
 		"defaultMessage": "In short"
@@ -785,6 +941,9 @@
 	"ui.visit.closed": {
 		"defaultMessage": "Turned away at the access list"
 	},
+	"ui.visit.connected": {
+		"defaultMessage": "Passed straight on"
+	},
 	"ui.visit.custom": {
 		"defaultMessage": "Your nginx config decides who gets in"
 	},
@@ -794,14 +953,23 @@
 	"ui.visit.login": {
 		"defaultMessage": "Gets in after signing in"
 	},
+	"ui.visit.missing": {
+		"defaultMessage": "Sees a \"not found\" page"
+	},
 	"ui.visit.off": {
 		"defaultMessage": "Nobody gets in, this host is off"
 	},
 	"ui.visit.open": {
 		"defaultMessage": "Gets straight in"
 	},
+	"ui.visit.override": {
+		"defaultMessage": "Your nginx config decides what happens"
+	},
 	"ui.visit.path": {
 		"defaultMessage": "Depends on the path"
+	},
+	"ui.visit.redirected": {
+		"defaultMessage": "Sent on to another address"
 	},
 	"ui.visit.some": {
 		"defaultMessage": "Some devices get in, others don't"

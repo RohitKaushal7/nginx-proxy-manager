@@ -1,4 +1,13 @@
-import { IconAlertTriangle, IconArrowsSplit2, IconCode, IconHandClick, IconPower } from "@tabler/icons-react";
+import {
+	IconAlertTriangle,
+	IconArrowForwardUp,
+	IconArrowsSplit2,
+	IconCode,
+	IconFileUnknown,
+	IconHandClick,
+	IconPlugConnected,
+	IconPower,
+} from "@tabler/icons-react";
 import { type RefObject, useEffect, useRef } from "react";
 import { GATES } from "src/features/hosts/describe";
 import type { Place } from "src/features/hosts/lib/reach";
@@ -18,6 +27,10 @@ const ICONS: Record<Journey["verdict"], typeof IconPower> = {
 	off: IconPower,
 	broken: IconAlertTriangle,
 	choose: IconHandClick,
+	redirected: IconArrowForwardUp,
+	missing: IconFileUnknown,
+	connected: IconPlugConnected,
+	override: IconCode,
 };
 
 const NEUTRAL: Journey["verdict"][] = ["closed", "unknown", "off", "choose"];

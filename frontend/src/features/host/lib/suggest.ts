@@ -4,7 +4,7 @@ import { decidesAccess } from "src/features/hosts/lib/accessConfig";
 import type { NewHost } from "src/features/hosts/lib/addInput";
 import { mainListId } from "src/features/hosts/lib/reach";
 import { parseDate } from "src/locale";
-import type { HostDraft } from "./draft";
+import { type HostDraft, type SiteDraft, withCertificate } from "./draft";
 
 /** Whether a certificate is valid for a domain. A wildcard stands for exactly one level. */
 export const covers = (certificate: Certificate, domain: string): boolean => {
@@ -33,6 +33,14 @@ export const findCertificate = (certificates: Certificate[], domains: string[]):
 		.sort((a, b) => time(b) - time(a));
 	return best ?? null;
 };
+
+/** Picks the certificate that fits the domains, or a new one if this user may ask for it */
+export const suggestCertificate = <D extends SiteDraft>(
+	draft: D,
+	domains: string[],
+	certificates: Certificate[],
+	canRequest: boolean,
+): D => withCertificate(draft, findCertificate(certificates, domains)?.id ?? (canRequest ? "new" : 0));
 
 /** "ts.example.com" for "photos.ts.example.com". Null when only a top-level domain would be left. */
 const parentOf = (domain?: string): string | null => {
@@ -65,7 +73,20 @@ export const findAccessList = (hosts: ProxyHost[], domains: string[]): number | 
 	return best ? best[0] : null;
 };
 
+export const newSite: SiteDraft = {
+	domainNames: [],
+	certificateId: "new",
+	sslForced: true,
+	http2Support: true,
+	hstsEnabled: false,
+	hstsSubdomains: false,
+	trustForwardedProto: false,
+	advancedConfig: "",
+	meta: {},
+};
+
 export const newDraft = (add: NewHost | null): HostDraft => ({
+	...newSite,
 	domainNames: add ? [add.domain] : [],
 	forwardScheme: add?.scheme ?? "http",
 	forwardHost: add?.host ?? "",
@@ -75,12 +96,4 @@ export const newDraft = (add: NewHost | null): HostDraft => ({
 	blockExploits: true,
 	allowWebsocketUpgrade: true,
 	locations: [],
-	certificateId: "new",
-	sslForced: true,
-	http2Support: true,
-	hstsEnabled: false,
-	hstsSubdomains: false,
-	trustForwardedProto: false,
-	advancedConfig: "",
-	meta: {},
 });

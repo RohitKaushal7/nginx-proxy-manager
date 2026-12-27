@@ -13,13 +13,15 @@ interface Props {
 	meta: HostDraft["meta"];
 	/** As it is saved. The server adds what is sent to this. */
 	saved: HostDraft["meta"];
+	/** There is nothing to choose */
+	dnsOnly?: boolean;
 	onChange: (meta: HostDraft["meta"]) => void;
 	problems: Problems;
 }
 
 /** How Let's Encrypt checks the domain for a new certificate */
-export function NewCertificate({ meta, saved, onChange, problems }: Props) {
-	const dns = !!meta.dnsChallenge;
+export function NewCertificate({ meta, saved, dnsOnly, onChange, problems }: Props) {
+	const dns = dnsOnly || !!meta.dnsChallenge;
 
 	const turn = (on: boolean) => {
 		const {
@@ -42,15 +44,17 @@ export function NewCertificate({ meta, saved, onChange, problems }: Props) {
 			<div className="mb-1.5 text-mute text-sm">
 				<T id="ui.certificate.proof" />
 			</div>
-			<Pills
-				label={intl.formatMessage({ id: "ui.certificate.proof" })}
-				options={[
-					{ value: "http", label: <T id="ui.certificate.proof.http" /> },
-					{ value: "dns", label: <T id="ui.certificate.proof.dns" /> },
-				]}
-				value={dns ? "dns" : "http"}
-				onChange={(value) => turn(value === "dns")}
-			/>
+			{dnsOnly ? null : (
+				<Pills
+					label={intl.formatMessage({ id: "ui.certificate.proof" })}
+					options={[
+						{ value: "http", label: <T id="ui.certificate.proof.http" /> },
+						{ value: "dns", label: <T id="ui.certificate.proof.dns" /> },
+					]}
+					value={dns ? "dns" : "http"}
+					onChange={(value) => turn(value === "dns")}
+				/>
+			)}
 			<p className="mt-2 text-mute text-sm">
 				<T id={`ui.certificate.proof.${dns ? "dns" : "http"}.text`} />
 			</p>
@@ -59,7 +63,7 @@ export function NewCertificate({ meta, saved, onChange, problems }: Props) {
 	);
 }
 
-function DnsFields({ meta, onChange, problems }: Omit<Props, "saved">) {
+function DnsFields({ meta, onChange, problems }: Pick<Props, "meta" | "onChange" | "problems">) {
 	const id = useId();
 	const { data: providers = [], isLoading, error } = useDnsProviders();
 	const provider = problems["meta.dnsProvider"];

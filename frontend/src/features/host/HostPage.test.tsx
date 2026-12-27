@@ -76,7 +76,7 @@ const show = async (path = "/hosts/proxy/5") => {
 	router = createMemoryRouter(
 		[
 			{ path: "/", element: <h1>All hosts here</h1> },
-			{ path: "/hosts/proxy/:id", element: <HostPage /> },
+			{ path: "/hosts/:type/:id", element: <HostPage /> },
 			{ path: "/other", element: <h1>Other page</h1> },
 		],
 		{ initialEntries: ["/", path], initialIndex: 1 },

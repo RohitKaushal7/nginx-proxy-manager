@@ -29,7 +29,7 @@ const moved = {
 	"/audit-log": "/logs/activity",
 };
 
-const notBuilt = ["/hosts/:type/:id", "/certificates", "/access", "/logs/*", "/settings/*", "/account"];
+const notBuilt = ["/certificates", "/access", "/logs/*", "/settings/*", "/account"];
 
 const routes: RouteObject[] = [
 	{
@@ -42,7 +42,7 @@ const routes: RouteObject[] = [
 		hydrateFallbackElement: <Loading />,
 		children: [
 			{ path: "/", lazy: page(() => import("src/features/hosts/HostsPage")) },
-			{ path: "/hosts/proxy/:id", lazy: page(() => import("src/features/host/HostPage")) },
+			{ path: "/hosts/:type/:id", lazy: page(() => import("src/features/host/HostPage")) },
 			...notBuilt.map((path) => ({ path, element: <NotBuilt /> })),
 			...Object.entries(moved).map(([path, to]) => ({ path, element: <Navigate to={to} replace /> })),
 			{ path: "*", element: <NotFound /> },

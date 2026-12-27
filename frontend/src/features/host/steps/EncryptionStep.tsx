@@ -1,32 +1,31 @@
 import { IconLock, IconLockOpen } from "@tabler/icons-react";
-import { useId, useRef, useState } from "react";
-import type { AccessList, Certificate } from "src/api/backend";
+import { useRef, useState } from "react";
+import type { Certificate } from "src/api/backend";
 import { Pills } from "src/components/ui/pills";
-import { Select, type SelectOption } from "src/components/ui/select";
-import { getLocale, intl, parseDate, T } from "src/locale";
+import { intl, T } from "src/locale";
+import { CertificateField, withCurrent } from "../CertificateField";
 import { TextButton } from "../DomainsField";
-import { type HostDraft, isExposed, tlsOf, withCertificate } from "../lib/draft";
-import { covers, findCertificate, isExpired } from "../lib/suggest";
-import { NewCertificate } from "../NewCertificate";
+import { isExposed, type SiteDraft, tlsOf, withCertificate } from "../lib/draft";
+import { findCertificate } from "../lib/suggest";
 import { Option, Options } from "../Option";
-import { FieldProblem, Note, Step } from "../Step";
+import { Note, Step } from "../Step";
 import type { StepProps } from "./props";
 
-interface Props extends StepProps {
+interface Props extends StepProps<SiteDraft> {
 	/** As it is saved */
-	saved: HostDraft;
+	saved: SiteDraft;
 	viewOnly: boolean;
 	certificates: Certificate[];
 	/** The host's own certificate, for users who can't see the others */
 	current?: Certificate;
-	lists: Map<number, AccessList>;
+	/** The access list asks for a password somewhere on the site */
+	asksForLogin?: boolean;
+	/** Only proxy hosts can be told to trust a proxy in front */
+	canTrustProxy?: boolean;
 	canRequest: boolean;
 	/** The list of certificates didn't load */
 	failed: boolean;
 }
-
-const formatDay = (value: string) =>
-	new Intl.DateTimeFormat(getLocale(), { dateStyle: "medium" }).format(parseDate(value) ?? undefined);
 
 export function EncryptionStep(props: Props) {
 	const {
@@ -39,58 +38,20 @@ export function EncryptionStep(props: Props) {
 		viewOnly,
 		certificates,
 		current,
-		lists,
+		asksForLogin,
+		canTrustProxy,
 		canRequest,
 		failed,
 	} = props;
-	const id = useId();
 	const [more, setMore] = useState(false);
 	const [none, setNone] = useState(false);
-	const before = useRef<HostDraft | null>(null);
+	const before = useRef<SiteDraft | null>(null);
 	const { certificateId, domainNames, sslForced, hstsEnabled } = draft;
 	const secure = certificateId !== 0;
 	const exposed = isExposed(draft);
 	const how = secure ? (exposed ? "both" : "on") : "off";
 
-	const all =
-		current && !certificates.some((known) => known.id === current.id) ? [current, ...certificates] : certificates;
-	const certificate = all.find((known) => known.id === certificateId);
-	const options: SelectOption<number | "new">[] = [
-		...(canRequest || certificateId === "new"
-			? [
-					{
-						value: "new" as const,
-						label: intl.formatMessage({ id: "ui.certificate.new" }),
-						hint: intl.formatMessage({ id: "ui.certificate.new.hint" }),
-					},
-				]
-			: []),
-		...(secure && certificateId !== "new" && !certificate
-			? [{ value: certificateId, label: intl.formatMessage({ id: "ui.certificate.current" }) }]
-			: []),
-		...all.map((known) => {
-			const domains = known.domainNames.join(", ");
-			const label = known.niceName || domains;
-			return {
-				value: known.id,
-				label,
-				hint: [
-					label === domains ? "" : domains,
-					known.expiresOn
-						? intl.formatMessage(
-								{ id: isExpired(known) ? "ui.certificate.hint.expired" : "ui.certificate.hint.until" },
-								{ date: formatDay(known.expiresOn) },
-							)
-						: "",
-				]
-					.filter(Boolean)
-					.join(" · "),
-			};
-		}),
-	];
-	const asksForLogin = [draft.accessListId, ...draft.locations.map((path) => path.accessListId)].some(
-		(listId) => listId && lists.get(listId)?.items?.length,
-	);
+	const all = withCurrent(certificates, current);
 
 	const pick = (next: number | "new") => {
 		const changed = tlsOf(withCertificate(draft, next));
@@ -119,9 +80,6 @@ export function EncryptionStep(props: Props) {
 			pick(found);
 		}
 	};
-
-	const uncovered = certificate ? domainNames.filter((domain) => domain && !covers(certificate, domain)) : [];
-	const expired = !!certificate && isExpired(certificate);
 
 	return (
 		<Step
@@ -160,61 +118,16 @@ export function EncryptionStep(props: Props) {
 			) : null}
 			{secure ? (
 				<>
-					<div className="mt-4 max-w-md">
-						<label htmlFor={id} className="mb-1.5 block text-mute text-sm">
-							<T id="ui.certificate" />
-						</label>
-						<Select<number | "new">
-							id={id}
-							data-field="certificateId"
-							options={options}
-							value={certificateId}
-							aria-invalid={problems.certificateId ? true : undefined}
-							aria-describedby={`${id}-about`}
-							onChange={pick}
-						/>
-					</div>
-					<div id={`${id}-about`}>
-						<p className="mt-1.5 max-w-[58ch] text-mute text-sm">
-							{certificateId === "new" ? <T id="ui.certificate.new.text" /> : null}
-							{certificate?.expiresOn && !expired ? (
-								<T
-									id={
-										certificate.provider === "letsencrypt"
-											? "ui.certificate.renews"
-											: "ui.certificate.expires"
-									}
-									data={{ date: formatDay(certificate.expiresOn) }}
-								/>
-							) : null}
-						</p>
-						<FieldProblem id={`${id}-problem`} problem={problems.certificateId} />
-						{certificate && expired ? (
-							<Note>
-								<T id="ui.certificate.expired" data={{ date: formatDay(certificate.expiresOn) }} />
-							</Note>
-						) : null}
-						{uncovered.length ? (
-							<Note>
-								<T
-									id="ui.certificate.mismatch"
-									data={{
-										domains: new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(
-											uncovered,
-										),
-									}}
-								/>
-							</Note>
-						) : null}
-					</div>
-					{certificateId === "new" ? (
-						<NewCertificate
-							meta={draft.meta}
-							saved={saved.meta}
-							onChange={(meta) => onChange({ meta })}
-							problems={problems}
-						/>
-					) : null}
+					<CertificateField
+						draft={draft}
+						domains={domainNames}
+						savedMeta={saved.meta}
+						certificates={all}
+						canRequest={canRequest}
+						problems={problems}
+						onPick={pick}
+						onMeta={(meta) => onChange({ meta })}
+					/>
 					{more || viewOnly || !sslForced ? (
 						<Options>
 							<Option
@@ -258,13 +171,15 @@ export function EncryptionStep(props: Props) {
 								needs={!hstsEnabled && "ui.tls.needs-hsts"}
 								onChange={(hstsSubdomains) => onChange({ hstsSubdomains })}
 							/>
-							<Option
-								title="ui.tls.proto"
-								text="ui.tls.proto.text"
-								checked={draft.trustForwardedProto}
-								needs={!sslForced && "ui.tls.needs-force"}
-								onChange={(trustForwardedProto) => onChange({ trustForwardedProto })}
-							/>
+							{canTrustProxy ? (
+								<Option
+									title="ui.tls.proto"
+									text="ui.tls.proto.text"
+									checked={draft.trustForwardedProto}
+									needs={!sslForced && "ui.tls.needs-force"}
+									onChange={(trustForwardedProto) => onChange({ trustForwardedProto })}
+								/>
+							) : null}
 						</Options>
 					) : (
 						<ShowMore onClick={() => setMore(true)} />

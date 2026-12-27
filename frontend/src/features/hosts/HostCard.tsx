@@ -34,7 +34,7 @@ export function HostCard({ host, lists, place }: HostProps) {
 			<div className="flex items-center gap-3 px-4 pt-4 pb-3">
 				<AppIcon
 					name={name}
-					forwardHost={proxy?.forwardHost}
+					forwardHost={host.forwardHost}
 					domain={domains[0]}
 					className="size-11 rounded-xl bg-up2 text-lg"
 				/>

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "src/components/ui/button";
 import { CodeArea } from "src/components/ui/textarea";
 import { T } from "src/locale";
+import type { SiteDraft } from "../lib/draft";
 import { Option, OptionRow, Options } from "../Option";
 import { Step } from "../Step";
 import type { StepProps } from "./props";
@@ -54,6 +55,24 @@ export function ExtrasStep({ draft, onChange, state, refused, canConfigure, onAd
 						onChange={(advancedConfig) => onChange({ advancedConfig })}
 					/>
 				) : null}
+			</Options>
+		</Step>
+	);
+}
+
+/** The step of hosts that have no other extras */
+export function ConfigStep({ draft, onChange, state, refused }: StepProps<Pick<SiteDraft, "advancedConfig">>) {
+	return (
+		<Step
+			id="extras"
+			icon={IconAdjustmentsHorizontal}
+			state={state}
+			refused={refused}
+			title={<T id="ui.step.extras" />}
+			text={<T id="ui.step.extras.text" />}
+		>
+			<Options>
+				<ConfigRow value={draft.advancedConfig} onChange={(advancedConfig) => onChange({ advancedConfig })} />
 			</Options>
 		</Step>
 	);

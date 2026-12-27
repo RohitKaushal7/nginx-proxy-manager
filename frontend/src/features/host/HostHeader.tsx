@@ -1,20 +1,28 @@
 import { IconExternalLink, IconFileText, IconPower, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
-import type { ProxyHost } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
 import { AppIcon } from "src/features/hosts/AppIcon";
+import type { HostType } from "src/features/hosts/lib/groups";
 import { cn } from "src/lib/utils";
 import { T } from "src/locale";
 import { LogsPanel } from "./LogsPanel";
-import type { HostDraft } from "./lib/draft";
 
 // Fits all four on one line
 const compact = "gap-1.5 px-3";
 
 interface Props {
-	host: ProxyHost | null;
-	draft: HostDraft;
+	type: HostType;
+	/** The domain or port, also while it's being typed */
+	title: string;
+	/** Helps to find the icon of the app */
+	forwardHost?: string;
+	/** Null for a new host */
+	host: { id: number; enabled: boolean } | null;
+	/** The domain or port as it is saved */
+	savedTitle: string;
+	/** Address to open, if there is one */
+	site: string | null;
 	canManage: boolean;
 	busy: boolean;
 	onToggle: () => void;
@@ -22,12 +30,10 @@ interface Props {
 }
 
 /** Name and icon of the host, and what can be done with it as a whole */
-export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }: Props) {
+export function HostHeader(props: Props) {
+	const { type, title, forwardHost, host, savedTitle, site, canManage, busy, onToggle, onDelete } = props;
 	const [showing, setShowing] = useState<"logs" | "delete" | null>(null);
-	const domain = draft.domainNames[0] ?? "";
-	const name = domain.startsWith("*.") ? domain : domain.split(".")[0];
-	const saved = host?.domainNames[0] ?? "";
-	const site = saved && !saved.startsWith("*") ? `${host?.certificateId ? "https" : "http"}://${saved}` : null;
+	const name = title.startsWith("*.") ? title : title.split(".")[0];
 
 	return (
 		<div>
@@ -35,8 +41,8 @@ export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }:
 				<div style={{ viewTransitionName: "host-icon" }}>
 					<AppIcon
 						name={name}
-						forwardHost={draft.forwardHost}
-						domain={domain}
+						forwardHost={forwardHost}
+						domain={title}
 						className="size-16 rounded-[18px] text-3xl sm:size-19 lg:size-26 lg:rounded-[27px] lg:text-[44px]"
 					/>
 				</div>
@@ -44,7 +50,7 @@ export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }:
 					style={{ viewTransitionName: "host-name" }}
 					className="wrap-anywhere min-w-0 font-semibold text-[clamp(2rem,7vw,3.4rem)] leading-[1.02] tracking-[-0.04em]"
 				>
-					{name || <T id="ui.host.add-title" />}
+					{name || <T id={`ui.new.${type}`} />}
 				</h1>
 			</div>
 			{host ? (
@@ -59,10 +65,12 @@ export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }:
 					) : null}
 					{canManage ? (
 						<>
-							<Button className={compact} onClick={() => setShowing("logs")}>
-								<IconFileText size={16} aria-hidden="true" />
-								<T id="action.logs" />
-							</Button>
+							{type === "proxy" ? (
+								<Button className={compact} onClick={() => setShowing("logs")}>
+									<IconFileText size={16} aria-hidden="true" />
+									<T id="action.logs" />
+								</Button>
+							) : null}
 							<Button className={compact} disabled={busy} onClick={onToggle}>
 								<IconPower size={16} aria-hidden="true" />
 								<T id={host.enabled ? "ui.host.turn-off" : "ui.host.turn-on"} />
@@ -80,11 +88,11 @@ export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }:
 				</div>
 			) : null}
 			{host && showing === "logs" ? (
-				<LogsPanel id={host.id} name={saved} onClose={() => setShowing(null)} />
+				<LogsPanel id={host.id} name={savedTitle} onClose={() => setShowing(null)} />
 			) : null}
 			<Confirm
 				open={showing === "delete"}
-				title={<T id="ui.host.delete" data={{ name: saved }} />}
+				title={<T id={`ui.host.delete${type === "stream" ? ".stream" : ""}`} data={{ name: savedTitle }} />}
 				confirm={<T id="action.delete" />}
 				cancel={<T id="cancel" />}
 				busy={busy}
@@ -94,7 +102,7 @@ export function HostHeader({ host, draft, canManage, busy, onToggle, onDelete }:
 				}}
 				onCancel={() => setShowing(null)}
 			>
-				<T id="ui.host.delete.text" />
+				<T id={`ui.host.delete${type === "stream" ? ".stream" : ""}.text`} />
 			</Confirm>
 		</div>
 	);

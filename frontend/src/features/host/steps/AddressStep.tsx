@@ -1,11 +1,11 @@
 import { IconLink } from "@tabler/icons-react";
 import { T } from "src/locale";
 import { DomainsField } from "../DomainsField";
-import { isExposed } from "../lib/draft";
+import { isExposed, type SiteDraft } from "../lib/draft";
 import { Step } from "../Step";
 import type { StepProps } from "./props";
 
-export function AddressStep({ draft, onChange, problems, state }: StepProps) {
+export function AddressStep({ draft, onChange, problems, state }: StepProps<SiteDraft>) {
 	return (
 		<Step
 			id="address"
