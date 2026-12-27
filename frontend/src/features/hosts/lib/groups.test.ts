@@ -122,6 +122,13 @@ describe("buildGroups", () => {
 			lists,
 		);
 		expect(group.hosts.map((h) => h.name)).toEqual(["*.three.com", "app.one.com", "app.two.com", "x"]);
+		expect(group.hosts.map((h) => h.spelled)).toEqual([true, true, true, false]);
+	});
+
+	it("groups a host by the list of its custom path /", () => {
+		const locations = [{ path: "/", accessListId: 3 }] as ProxyHost["locations"];
+		const [group] = buildGroups({ ...none, proxy: [proxy(1, "a.example.com", { locations })] }, lists);
+		expect(group.listName).toBe("family");
 	});
 
 	it("copes with a host without domains", () => {

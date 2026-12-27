@@ -9,16 +9,18 @@ interface Props {
 	place: Place;
 	/** Hosts of any type */
 	hosts: number;
+	/** Something didn't load, so no hosts doesn't mean there are none */
+	failed: boolean;
 	/** Where to go to fix the first broken host */
 	fix?: string;
 }
 
 /** The map in words */
-export function Headline({ counts, place, hosts, fix }: Props) {
+export function Headline({ counts, place, hosts, failed, fix }: Props) {
 	const { total, open, login, closed, unclear, off, broken } = counts;
 	const known = open + login + closed > 0;
 
-	let title = <T id="ui.headline.empty" />;
+	let title = <T id={failed ? "ui.headline.failed" : "ui.headline.empty"} />;
 	if (total && known) {
 		title = <T id={`ui.headline.${place.kind}`} data={{ open, total, place: place.label }} />;
 	} else if (hosts) {
@@ -28,7 +30,7 @@ export function Headline({ counts, place, hosts, fix }: Props) {
 	const details = [
 		{ id: "ui.count.login", count: login },
 		{ id: "ui.count.closed", count: closed },
-		{ id: "ui.count.unclear", count: known ? unclear : 0 },
+		{ id: "ui.count.unclear", count: unclear },
 		{ id: "ui.count.off", count: off },
 	].filter(({ count }) => count > 0);
 

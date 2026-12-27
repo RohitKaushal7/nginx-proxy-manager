@@ -36,7 +36,8 @@ const describe = (
 		return { id: "ui.group.hidden.about" };
 	}
 	if (tone === "pub") {
-		return { id: "ui.group.public.about" };
+		const blocks = list?.clients?.some((rule) => rule.directive === "deny");
+		return { id: blocks ? "ui.group.public.except.about" : "ui.group.public.about" };
 	}
 	const hasLogins = !!list?.items?.length;
 	if (hasLogins && !list?.clients?.length) {
@@ -46,11 +47,13 @@ const describe = (
 	// With satisfy any, a login works from everywhere. The places that matter are those that don't need one.
 	const lets = (reach: Reach) => (tone === "pw" ? reach === "open" : reach !== "closed");
 	const names = places.filter((place) => place.kind !== "internet" && lets(listReach(list, place))).map(placePhrase);
-	if (!names.length) {
+	if (!names.length && listReach(list, places[0]) !== "some") {
 		return { id: tone === "pw" ? "ui.group.pw.about" : "ui.group.nobody.about" };
 	}
 	const about = tone === "pw" ? "either" : hasLogins ? "ip-pw" : "ip";
-	if (names.length > MAX_NAMES) {
+	// Allowed ranges can also cover a part of the internet, which has no name
+	const partOfInternet = listReach(list, places[0]) === "some";
+	if (partOfInternet || names.length > MAX_NAMES) {
 		return { id: `ui.group.${about}.many.about` };
 	}
 	return {

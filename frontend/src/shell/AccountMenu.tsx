@@ -4,8 +4,6 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuSub,
 	DropdownMenuSubContent,
@@ -15,7 +13,8 @@ import {
 import { useAuthState, useTheme } from "src/context";
 import { useCheckVersion, useHealth, useUser } from "src/hooks";
 import { cn } from "src/lib/utils";
-import { changeLocale, getLocale, intl, localeOptions, T } from "src/locale";
+import { intl, T } from "src/locale";
+import { Languages } from "./Languages";
 import { getNavigation } from "./navigation";
 
 const RELEASES = "https://github.com/NginxProxyManager/nginx-proxy-manager/releases";
@@ -29,9 +28,6 @@ export function AccountMenu({ className }: { className?: string }) {
 	const { data: update } = useCheckVersion();
 	const name = user?.nickname || user?.name || "";
 	const version = health && `v${health.version.major}.${health.version.minor}.${health.version.revision}`;
-	const locale = getLocale().toLowerCase();
-	const current =
-		localeOptions.find(([code, full]) => [code, full].some((l) => l.toLowerCase() === locale))?.[0] ?? "en";
 
 	return (
 		<DropdownMenu>
@@ -69,34 +65,36 @@ export function AccountMenu({ className }: { className?: string }) {
 					{theme === "dark" ? <IconSun /> : <IconMoon />}
 					<T id={theme === "dark" ? "ui.theme.light" : "ui.theme.dark"} />
 				</DropdownMenuItem>
-				<LanguageMenu current={current} />
+				<LanguageMenu />
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onSelect={logout}>
 					<IconLogout />
 					<T id="user.logout" />
 				</DropdownMenuItem>
 				{version ? (
-					<a
-						href={update?.updateAvailable ? `${RELEASES}/latest` : `${RELEASES}/tag/${version}`}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="block rounded-xl px-3 pt-1.5 pb-2 text-mute text-sm hover:text-text"
-					>
-						{version}
-						{update?.updateAvailable ? (
-							<span className="text-text">
-								{" "}
-								<T id="ui.update" data={{ version: update.latest ?? "" }} />
-							</span>
-						) : null}
-					</a>
+					<DropdownMenuItem asChild>
+						<a
+							href={update?.updateAvailable ? `${RELEASES}/latest` : `${RELEASES}/tag/${version}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="text-mute text-sm"
+						>
+							{version}
+							{update?.updateAvailable ? (
+								<span className="text-text">
+									{" "}
+									<T id="ui.update" data={{ version: update.latest ?? "" }} />
+								</span>
+							) : null}
+						</a>
+					</DropdownMenuItem>
 				) : null}
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
 }
 
-function LanguageMenu({ current }: { current: string }) {
+function LanguageMenu() {
 	return (
 		<DropdownMenuSub>
 			<DropdownMenuSubTrigger>
@@ -104,19 +102,7 @@ function LanguageMenu({ current }: { current: string }) {
 				<T id="ui.language" />
 			</DropdownMenuSubTrigger>
 			<DropdownMenuSubContent>
-				<DropdownMenuRadioGroup
-					value={current}
-					onValueChange={(code) => {
-						changeLocale(code);
-						window.location.reload();
-					}}
-				>
-					{localeOptions.map(([code, full]) => (
-						<DropdownMenuRadioItem key={code} value={code}>
-							<T id={`locale-${full}`} />
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
+				<Languages />
 			</DropdownMenuSubContent>
 		</DropdownMenuSub>
 	);

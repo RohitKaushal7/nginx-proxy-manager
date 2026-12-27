@@ -1,7 +1,7 @@
 import type { AccessList, ProxyHost } from "src/api/backend";
 import { describe, expect, it } from "vitest";
 import { parseRange } from "./address";
-import { getPlaces, hostReach, listReach, type Place } from "./reach";
+import { getPlaces, hostReach, listReach, mainListId, type Place } from "./reach";
 
 type Rule = [directive: "allow" | "deny", address: string];
 
@@ -86,7 +86,46 @@ describe("listReach", () => {
 		expect(listReach(l, internet)).toBe("open");
 		expect(listReach(l, lan)).toBe("open");
 		expect(listReach(l, at("10.0.0.0/24"))).toBe("some");
-		expect(listReach(list([["allow", "0.0.0.0/0"]]), internet)).toBe("open");
+	});
+
+	it("looks at IPv4 and IPv6 separately for the internet", () => {
+		expect(listReach(list([["allow", "0.0.0.0/0"]]), internet)).toBe("some");
+		expect(
+			listReach(
+				list([
+					["deny", "::/0"],
+					["allow", "0.0.0.0/0"],
+				]),
+				internet,
+			),
+		).toBe("some");
+		expect(
+			listReach(
+				list([
+					["allow", "0.0.0.0/0"],
+					["allow", "::/0"],
+				]),
+				internet,
+			),
+		).toBe("open");
+	});
+
+	it("adds up large ranges for the internet", () => {
+		const halves: Rule[] = [
+			["allow", "0.0.0.0/1"],
+			["allow", "128.0.0.0/1"],
+			["allow", "2000::/3"],
+		];
+		expect(listReach(list(halves), internet)).toBe("open");
+		expect(listReach(list(halves.slice(0, 1)), internet)).toBe("some");
+		expect(listReach(list([["allow", "8.0.0.0/8"]]), internet)).toBe("closed");
+	});
+
+	it("doesn't call a tailnet closed when only its IPv6 range is allowed", () => {
+		const v6 = list([["allow", "fd7a:115c:a1e0::/48"]]);
+		const place = getPlaces([v6, list([["allow", "100.64.0.0/10"]])]).find((p) => p.kind === "tailnet") as Place;
+		expect(listReach(v6, place)).toBe("some");
+		expect(listReach(list([["allow", "100.64.0.0/10"]]), place)).toBe("open");
 	});
 
 	it("handles IPv6 and keeps it apart from IPv4", () => {
@@ -130,6 +169,23 @@ describe("getPlaces", () => {
 			["internet", undefined],
 			["address", "10.0.0.0/8"],
 			["address", "192.168.1.0/24"],
+		]);
+	});
+
+	it("only calls a real subnet the local network", () => {
+		expect(kinds(list([["allow", "192.168.1.50"]]))).toContainEqual(["address", "192.168.1.50"]);
+		expect(kinds(list([["allow", "192.168.1.48/30"]]))).toContainEqual(["address", "192.168.1.48/30"]);
+		expect(kinds(list([["allow", "192.168.1.0/24"]]), list([["allow", "192.168.1.50"]]))).toEqual([
+			["internet", undefined],
+			["local", undefined],
+			["address", "192.168.1.50"],
+		]);
+	});
+
+	it("lists a range written in two ways once", () => {
+		expect(kinds(list([["allow", "192.168.1.0/24"]]), list([["allow", "192.168.1.1/24"]]))).toEqual([
+			["internet", undefined],
+			["local", undefined],
 		]);
 	});
 
@@ -187,6 +243,32 @@ describe("hostReach", () => {
 		const advancedConfig = "client_max_body_size 1g;\nlocation / {\n  proxy_pass http://app;\n}";
 		expect(hostReach(host({ accessListId: 1, advancedConfig }), lists, internet)).toBe("custom");
 		expect(hostReach(host({ advancedConfig: "location /api { return 200; }" }), lists, internet)).toBe("open");
+	});
+
+	it.each([
+		"auth_request /authelia;",
+		"client_max_body_size 1g; auth_basic 'Private';",
+		"deny 10.0.0.1;",
+		"include /snippets/auth.conf;",
+		"if ($allowed_country = no) {\n  return 444;\n}",
+	])("is set by custom config with %s", (advancedConfig) => {
+		expect(hostReach(host({ advancedConfig }), lists, internet)).toBe("custom");
+	});
+
+	it.each([
+		"client_max_body_size 1g;\nproxy_read_timeout 1h;",
+		"# auth_request /authelia;",
+		"location ~ /\\.ht { deny all; }",
+		"add_header X-Note 'deny; allow';",
+	])("doesn't mistake %s for access control", (advancedConfig) => {
+		expect(hostReach(host({ advancedConfig }), lists, internet)).toBe("open");
+	});
+
+	it("uses the list of a custom path / for the whole host", () => {
+		const locations = [{ path: "/", accessListId: 2 }] as ProxyHost["locations"];
+		expect(hostReach(host({ locations }), lists, internet)).toBe("login");
+		expect(mainListId(host({ locations }))).toBe(2);
+		expect(mainListId(host({ accessListId: 1, locations: [{ path: "/", accessListId: 0 }] as any }))).toBe(1);
 	});
 
 	it("depends on the path when a path's own list gives another result", () => {

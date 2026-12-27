@@ -56,6 +56,8 @@ export const parseRange = (address: string): Range | null => {
 	return { v, from, to: from + span - 1n };
 };
 
+export const sizeOf = (range: Range): bigint => range.to - range.from + 1n;
+
 export const contains = (outer: Range, inner: Range): boolean =>
 	outer.v === inner.v && outer.from <= inner.from && outer.to >= inner.to;
 

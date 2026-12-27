@@ -1,5 +1,6 @@
 import type { AccessList, AccessListClient, ProxyHost } from "src/api/backend";
-import { contains, parseRange, type Range, split } from "./address";
+import { decidesAccess } from "./accessConfig";
+import { contains, parseRange, type Range, sizeOf, split } from "./address";
 
 /** What happens to a visitor at an access list. "some" means it differs within the place. */
 export type Reach = "open" | "login" | "closed" | "some" | "unknown";
@@ -13,73 +14,97 @@ export interface Place {
 	kind: "internet" | "tailnet" | "local" | "address";
 	label?: string;
 	range?: Range;
+	/** The same place over IPv6 */
+	alsoRange?: Range;
 }
 
-const TAILNET = "100.64.0.0/10";
-const TAILNET_V6 = "fd7a:115c:a1e0::/48";
-const PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"].map((a) => parseRange(a) as Range);
+const range = (address: string) => parseRange(address) as Range;
 
-const isEveryone = (address: string) => address === "all" || /^[\d.:a-f]+\/0$/i.test(address);
+const TAILNET = range("100.64.0.0/10");
+const TAILNET_V6 = range("fd7a:115c:a1e0::/48");
+const PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"].map(range);
+// All of IPv4, and the part of IPv6 that is used on the internet
+const INTERNET = ["0.0.0.0/0", "2000::/3"].map(range);
+
+const keyOf = ({ v, from, to }: Range) => `${v}:${from}-${to}`;
+
+/** A network rather than a handful of devices */
+const isSubnet = (r: Range) => sizeOf(r) >= (r.v === 4 ? 16n : 1n << 64n);
 
 /** The internet, then every place the allow rules name */
 export const getPlaces = (lists: AccessList[]): Place[] => {
-	const addresses = new Set(
-		lists
-			.flatMap((list) => list.clients ?? [])
-			.filter((rule) => rule.directive === "allow" && !isEveryone(rule.address) && parseRange(rule.address))
-			.map((rule) => rule.address),
-	);
-	const tailnet = addresses.has(TAILNET) ? TAILNET : TAILNET_V6;
-	const hasTailnet = addresses.has(tailnet);
-	addresses.delete(TAILNET);
-	addresses.delete(TAILNET_V6);
+	const named = new Map<string, { address: string; range: Range }>();
+	for (const { address, directive } of lists.flatMap((list) => list.clients ?? [])) {
+		const parsed = directive === "allow" && !address.endsWith("/0") ? parseRange(address) : null;
+		if (parsed && !named.has(keyOf(parsed))) {
+			named.set(keyOf(parsed), { address, range: parsed });
+		}
+	}
 
-	const places = [...addresses]
-		.sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
-		.map(
-			(address): Place => ({ id: address, kind: "address", label: address, range: parseRange(address) as Range }),
-		);
+	const tailnets = [TAILNET, TAILNET_V6].filter((r) => named.delete(keyOf(r)));
+	const places = [...named.values()]
+		.sort((a, b) => a.address.localeCompare(b.address, "en", { numeric: true }))
+		.map((place): Place => ({ id: place.address, kind: "address", label: place.address, range: place.range }));
 
-	const privatePlaces = places.filter((place) => PRIVATE.some((p) => contains(p, place.range as Range)));
-	const local = privatePlaces.length === 1 ? privatePlaces[0] : undefined;
+	const subnets = places.filter(({ range: r }) => r && isSubnet(r) && PRIVATE.some((p) => contains(p, r)));
+	const local = subnets.length === 1 ? subnets[0] : undefined;
 
 	return [
 		{ id: "internet", kind: "internet" },
-		...(local ? [{ id: local.id, kind: "local", range: local.range } as Place] : []),
-		...(hasTailnet ? [{ id: tailnet, kind: "tailnet", range: parseRange(tailnet) as Range } as Place] : []),
+		...(local ? [{ id: local.id, kind: "local", range: local.range } as const] : []),
+		...(tailnets.length
+			? [{ id: "tailnet", kind: "tailnet", range: tailnets[0], alsoRange: tailnets[1] } as const]
+			: []),
 		...places.filter((place) => place !== local),
 	];
 };
 
-/** Address rules only: the first match wins, and NPM ends any list that has rules with "deny all" */
-const addressResult = (rules: AccessListClient[], place: Place): "allow" | "deny" | "mixed" => {
-	if (!place.range) {
-		return rules.find((rule) => isEveryone(rule.address))?.directive ?? "deny";
-	}
+type Result = "allow" | "deny" | "mixed";
 
-	const results = new Set<"allow" | "deny">();
-	let rest: Range[] = [place.range];
+/** How much of a range gets in. The first match wins, and NPM ends any list that has rules with "deny all". */
+const allowedPart = (rules: AccessListClient[], whole: Range): bigint => {
+	let allowed = 0n;
+	let rest: Range[] = [whole];
 	for (const { address, directive } of rules) {
-		if (address === "all") {
-			if (rest.length) {
-				results.add(directive);
-			}
-			rest = [];
-			break;
-		}
-		const range = parseRange(address);
-		if (range) {
-			const { inside, outside } = split(rest, range);
-			if (inside.length) {
-				results.add(directive);
+		const rule = parseRange(address);
+		const { inside, outside } = address === "all" ? { inside: rest, outside: [] } : rule ? split(rest, rule) : {};
+		if (inside && outside) {
+			if (directive === "allow") {
+				allowed = inside.reduce((sum, r) => sum + sizeOf(r), allowed);
 			}
 			rest = outside;
 		}
 	}
-	if (rest.length) {
-		results.add("deny");
+	return allowed;
+};
+
+const placeResult = (rules: AccessListClient[], whole: Range): Result => {
+	const allowed = allowedPart(rules, whole);
+	if (allowed === 0n) {
+		return "deny";
 	}
-	return results.size > 1 ? "mixed" : ([...results][0] ?? "deny");
+	return allowed === sizeOf(whole) ? "allow" : "mixed";
+};
+
+/** For the internet a few named addresses don't count, so blocking or allowing one device changes nothing */
+const internetResult = (rules: AccessListClient[]): Result => {
+	const results = INTERNET.map((whole): Result => {
+		const percent = Number((allowedPart(rules, whole) * 1000n) / sizeOf(whole)) / 10;
+		if (percent < 1) {
+			return "deny";
+		}
+		return percent > 99 ? "allow" : "mixed";
+	});
+	return results[0] === results[1] ? results[0] : "mixed";
+};
+
+const addressResult = (rules: AccessListClient[], place: Place): Result => {
+	if (!place.range) {
+		return internetResult(rules);
+	}
+	const result = placeResult(rules, place.range);
+	// Only allowed over IPv6: some devices will get in
+	return result === "deny" && place.alsoRange && placeResult(rules, place.alsoRange) !== "deny" ? "mixed" : result;
 };
 
 export const listReach = (list: AccessList | undefined, place: Place): Reach => {
@@ -104,15 +129,18 @@ export const listReach = (list: AccessList | undefined, place: Place): Reach => 
 	return result === "allow" ? "login" : "closed";
 };
 
-// Same check as advancedConfigHasDefaultLocation in backend/internal/nginx.js
-const OWN_LOCATION = /^(?:.*;)?\s*?location\s*?\/\s*?{/im;
+/** The access list NPM applies to most of the host. A custom path "/" replaces the host's own. */
+export const mainListId = (host: ProxyHost): number =>
+	host.locations?.find((path) => path.path === "/")?.accessListId || host.accessListId || 0;
 
 export const hostReach = (host: ProxyHost, lists: Map<number, AccessList>, place: Place): HostReach => {
-	if (OWN_LOCATION.test(host.advancedConfig ?? "")) {
+	if (decidesAccess(host.advancedConfig ?? "")) {
 		return "custom";
 	}
 	const reach = (id: number) => (id ? listReach(lists.get(id), place) : "open");
-	const main = reach(host.accessListId);
-	const differs = host.locations?.some((path) => path.accessListId && reach(path.accessListId) !== main);
+	const main = reach(mainListId(host));
+	const differs = host.locations?.some(
+		(path) => path.path !== "/" && reach(path.accessListId || host.accessListId || 0) !== main,
+	);
 	return differs ? "path" : main;
 };

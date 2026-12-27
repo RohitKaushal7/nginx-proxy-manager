@@ -44,6 +44,9 @@
 	"ui.error.dead": {
 		"defaultMessage": "Couldn't load the 404 pages"
 	},
+	"ui.error.lists": {
+		"defaultMessage": "Couldn't load the access lists"
+	},
 	"ui.error.proxy": {
 		"defaultMessage": "Couldn't load the proxy hosts"
 	},
@@ -52,6 +55,9 @@
 	},
 	"ui.error.stream": {
 		"defaultMessage": "Couldn't load the streams"
+	},
+	"ui.error.user": {
+		"defaultMessage": "Couldn't load your account"
 	},
 	"ui.find": {
 		"defaultMessage": "Find a host"
@@ -96,7 +102,7 @@
 		"defaultMessage": "Allowed addresses, or anyone with a login"
 	},
 	"ui.group.hidden.about": {
-		"defaultMessage": "You can't see the rules of this list"
+		"defaultMessage": "The rules of this list aren't available"
 	},
 	"ui.group.ip-pw.about": {
 		"defaultMessage": "Only {places}, with a login"
@@ -118,6 +124,9 @@
 	},
 	"ui.group.public.about": {
 		"defaultMessage": "Anyone with the link"
+	},
+	"ui.group.public.except.about": {
+		"defaultMessage": "Anyone except blocked addresses"
 	},
 	"ui.group.pw.about": {
 		"defaultMessage": "Anyone with a login"
@@ -142,6 +151,9 @@
 	},
 	"ui.headline.empty": {
 		"defaultMessage": "No hosts yet"
+	},
+	"ui.headline.failed": {
+		"defaultMessage": "Couldn't load your hosts"
 	},
 	"ui.headline.internet": {
 		"defaultMessage": "From the internet, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"

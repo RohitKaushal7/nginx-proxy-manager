@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Direction } from "radix-ui";
 import { lazy, Suspense } from "react";
 import { RawIntlProvider } from "react-intl";
 import { AuthProvider, LocaleProvider, ThemeProvider } from "src/context";
-import { intl } from "src/locale";
+import { getLocale, intl, isRTLLocale } from "src/locale";
 import Router from "src/Router.tsx";
 
 const Devtools = import.meta.env.DEV
@@ -19,7 +20,9 @@ function App() {
 				<ThemeProvider>
 					<QueryClientProvider client={queryClient}>
 						<AuthProvider>
-							<Router />
+							<Direction.Provider dir={isRTLLocale(getLocale()) ? "rtl" : "ltr"}>
+								<Router />
+							</Direction.Provider>
 						</AuthProvider>
 						{Devtools ? (
 							<Suspense>

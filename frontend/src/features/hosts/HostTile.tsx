@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function HostTile({ host, lists, place }: Props) {
-	const { name, suffix, extra, to, domains, href, enabled, broken, proxy } = host;
+	const { name, suffix, spelled, extra, to, domains, href, enabled, broken, proxy } = host;
 	const reach = proxy ? hostReach(proxy, lists, place) : "open";
 
 	let detail = <>{to}</>;
@@ -37,7 +37,13 @@ export function HostTile({ host, lists, place }: Props) {
 			<AppIcon name={name} forwardHost={proxy?.forwardHost} domain={domains[0]} className="max-sm:size-8" />
 			<span className="min-w-0 leading-tight">
 				<span className="flex gap-1.5">
-					<span className="relative truncate font-semibold text-[15.5px] tracking-[-0.01em]" dir="ltr">
+					<span
+						className={cn(
+							"relative font-semibold text-[15.5px] tracking-[-0.01em]",
+							spelled ? "wrap-anywhere" : "truncate",
+						)}
+						dir="ltr"
+					>
 						{name}
 						<span className="sr-only">{suffix}</span>
 					</span>

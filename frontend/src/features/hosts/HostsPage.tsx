@@ -43,6 +43,7 @@ export default function HostsPage() {
 					counts={countHosts(groups, lists, place)}
 					place={place}
 					hosts={hosts.length}
+					failed={errors.length > 0}
 					fix={hosts.find((host) => host.broken)?.href}
 				/>
 				{places.length > 1 ? (

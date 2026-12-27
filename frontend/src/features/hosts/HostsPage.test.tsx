@@ -163,12 +163,40 @@ describe("HostsPage", () => {
 		expect(await group("Public")).toHaveTextContent("Opens");
 		expect(screen.queryByRole("button", { name: "Internet" })).toBeNull();
 		expect(api.getAccessLists).not.toHaveBeenCalled();
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(screen.getByText(/2 vary or can't be checked/)).toBeVisible();
 	});
 
-	it("still shows hosts when the access lists fail to load", async () => {
-		api.getAccessLists.mockRejectedValue(new Error("Permission Denied"));
+	it("still shows hosts when the access lists fail to load, and says so", async () => {
+		api.getAccessLists.mockRejectedValue(new Error("Gateway timeout"));
 		show();
 		expect(await group("list 2")).toHaveTextContent("Rules hidden");
+		expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the access lists");
+	});
+
+	it("doesn't call a failed page empty", async () => {
+		api.getUser.mockRejectedValue(new Error("Bad gateway"));
+		show();
+		expect(await screen.findByRole("alert", {}, { timeout: 4000 })).toHaveTextContent("Bad gateway");
+		expect(screen.queryByText("No hosts yet")).toBeNull();
+		api.getUser.mockResolvedValue(admin);
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		expect(await group("Public")).toBeVisible();
+	});
+
+	it("doesn't promise everyone gets in when some addresses are blocked", async () => {
+		api.getAccessLists.mockResolvedValue([
+			list(1, "a", [], 1),
+			{
+				...list(2, "b", []),
+				clients: [
+					{ address: "192.168.0.0/16", directive: "deny" },
+					{ address: "all", directive: "allow" },
+				],
+			},
+		]);
+		show();
+		expect(await group("b")).toHaveTextContent("Anyone except blocked addresses");
 	});
 
 	it("shows a failed list of hosts with a way to retry, beside the ones that loaded", async () => {

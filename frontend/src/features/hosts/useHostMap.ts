@@ -23,14 +23,15 @@ export const SECTIONS: Record<HostType, Section> = {
 };
 
 export interface LoadError {
-	type: HostType;
+	type: HostType | "user" | "lists";
 	message: string;
 	retry: () => void;
 }
 
 /** Everything the homepage shows, limited to what the user may view */
 export const useHostMap = () => {
-	const { data: user, isPending: userPending } = useUser("me");
+	const me = useUser("me", { retry: 1 });
+	const user = me.data;
 	const may = (section: Section, permission: typeof VIEW | typeof MANAGE = VIEW) =>
 		hasPermission(section, permission, user?.permissions, user?.roles);
 	const options = (section: Section) => ({ enabled: may(section), retry: 1 });
@@ -67,13 +68,17 @@ export const useHostMap = () => {
 	}, [accessLists.data, proxy, redirection, stream, dead]);
 
 	const types = Object.keys(queries) as HostType[];
+	const failed = (type: LoadError["type"], { error, refetch }: { error: Error | null; refetch: () => void }) =>
+		error ? [{ type, message: error.message, retry: () => refetch() }] : [];
+
 	return {
 		...map,
-		isLoading: userPending || accessLists.isLoading || types.some((type) => queries[type].isLoading),
-		errors: types.flatMap((type): LoadError[] => {
-			const { error, refetch } = queries[type];
-			return error ? [{ type, message: error.message, retry: () => refetch() }] : [];
-		}),
+		isLoading: me.isLoading || accessLists.isLoading || types.some((type) => queries[type].isLoading),
+		errors: [
+			...failed("user", me),
+			...failed("lists", accessLists),
+			...types.flatMap((type) => failed(type, queries[type])),
+		] as LoadError[],
 		/** The kinds of host this user may add */
 		canAdd: types.filter((type) => may(SECTIONS[type], MANAGE)),
 	};

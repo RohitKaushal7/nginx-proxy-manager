@@ -1,5 +1,5 @@
 import type { AccessList, DeadHost, ProxyHost, RedirectionHost, Stream } from "src/api/backend";
-import { hostReach, listReach, type Place } from "./reach";
+import { hostReach, listReach, mainListId, type Place } from "./reach";
 
 export type HostType = "proxy" | "redirection" | "stream" | "dead";
 
@@ -14,6 +14,8 @@ export interface HostItem {
 	/** The rest of the domain */
 	suffix: string;
 	domains: string[];
+	/** The name is the whole domain and shouldn't be cut off */
+	spelled: boolean;
 	/** How many more domains the host has */
 	extra: number;
 	to: string;
@@ -73,6 +75,7 @@ const toItem = (type: HostType, host: Source, to: string, listName = "", title?:
 		id: host.id,
 		name: dot > 0 ? full.slice(0, dot) : full,
 		suffix: dot > 0 ? full.slice(dot) : "",
+		spelled: dot < 0 && domains.length > 0,
 		domains,
 		extra: Math.max(domains.length - 1, 0),
 		to,
@@ -90,7 +93,11 @@ const arrange = (hosts: HostItem[]): HostItem[] => {
 		seen.set(name, (seen.get(name) ?? 0) + 1);
 	}
 	return hosts
-		.map((host) => ((seen.get(host.name) ?? 0) > 1 ? { ...host, name: host.name + host.suffix, suffix: "" } : host))
+		.map((host) =>
+			(seen.get(host.name) ?? 0) > 1
+				? { ...host, name: host.name + host.suffix, suffix: "", spelled: true }
+				: host,
+		)
 		.sort((a, b) => compare(a.name + a.suffix, b.name + b.suffix));
 };
 
@@ -111,14 +118,14 @@ const describeList = (list: AccessList | undefined): { rank: number; tone: Tone;
 export const buildGroups = (data: HostData, lists: Map<number, AccessList>): HostGroup[] => {
 	const byList = new Map<number, ProxyHost[]>();
 	for (const host of data.proxy) {
-		const id = host.accessListId || 0;
+		const id = mainListId(host);
 		byList.set(id, [...(byList.get(id) ?? []), host]);
 	}
 
 	const access = [...byList]
 		.map(([id, hosts]) => {
 			const list = lists.get(id);
-			const listName = list?.name ?? hosts.find((host) => host.accessList)?.accessList?.name;
+			const listName = list?.name ?? hosts.find((host) => host.accessListId === id)?.accessList?.name;
 			const items = hosts.map((host) => ({
 				...toItem("proxy", host, `${host.forwardHost}:${host.forwardPort}`, listName),
 				proxy: host,
