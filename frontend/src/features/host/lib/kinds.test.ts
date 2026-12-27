@@ -160,6 +160,14 @@ describe("streams", () => {
 		expect(JSON.stringify(stream.toPayload(stream.normalize(draft), true))).not.toContain("secret");
 	});
 
+	it("leaves a certificate alone that was stored with UDP only", () => {
+		const start = stream.toDraft({ ...saved, tcpForwarding: false, udpForwarding: true, certificateId: 7 });
+		expect(stream.normalize({ ...start, incomingPort: 99 }, start).certificateId).toBe(7);
+		// Turning TCP off lets go of it
+		const tcp = stream.toDraft({ ...saved, udpForwarding: true, certificateId: 7 });
+		expect(stream.normalize({ ...tcp, tcpForwarding: false }, tcp).certificateId).toBe(0);
+	});
+
 	it("only recognises a new stream when everything matches", () => {
 		const draft = stream.toDraft(saved);
 		expect(stream.isFrom(saved, draft)).toBe(true);

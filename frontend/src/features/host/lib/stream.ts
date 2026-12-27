@@ -47,12 +47,15 @@ export const newStream = (): StreamDraft => ({
 	domainNames: [],
 });
 
-export const tidyStream = (draft: StreamDraft): StreamDraft => ({
+export const tidyStream = (draft: StreamDraft, saved?: StreamDraft): StreamDraft => ({
 	...draft,
 	forwardingHost: draft.forwardingHost.trim(),
 	domainNames: [...new Set(draft.domainNames.flatMap(readDomains))],
-	// Only TCP can be decrypted. The draft keeps the certificate, for when TCP is switched back on.
-	...(draft.tcpForwarding || !draft.certificateId
+	// Only TCP can be decrypted. The draft keeps the certificate, for when TCP is switched back on. One that was
+	// stored without TCP already is left alone.
+	...(draft.tcpForwarding ||
+	!draft.certificateId ||
+	(saved && !saved.tcpForwarding && saved.certificateId === draft.certificateId)
 		? {}
 		: { certificateId: 0, meta: withoutRequest(draft.meta), domainNames: [] }),
 });

@@ -551,6 +551,12 @@ describe("HostPage", () => {
 		});
 	});
 
+	it("says who added it, and when", async () => {
+		api.getProxyHost.mockResolvedValue(host({ createdOn: "2026-12-01 10:00:00", owner: { name: "Rosa" } as User }));
+		await show();
+		expect(await screen.findByText("Added on Dec 1, 2026 by Rosa")).toBeVisible();
+	});
+
 	it("asks when someone else changed the same setting", async () => {
 		await show();
 		const port = () => screen.getByLabelText("Port");

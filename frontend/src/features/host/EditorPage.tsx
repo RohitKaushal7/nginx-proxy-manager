@@ -2,6 +2,7 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Confirm } from "src/components/ui/confirm";
+import { formatDay } from "src/features/certificates/lib/certificates";
 import { getPlaces, type Place } from "src/features/hosts/lib/reach";
 import { schemeOf } from "src/features/hosts/lib/url";
 import type { Route } from "src/features/hosts/RouteLines";
@@ -106,6 +107,14 @@ export function EditorPage(props: Props) {
 							{children}
 						</div>
 					</fieldset>
+					{host ? (
+						<p className="mt-9 text-mute text-sm">
+							<T
+								id={host.owner ? "ui.cert.added.by" : "ui.cert.added"}
+								data={{ date: formatDay(host.createdOn), name: host.owner?.name ?? "" }}
+							/>
+						</p>
+					) : null}
 				</div>
 				<SaveBar
 					type={editor.type}
