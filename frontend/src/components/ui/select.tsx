@@ -87,7 +87,10 @@ export function Select<V extends string | number>(props: Props<V>) {
 									/>
 								) : null}
 								<span className="wrap-anywhere min-w-0">
-									<Radix.ItemText>{label}</Radix.ItemText>
+									<Radix.ItemText>
+										{/* Keeps "*.example.com" in order in right-to-left languages */}
+										<bdi>{label}</bdi>
+									</Radix.ItemText>
 									{hint ? (
 										<span className="block font-normal text-[13px] text-mute leading-snug">
 											{hint}
