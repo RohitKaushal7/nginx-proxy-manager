@@ -68,7 +68,9 @@ export const split = (ranges: Range[], cut: Range): { inside: Range[]; outside: 
 			outside.push(range);
 			continue;
 		}
+		// biome-ignore lint/complexity/useMathMinMax: Math.max can't take a bigint
 		const from = range.from > cut.from ? range.from : cut.from;
+		// biome-ignore lint/complexity/useMathMinMax: Math.min can't take a bigint
 		const to = range.to < cut.to ? range.to : cut.to;
 		inside.push({ v: range.v, from, to });
 		if (range.from < from) {
