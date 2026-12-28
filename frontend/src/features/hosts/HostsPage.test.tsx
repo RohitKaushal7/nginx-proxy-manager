@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import type { AccessList, ProxyHost, User } from "src/api/backend";
-import { pick } from "src/components/ui/select.testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HostsPage from "./HostsPage";
 
@@ -88,6 +87,20 @@ describe("HostsPage", () => {
 		expect(screen.getByRole("button", { name: "Tailnet" })).toHaveAttribute("aria-pressed", "true");
 	});
 
+	it("keeps three places in view, and the others behind a menu", async () => {
+		const rules = ["100.64.0.0/10", "192.168.1.0/24", "203.0.113.7", "203.0.113.8"];
+		api.getAccessLists.mockResolvedValue([list(1, "family", [], 2), list(2, "tailnet-only", rules)]);
+		show();
+		expect(await screen.findByRole("button", { name: "Local network" })).toBeVisible();
+		expect(screen.getByRole("button", { name: "Tailnet" })).toBeVisible();
+		fireEvent.keyDown(screen.getByRole("button", { name: "2 more places" }), { key: "Enter" });
+		fireEvent.click(await screen.findByRole("menuitemradio", { name: "203.0.113.8" }));
+		expect(await group("tailnet-only")).toHaveTextContent("Opens");
+		expect(screen.getByRole("button", { name: "203.0.113.8, and other places" })).toBeVisible();
+		fireEvent.click(screen.getByRole("button", { name: "Internet" }));
+		expect(screen.getByRole("button", { name: "2 more places" })).toBeVisible();
+	});
+
 	it("names the places a list lets in", async () => {
 		const rules = ["192.168.1.0/24", "100.64.0.0/10"];
 		api.getAccessLists.mockResolvedValue([
@@ -106,16 +119,14 @@ describe("HostsPage", () => {
 		expect(screen.queryByRole("button", { name: "Internet" })).toBeNull();
 	});
 
-	it("turns the switch into a menu when there are many places", async () => {
-		api.getAccessLists.mockResolvedValue([
-			list(1, "a", ["203.0.113.1", "203.0.113.2"]),
-			list(2, "b", ["203.0.113.3", "203.0.113.4"]),
-		]);
+	it("shows the view from an address with a name", async () => {
+		const name = list(8, "NetBird (address name)", ["100.106.0.0/16"]);
+		api.getAccessLists.mockResolvedValue([list(1, "family", [], 2), list(2, "vpn", ["100.106.0.0/16"]), name]);
 		show();
-		expect(await screen.findByRole("combobox")).toBeVisible();
-		pick(screen.getByRole("combobox"), "203.0.113.3");
-		expect(await group("b")).toHaveTextContent("Opens");
-		expect(await group("a")).toHaveTextContent("Turned away");
+		fireEvent.click(await screen.findByRole("button", { name: "NetBird" }));
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("From NetBird, 2 of 3 hosts are open");
+		expect(await group("vpn")).toHaveTextContent("Only NetBird");
+		expect(await group("vpn")).toHaveTextContent("Opens");
 	});
 
 	it("finds hosts and clears the search", async () => {

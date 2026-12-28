@@ -134,7 +134,7 @@ describe("AccessPage", () => {
 		const names = () => screen.queryAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 		for (const [text, found] of [
 			["BEN", ["family"]],
-			["100.64", ["tailnet"]],
+			["100.64", ["tailnet", "Named addresses"]],
 			["immich", ["family"]],
 			["nothing", []],
 		] as const) {
@@ -393,5 +393,112 @@ describe("AccessPage", () => {
 		expect(screen.queryByRole("link", { name: /Edit|New list/ })).toBeNull();
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("2 access lists");
 		expect(card("family").getByText(/Used by 2 hosts you can't see/)).toBeVisible();
+	});
+
+	describe("named addresses", () => {
+		const netbird = {
+			id: 8,
+			name: "NetBird (address name)",
+			satisfyAny: false,
+			passAuth: false,
+			proxyHostCount: 0,
+			items: [],
+			clients: [{ id: 2, address: "100.106.0.0/16", directive: "allow" }],
+		} as unknown as AccessList;
+		const only = { ...tailnet, id: 3, name: "netbird-only", clients: netbird.clients } as AccessList;
+		const names = () => within(screen.getByRole("region", { name: "Named addresses" }));
+
+		it("keeps them apart from the lists, and uses them there", async () => {
+			api.getAccessLists.mockResolvedValue([tailnet, only, netbird]);
+			await show();
+			expect(screen.queryByRole("region", { name: /address name/ })).toBeNull();
+			expect(card("netbird-only").getByText("Only NetBird")).toBeVisible();
+			expect(card("tailnet").getByText("Only your tailnet")).toBeVisible();
+			expect(names().getByRole("link", { name: /NetBird/ })).toHaveTextContent("In netbird-only");
+			expect(names().getByText("Built in")).toBeVisible();
+			fireEvent.change(screen.getByLabelText(/Find a list/), { target: { value: "netb" } });
+			expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+				"netbird-only",
+				"Named addresses",
+			]);
+		});
+
+		it("names an address from the list it is in", async () => {
+			api.getAccessLists.mockResolvedValue([only]);
+			api.createAccessList.mockResolvedValue({ id: 8 });
+			await show();
+			fireEvent.click(card("netbird-only").getByRole("link", { name: "Name 100.106.0.0/16" }));
+			expect(await screen.findByRole("heading", { level: 1, name: "Name an address" })).toBeVisible();
+			expect(panel().getByLabelText("Address 1")).toHaveValue("100.106.0.0/16");
+			fireEvent.click(button("Save name"));
+			expect(await panel().findByRole("alert")).toHaveTextContent("Give it a name");
+			type("Name", " NetBird ");
+			api.getAccessLists.mockResolvedValue([only, netbird]);
+			fireEvent.click(button("Save name"));
+			await waitFor(() => expect(at()).toBe("/access/8"));
+			expect(api.createAccessList).toHaveBeenCalledWith({
+				name: "NetBird (address name)",
+				satisfyAny: false,
+				passAuth: false,
+				items: [],
+				clients: [{ address: "100.106.0.0/16", directive: "allow" }],
+			});
+			expect(await screen.findByRole("heading", { level: 1, name: "NetBird" })).toBeVisible();
+		});
+
+		it("refuses what can't be a name", async () => {
+			api.getAccessLists.mockResolvedValue([netbird]);
+			await show("/access/new-name");
+			for (const [name, address, problem] of [
+				["netbird", "10.0.0.1", /already is a "netbird"/],
+				["Home", "", /at least one address/],
+				["Home", "home", /isn't an address/],
+				["Home", "0.0.0.0/0", /every address there is/],
+				["Home", "100.106.1.1/16", /already called NetBird/],
+			] as const) {
+				type("Name", name);
+				type("Address 1", address);
+				fireEvent.click(button("Save name"));
+				expect(await panel().findByRole("alert")).toHaveTextContent(problem);
+			}
+			expect(api.createAccessList).not.toHaveBeenCalled();
+		});
+
+		it("never deletes or changes one that guards a host by now", async () => {
+			api.getAccessLists.mockResolvedValue([netbird]);
+			api.getAccessList.mockResolvedValue({ ...netbird, proxyHostCount: 1 });
+			await show("/access/8");
+			type("Address 1", "0.0.0.0/1");
+			fireEvent.click(button("Save"));
+			expect(await panel().findByRole("alert")).toHaveTextContent("a host uses this as its access list now");
+			await waitFor(() => expect(button("Delete")).toBeEnabled());
+			fireEvent.click(button("Delete"));
+			fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+			await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+			expect(api.updateAccessList).not.toHaveBeenCalled();
+			expect(api.deleteAccessList).not.toHaveBeenCalled();
+		});
+
+		it("keeps what someone else changed in the meantime", async () => {
+			api.getAccessLists.mockResolvedValue([netbird]);
+			api.getAccessList.mockResolvedValue({ ...netbird, clients: tailnet.clients });
+			await show("/access/8");
+			type("Name", "Netbird VPN");
+			fireEvent.click(button("Save"));
+			expect(await panel().findByRole("alert")).toHaveTextContent("someone else changed this name");
+			expect(panel().getByLabelText("Address 1")).toHaveValue("100.64.0.0/10");
+			expect(panel().getByLabelText("Name")).toHaveValue("Netbird VPN");
+			expect(api.updateAccessList).not.toHaveBeenCalled();
+		});
+
+		it("adds the addresses of a name to a list", async () => {
+			api.getAccessLists.mockResolvedValue([netbird]);
+			await show("/access/new");
+			fireEvent.keyDown(button("Add by name"), { key: "Enter" });
+			fireEvent.click(await screen.findByRole("menuitem", { name: /NetBird/ }));
+			expect(panel().getByLabelText("Address 1")).toHaveValue("100.106.0.0/16");
+			expect(panel().getByLabelText("Address 1")).toHaveAccessibleDescription("NetBird");
+			expect(panel().getByText("Only NetBird")).toBeVisible();
+		});
 	});
 });

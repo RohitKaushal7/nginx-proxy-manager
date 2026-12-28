@@ -1,6 +1,7 @@
 import type { AccessList, AccessListClient, ProxyHost } from "src/api/backend";
 import { changesWithin, decidesAccess, opensPaths } from "./accessConfig";
 import { contains, parseRange, type Range, sizeOf, split } from "./address";
+import type { AddressName, NamedRange } from "./names";
 
 /** What happens to a visitor at an access list. "some" means it differs within the place. */
 export type Reach = "open" | "login" | "closed" | "some" | "unknown";
@@ -11,43 +12,70 @@ export type HostReach = Reach | "path" | "custom";
 /** Somewhere a visit can come from. The internet stands for any address no rule names. */
 export interface Place {
 	id: string;
-	kind: "internet" | "tailnet" | "local" | "address";
+	kind: "internet" | "tailnet" | "local" | "named" | "address";
 	label?: string;
-	range?: Range;
-	/** The same place over IPv6 */
-	alsoRange?: Range;
+	ranges?: Range[];
 }
 
 const range = (address: string) => parseRange(address) as Range;
 
-const TAILNET = range("100.64.0.0/10");
-const TAILNET_V6 = range("fd7a:115c:a1e0::/48");
+/** The addresses of Tailscale, which has a name from the start. IPv4 comes first. */
+export const TAILNET: NamedRange[] = ["100.64.0.0/10", "fd7a:115c:a1e0::/48"].map((address) => ({
+	address,
+	range: range(address),
+}));
 const PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"].map(range);
 // All of IPv4, and the part of IPv6 that is used on the internet
 const INTERNET = ["0.0.0.0/0", "2000::/3"].map(range);
 
 const LOOPBACK = ["127.0.0.0/8", "::1"].map(range);
 
-/** Where a visitor is, by address alone. Null if it isn't an address. */
-export const kindOfAddress = (address: string): Place["kind"] | null => {
+const keyOf = ({ v, from, to }: Range) => `${v}:${from}-${to}`;
+
+export const isSameRange = (a: Range, b: Range) => keyOf(a) === keyOf(b);
+
+const LOCAL = [...PRIVATE, ...LOOPBACK];
+
+/** Where a visitor is, by address alone. The closest name counts. Null if it isn't an address. */
+export const placeOfAddress = (address: string, names: AddressName[] = []): Place | null => {
 	const at = parseRange(address);
 	if (!at) {
 		return null;
 	}
-	const within = (ranges: Range[]) => ranges.some((outer) => contains(outer, at));
-	if (within([TAILNET, TAILNET_V6])) {
-		return "tailnet";
+	const known = [
+		...names.flatMap((name) => name.ranges.map((part) => ({ place: toPlace(name), range: part.range }))),
+		...TAILNET.map((part) => ({ place: { id: "tailnet", kind: "tailnet" } as Place, range: part.range })),
+	].filter((part) => contains(part.range, at));
+	if (known.length) {
+		return known.reduce((best, part) => (sizeOf(part.range) < sizeOf(best.range) ? part : best)).place;
 	}
-	return within([...PRIVATE, ...LOOPBACK]) ? "local" : "internet";
+	const kind = LOCAL.some((outer) => contains(outer, at)) ? "local" : "internet";
+	return { id: kind, kind };
 };
 
-const keyOf = ({ v, from, to }: Range) => `${v}:${from}-${to}`;
+/** The place that is called exactly this range, if it has a name */
+export const placeOfRange = (address: string, names: AddressName[]): Place | null => {
+	const rule = parseRange(address);
+	const has = (ranges: NamedRange[]) => !!rule && ranges.some((part) => isSameRange(part.range, rule));
+	const name = names.find(({ ranges }) => has(ranges));
+	if (name) {
+		return toPlace(name);
+	}
+	return has(TAILNET) ? { id: "tailnet", kind: "tailnet" } : null;
+};
+
+const toPlace = ({ id, name, ranges }: AddressName): Place => ({
+	id: `name-${id}`,
+	kind: "named",
+	label: name,
+	ranges: ranges.map((part) => part.range),
+});
 
 /** A network rather than a handful of devices */
 const isSubnet = (r: Range) => sizeOf(r) >= (r.v === 4 ? 16n : 1n << 64n);
 
-/** The internet, then every place the allow rules name */
-export const getPlaces = (lists: AccessList[]): Place[] => {
+/** The internet, then every place the allow rules are about, and everything that was given a name */
+export const getPlaces = (lists: AccessList[], names: AddressName[] = []): Place[] => {
 	const named = new Map<string, { address: string; range: Range }>();
 	for (const { address, directive } of lists.flatMap((list) => list.clients ?? [])) {
 		const parsed = directive === "allow" && !address.endsWith("/0") ? parseRange(address) : null;
@@ -56,20 +84,26 @@ export const getPlaces = (lists: AccessList[]): Place[] => {
 		}
 	}
 
-	const tailnets = [TAILNET, TAILNET_V6].filter((r) => named.delete(keyOf(r)));
+	for (const { ranges } of names) {
+		for (const part of ranges) {
+			named.delete(keyOf(part.range));
+		}
+	}
+	const tailnets = TAILNET.map((part) => part.range).filter((r) => named.delete(keyOf(r)));
 	const places = [...named.values()]
 		.sort((a, b) => a.address.localeCompare(b.address, "en", { numeric: true }))
-		.map((place): Place => ({ id: place.address, kind: "address", label: place.address, range: place.range }));
+		.map((place): Place => ({ id: place.address, kind: "address", label: place.address, ranges: [place.range] }));
 
-	const subnets = places.filter(({ range: r }) => r && isSubnet(r) && PRIVATE.some((p) => contains(p, r)));
+	const subnets = places.filter(({ ranges }) =>
+		ranges?.every((r) => isSubnet(r) && PRIVATE.some((p) => contains(p, r))),
+	);
 	const local = subnets.length === 1 ? subnets[0] : undefined;
 
 	return [
 		{ id: "internet", kind: "internet" },
-		...(local ? [{ id: local.id, kind: "local", range: local.range } as const] : []),
-		...(tailnets.length
-			? [{ id: "tailnet", kind: "tailnet", range: tailnets[0], alsoRange: tailnets[1] } as const]
-			: []),
+		...(local ? [{ id: local.id, kind: "local", ranges: local.ranges } as const] : []),
+		...(tailnets.length ? [{ id: "tailnet", kind: "tailnet", ranges: tailnets } as const] : []),
+		...names.map(toPlace),
 		...places.filter((place) => place !== local),
 	];
 };
@@ -113,13 +147,17 @@ const internetResult = (rules: AccessListClient[]): Result => {
 	return results[0] === results[1] ? results[0] : "mixed";
 };
 
-const addressResult = (rules: AccessListClient[], place: Place): Result => {
-	if (!place.range) {
+const addressResult = (rules: AccessListClient[], { kind, ranges }: Place): Result => {
+	if (!ranges?.length) {
 		return internetResult(rules);
 	}
-	const result = placeResult(rules, place.range);
-	// Only allowed over IPv6: some devices will get in
-	return result === "deny" && place.alsoRange && placeResult(rules, place.alsoRange) !== "deny" ? "mixed" : result;
+	const results = ranges.map((whole) => placeResult(rules, whole));
+	const [first] = results;
+	// A tailnet uses IPv4 when it can. Only allowed over IPv6, some devices will get in.
+	if (results.every((result) => result === first) || (kind === "tailnet" && first !== "deny")) {
+		return first;
+	}
+	return "mixed";
 };
 
 export const listReach = (list: AccessList | undefined, place: Place): Reach => {
@@ -142,6 +180,37 @@ export const listReach = (list: AccessList | undefined, place: Place): Reach => 
 		return result === "allow" ? "open" : "login";
 	}
 	return result === "allow" ? "login" : "closed";
+};
+
+const covers = (outer: Place, inner: Place) =>
+	!!inner.ranges?.every((part) => outer.ranges?.some((whole) => contains(whole, part)));
+
+/**
+ * The places a list lets in, for `lets` what they get there. Places can be inside each other: one that is let in as a
+ * whole speaks for those inside it, and also for the larger one around it that is only partly let in.
+ */
+export const placesLetIn = (
+	list: AccessList | undefined,
+	places: Place[],
+	lets: (reach: Reach) => boolean,
+): Place[] => {
+	const all = places
+		.filter(({ kind }) => kind !== "internet")
+		.map((place) => ({ place, reach: listReach(list, place) }))
+		.filter(({ reach }) => lets(reach));
+	const whole = all.filter(({ reach }) => reach !== "some");
+	return all
+		.filter(({ place, reach }, index) =>
+			reach === "some"
+				? !whole.some((other) => covers(place, other.place))
+				: !whole.some(
+						(other) =>
+							other.place !== place &&
+							covers(other.place, place) &&
+							(!covers(place, other.place) || all.indexOf(other) < index),
+					),
+		)
+		.map(({ place }) => place);
 };
 
 /** The access list NPM applies to most of the host. A custom path "/" replaces the host's own. */

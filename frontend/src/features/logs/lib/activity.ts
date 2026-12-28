@@ -1,5 +1,6 @@
 import type { AuditLog } from "src/api/backend";
 import type { HostType } from "src/features/hosts/lib/groups";
+import { fromStoredName, isStoredName } from "src/features/hosts/lib/names";
 import { joinPort } from "src/features/hosts/lib/url";
 
 const HOSTS: Record<string, HostType> = {
@@ -20,14 +21,21 @@ const ownName = ({ objectType, meta }: AuditLog): string => {
 	return meta?.domainNames?.[0] || meta?.niceName || meta?.name || "";
 };
 
+/** Names for addresses are stored as access lists */
+export const isAddressName = ({ objectType, meta }: AuditLog) =>
+	objectType === "access-list" && isStoredName(meta?.name ?? "");
+
 /** What it was about, by the name it had then. Not every entry says so itself. */
-export const nameOf = (entry: AuditLog, all: AuditLog[]): string =>
-	ownName(entry) ||
-	all
-		.filter((other) => isSameObject(entry, other))
-		.map(ownName)
-		.find(Boolean) ||
-	`#${entry.objectId}`;
+export const nameOf = (entry: AuditLog, all: AuditLog[]): string => {
+	const name =
+		ownName(entry) ||
+		all
+			.filter((other) => isSameObject(entry, other))
+			.map(ownName)
+			.find(Boolean) ||
+		`#${entry.objectId}`;
+	return entry.objectType === "access-list" ? fromStoredName(name) : name;
+};
 
 /** Where it can be seen, unless it was deleted since */
 export const linkOf = (entry: AuditLog, all: AuditLog[]): string | null => {

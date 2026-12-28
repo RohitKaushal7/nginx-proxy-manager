@@ -57,7 +57,7 @@ interface Props {
 
 function ProxyEditor({ id, data, access }: Props) {
 	const { may, host, hosts, certificates } = data;
-	const { lists, listNames } = access;
+	const { lists, names, listNames } = access;
 	// The login page has to know which lists have logins
 	const kind = useMemo(
 		() => ({
@@ -93,7 +93,7 @@ function ProxyEditor({ id, data, access }: Props) {
 	});
 	const { draft, cleaned, saved, change, refusal } = editor;
 
-	const places = useMemo(() => getPlaces([...lists.values()]), [lists]);
+	const places = useMemo(() => getPlaces([...lists.values()], names), [lists, names]);
 	const [place, setPlace] = usePlace(places);
 	const visit = journey({ draft: cleaned, host, lists, place });
 	const { accessListId } = cleaned;

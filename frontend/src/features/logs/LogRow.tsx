@@ -1,8 +1,9 @@
-import { IconChevronDown } from "@tabler/icons-react";
+import { IconChevronDown, IconTag } from "@tabler/icons-react";
 import { memo, type ReactNode, useId, useState } from "react";
 import { Button } from "src/components/ui/button";
-import { kindOfAddress } from "src/features/hosts/lib/reach";
-import { PlaceIcon } from "src/features/hosts/PlaceIcon";
+import type { AddressName } from "src/features/hosts/lib/names";
+import { placeOfAddress } from "src/features/hosts/lib/reach";
+import { PlaceIcon, placeName } from "src/features/hosts/PlaceIcon";
 import { cn } from "src/lib/utils";
 import { getLocale, T } from "src/locale";
 import { formatClock, formatMoment } from "./lib/days";
@@ -33,15 +34,18 @@ interface Props {
 	showHost: boolean;
 	/** Shows only what this visitor did */
 	onVisitor: (address: string) => void;
+	names: AddressName[];
+	/** Gives the visitor a name. Left out when this user may not. */
+	onName?: (address: string) => void;
 }
 
 /** One line of a log, and everything in it once it is opened */
-export const LogRow = memo(function LogRow({ entry, showHost, onVisitor }: Props) {
+export const LogRow = memo(function LogRow({ entry, showHost, onVisitor, names, onName }: Props) {
 	const id = useId();
 	const [open, setOpen] = useState(false);
 	const { time, outcome, client, visit, connection, message } = entry;
 	const status = visit?.status ?? connection?.status;
-	const kind = client ? kindOfAddress(client) : null;
+	const place = client ? placeOfAddress(client, names) : null;
 
 	return (
 		<li
@@ -53,7 +57,7 @@ export const LogRow = memo(function LogRow({ entry, showHost, onVisitor }: Props
 				aria-expanded={open}
 				aria-controls={open ? id : undefined}
 				onClick={() => setOpen(!open)}
-				className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 px-3.5 py-2 text-start transition-colors hover:bg-up2 focus-visible:outline-offset-[-2px] @2xl:grid-cols-[5.75rem_auto_minmax(0,1fr)_minmax(0,11rem)_auto]"
+				className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 px-3.5 py-2 text-start transition-colors hover:bg-up2 focus-visible:outline-offset-[-2px] @2xl:grid-cols-[5.75rem_auto_minmax(0,1fr)_minmax(0,14rem)_auto]"
 			>
 				<span className="order-4 col-start-2 whitespace-nowrap text-mute text-sm @2xl:order-none @2xl:col-start-auto">
 					{time ? formatClock(time) : ""}
@@ -77,8 +81,17 @@ export const LogRow = memo(function LogRow({ entry, showHost, onVisitor }: Props
 				</span>
 				{client ? (
 					<span className="order-5 col-span-2 col-start-3 flex min-w-0 items-center justify-end gap-1.5 text-mute text-sm @2xl:order-none @2xl:col-span-1 @2xl:col-start-auto">
-						{kind ? <PlaceIcon place={{ id: kind, kind }} size={15} /> : null}
-						<bdi className="truncate">{client}</bdi>
+						{place ? <PlaceIcon place={place} size={15} /> : null}
+						{place?.kind === "named" ? (
+							<>
+								<bdi className="max-w-28 shrink-0 truncate font-medium text-text">
+									{placeName(place)}
+								</bdi>
+								<bdi className="min-w-0 truncate @max-md:sr-only">{client}</bdi>
+							</>
+						) : (
+							<bdi className="truncate">{client}</bdi>
+						)}
 					</span>
 				) : null}
 				<IconChevronDown
@@ -116,14 +129,16 @@ export const LogRow = memo(function LogRow({ entry, showHost, onVisitor }: Props
 							<Detail name="visitor">
 								<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
 									{client}
-									{kind ? (
-										<span className="text-mute">
-											<T id={`ui.place.${kind}`} />
-										</span>
-									) : null}
+									{place ? <bdi className="text-mute">{placeName(place)}</bdi> : null}
 									<Button className="h-7 px-2.5 text-sm" onClick={() => onVisitor(client)}>
 										<T id="ui.logs.only-visitor" />
 									</Button>
+									{place && place.kind !== "named" && onName ? (
+										<Button className="h-7 px-2.5 text-sm" onClick={() => onName(client)}>
+											<IconTag size={15} aria-hidden="true" />
+											<T id="ui.logs.name-visitor" />
+										</Button>
+									) : null}
 								</span>
 							</Detail>
 						) : null}

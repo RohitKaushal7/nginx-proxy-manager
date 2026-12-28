@@ -5,8 +5,14 @@ import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Pills } from "src/components/ui/pills";
 import { Select } from "src/components/ui/select";
+import { NamePanel } from "src/features/access/NamePanel";
+import { placeOfAddress } from "src/features/hosts/lib/reach";
+import { placeName } from "src/features/hosts/PlaceIcon";
+import { useAddressNames } from "src/features/hosts/useAddressNames";
+import { usePermissions } from "src/features/usePermissions";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
+import { ACCESS_LISTS, MANAGE } from "src/modules/Permissions";
 import { LoadFailed } from "src/shell/SplitPage";
 import { DayName } from "./DayName";
 import { formatBytes, LogRow } from "./LogRow";
@@ -42,13 +48,27 @@ export function LogView({ source, isAdmin }: Props) {
 	const [outcome, setOutcome] = useState<Outcome | "all">("all");
 	const { data, error, isFetching, refetch } = useLog({ source, channel, lines: amount, live, isAdmin });
 
+	const { names } = useAddressNames();
+	const { may } = usePermissions();
+	const [naming, setNaming] = useState<string | null>(null);
+
 	const visits = isHost && channel === "access";
 	const text = useDeferredValue(query.trim().toLowerCase());
 	const entries = useMemo(() => parseLog(data?.lines ?? [], visits), [data?.lines, visits]);
-	const found = useMemo(
-		() => (text ? entries.filter(({ raw }) => raw.toLowerCase().includes(text)) : entries),
-		[entries, text],
-	);
+	const found = useMemo(() => {
+		if (!text) {
+			return entries;
+		}
+		const isNamed = names.some(({ name }) => name.toLowerCase().includes(text));
+		const nameOf = (client: string) => {
+			const place = placeOfAddress(client, names);
+			return place?.kind === "named" ? placeName(place).toLowerCase() : "";
+		};
+		return entries.filter(
+			({ raw, client }) =>
+				raw.toLowerCase().includes(text) || (isNamed && !!client && nameOf(client).includes(text)),
+		);
+	}, [entries, text, names]);
 	const counts = new Map<Outcome, number>();
 	for (const entry of found) {
 		counts.set(entry.outcome, (counts.get(entry.outcome) ?? 0) + 1);
@@ -183,7 +203,14 @@ export function LogView({ source, isAdmin }: Props) {
 					{day ? <DayName day={day} /> : null}
 					<ul className="divide-y divide-bg overflow-hidden rounded-2xl bg-up">
 						{items.map((entry) => (
-							<LogRow key={entry.key} entry={entry} showHost={several} onVisitor={setQuery} />
+							<LogRow
+								key={entry.key}
+								entry={entry}
+								showHost={several}
+								onVisitor={setQuery}
+								names={names}
+								onName={may(ACCESS_LISTS, MANAGE) ? setNaming : undefined}
+							/>
 						))}
 					</ul>
 				</section>
@@ -202,6 +229,15 @@ export function LogView({ source, isAdmin }: Props) {
 					) : null}{" "}
 					{entries.some(({ serverTime }) => serverTime) ? <T id="ui.logs.server-time" /> : null}
 				</p>
+			) : null}
+			{naming ? (
+				<NamePanel
+					overlay
+					address={naming}
+					names={names}
+					onClose={() => setNaming(null)}
+					onSaved={() => setNaming(null)}
+				/>
 			) : null}
 		</div>
 	);

@@ -1,4 +1,4 @@
-import { IconArrowUp, IconTrash, IconX } from "@tabler/icons-react";
+import { IconArrowUp, IconMapPin, IconShield, IconTrash, IconX } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
@@ -10,6 +10,12 @@ import {
 } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { useDiscard } from "src/components/ui/discard";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "src/components/ui/dropdown-menu";
 import { Input } from "src/components/ui/input";
 import { Select } from "src/components/ui/select";
 import { Sheet } from "src/components/ui/sheet";
@@ -20,7 +26,10 @@ import { Note } from "src/features/host/Step";
 import { aboutList } from "src/features/hosts/describe";
 import { parseRange } from "src/features/hosts/lib/address";
 import { describeList } from "src/features/hosts/lib/groups";
-import { getPlaces } from "src/features/hosts/lib/reach";
+import type { AddressName } from "src/features/hosts/lib/names";
+import { getPlaces, isSameRange, placeOfRange, TAILNET } from "src/features/hosts/lib/reach";
+import { placeName } from "src/features/hosts/PlaceIcon";
+import { useAddressNames } from "src/features/hosts/useAddressNames";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
 import { Pane, type PaneProps } from "src/shell/Pane";
@@ -124,6 +133,7 @@ export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClos
 		};
 	}, []);
 
+	const { names } = useAddressNames();
 	const { items, clients } = draft;
 	const cleaned = clean(draft);
 	const change = (patch: Partial<ListDraft>) => setDraft({ ...draft, ...patch });
@@ -213,7 +223,7 @@ export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClos
 					</Note>
 				</div>
 			) : null}
-			<Preview draft={cleaned} lists={lists.filter((other) => other.id !== list?.id)} />
+			<Preview draft={cleaned} lists={lists.filter((other) => other.id !== list?.id)} names={names} />
 
 			<label htmlFor={id} className="mt-6 mb-1.5 block text-mute text-sm">
 				<T id="ui.list.name" />
@@ -265,13 +275,17 @@ export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClos
 			</Part>
 
 			<Part title="ui.list.rules" about="ui.list.rules.text">
-				<Rules rules={clients} onChange={(next) => change({ clients: next })} />
-				<Button
-					className="justify-self-start"
-					onClick={() => change({ clients: [...clients, { directive: "allow", address: "" }] })}
-				>
-					<T id="ui.list.address.add" />
-				</Button>
+				<Rules rules={clients} names={names} onChange={(next) => change({ clients: next })} />
+				<div className="flex flex-wrap gap-2">
+					<Button onClick={() => change({ clients: [...clients, { directive: "allow", address: "" }] })}>
+						<T id="ui.list.address.add" />
+					</Button>
+					<AddNamed
+						names={names}
+						rules={clients}
+						onAdd={(added) => change({ clients: [...cleaned.clients, ...added] })}
+					/>
+				</div>
 			</Part>
 
 			{items.length ? (
@@ -300,14 +314,14 @@ export function ListPanel({ list, lists, about, gone, overlay, justSaved, onClos
 }
 
 /** The same in a panel on top of the page */
-const Overlay = ({ saved: _, ...props }: PaneProps) => <Sheet open {...props} />;
+export const Overlay = ({ saved: _, ...props }: PaneProps) => <Sheet open {...props} />;
 
 /** Who gets in with the rules as they are now, before anything is saved */
-function Preview({ draft, lists }: { draft: ListDraft; lists: AccessList[] }) {
+function Preview({ draft, lists, names }: { draft: ListDraft; lists: AccessList[]; names: AddressName[] }) {
 	const list = draft as unknown as AccessList;
 	const about = describeList(list);
 	const empty = !draft.items.length && !draft.clients.length;
-	const places = getPlaces([list, ...lists]);
+	const places = getPlaces([list, ...lists], names);
 	return (
 		<section
 			aria-label={intl.formatMessage({ id: "ui.list.preview" })}
@@ -322,14 +336,72 @@ function Preview({ draft, lists }: { draft: ListDraft; lists: AccessList[] }) {
 	);
 }
 
+interface AddNamedProps {
+	names: AddressName[];
+	rules: Rule[];
+	onAdd: (rules: Rule[]) => void;
+}
+
+/** Adds the addresses of a name, without typing them */
+function AddNamed({ names, rules, onAdd }: AddNamedProps) {
+	const known = rules.flatMap(({ address }) => parseRange(address) ?? []);
+	const options = [
+		...names.map(({ id, name, ranges }) => ({ id: String(id), name, ranges, icon: IconMapPin })),
+		{ id: "tailnet", name: intl.formatMessage({ id: "ui.place.tailnet" }), ranges: TAILNET, icon: IconShield },
+	]
+		.map((option) => ({
+			...option,
+			missing: option.ranges.filter((part) => !known.some((rule) => isSameRange(rule, part.range))),
+		}))
+		.filter(({ missing }) => missing.length);
+
+	return options.length ? (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button>
+					<T id="ui.list.address.named" />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start">
+				{options.map(({ id, name, icon: Icon, missing }) => (
+					<DropdownMenuItem
+						key={id}
+						onSelect={() => onAdd(missing.map(({ address }) => ({ directive: "allow", address })))}
+					>
+						<Icon aria-hidden="true" />
+						<span className="wrap-anywhere min-w-0">
+							<bdi className="block">{name}</bdi>
+							<bdi className="block text-[13px] text-mute leading-snug">
+								{missing.map(({ address }) => address).join(", ")}
+							</bdi>
+						</span>
+					</DropdownMenuItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	) : null;
+}
+
+interface RulesProps {
+	rules: Rule[];
+	names: AddressName[];
+	onChange: (rules: Rule[]) => void;
+}
+
 /** Address rules in the order nginx goes through them */
-function Rules({ rules, onChange }: { rules: Rule[]; onChange: (rules: Rule[]) => void }) {
+function Rules({ rules, names, onChange }: RulesProps) {
 	const id = useId();
 	const unused = unusedRules(rules);
 	const label = (name: string, index: number) => intl.formatMessage({ id: `ui.list.${name}` }, { number: index + 1 });
 
 	return rules.map((rule, index) => {
 		const replace = (next: Rule[]) => onChange([...rules.slice(0, index), ...next, ...rules.slice(index + 1)]);
+		const place = placeOfRange(rule.address, names);
+		const notes = [
+			place && placeName(place),
+			unused.has(index) && intl.formatMessage({ id: "ui.list.rule.unused" }),
+		];
+		const note = notes.filter(Boolean).join(" · ");
 		return (
 			<div key={index}>
 				<div className="flex gap-2">
@@ -349,7 +421,7 @@ function Rules({ rules, onChange }: { rules: Rule[]; onChange: (rules: Rule[]) =
 						autoComplete="off"
 						placeholder="192.168.1.0/24"
 						aria-label={label("address", index)}
-						aria-describedby={unused.has(index) ? `${id}-${index}` : undefined}
+						aria-describedby={note ? `${id}-${index}` : undefined}
 						value={rule.address}
 						onChange={(e) => replace([{ ...rule, address: e.target.value }])}
 					/>
@@ -370,9 +442,9 @@ function Rules({ rules, onChange }: { rules: Rule[]; onChange: (rules: Rule[]) =
 					) : null}
 					<Small icon={IconX} label={label("address.remove", index)} onClick={() => replace([])} />
 				</div>
-				{unused.has(index) ? (
+				{note ? (
 					<p id={`${id}-${index}`} className="mt-1 mb-1.5 text-mute text-sm">
-						<T id="ui.list.rule.unused" />
+						{note}
 					</p>
 				) : null}
 			</div>

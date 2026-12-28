@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { AccessList, ProxyHost } from "src/api/backend";
-import { LIST_PARTS } from "src/features/hosts/useHostMap";
+import { useAddressNames } from "src/features/hosts/useAddressNames";
 import { usePermissions } from "src/features/usePermissions";
-import { useAccessLists, useCertificates } from "src/hooks";
+import { useCertificates } from "src/hooks";
 import { ACCESS_LISTS, CERTIFICATES, isAdmin, MANAGE, VIEW } from "src/modules/Permissions";
 import type { CertificateDraft } from "./lib/draft";
 import type { AnyHost, Kind } from "./lib/kinds";
@@ -69,35 +69,40 @@ export type HostData<H extends AnyHost> = Omit<
 	hosts: H[];
 };
 
+const NO_HOSTS: ProxyHost[] = [];
+
 /** The access lists, which only proxy hosts have */
 export const useLists = (host: ProxyHost | null, hosts: ProxyHost[]) => {
 	const { may } = usePermissions();
-	const accessLists = useAccessLists(LIST_PARTS, { enabled: may(ACCESS_LISTS, VIEW), retry: 1 });
+	// Only this host can turn a name into a list here, because the others don't matter on its page
+	const known = useMemo(() => (host ? [host] : NO_HOSTS), [host]);
+	const { lists: ordinary, names, query } = useAddressNames(known);
 
 	const lists = useMemo(
-		() => new Map((accessLists.data ?? []).map((list): [number, AccessList] => [Number(list.id), list])),
-		[accessLists.data],
+		() => new Map(ordinary.map((list): [number, AccessList] => [Number(list.id), list])),
+		[ordinary],
 	);
 
-	/** Names of the lists, also those whose rules this user can't see */
+	/** What the lists are called, also those whose rules this user can't see */
 	const listNames = useMemo(() => {
-		const names = new Map<number, string>();
+		const called = new Map<number, string>();
 		for (const list of [...hosts, host].map((known) => known?.accessList)) {
 			if (list?.id) {
-				names.set(list.id, list.name);
+				called.set(list.id, list.name);
 			}
 		}
 		for (const [listId, { name }] of lists) {
-			names.set(listId, name);
+			called.set(listId, name);
 		}
-		return new Map([...names].sort(([, a], [, b]) => a.localeCompare(b, "en", { numeric: true })));
+		return new Map([...called].sort(([, a], [, b]) => a.localeCompare(b, "en", { numeric: true })));
 	}, [hosts, host, lists]);
 
 	return {
 		lists,
+		names,
 		listNames,
 		canAdd: may(ACCESS_LISTS, MANAGE),
-		isLoading: accessLists.isLoading,
-		error: accessLists.error,
+		isLoading: query.isLoading,
+		error: query.error,
 	};
 };

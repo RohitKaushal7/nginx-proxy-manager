@@ -1,7 +1,7 @@
 import type { AccessList, ProxyHost } from "src/api/backend";
 import { describe, expect, it } from "vitest";
 import { parseRange } from "./address";
-import { getPlaces, hostReach, kindOfAddress, listReach, mainListId, type Place } from "./reach";
+import { getPlaces, hostReach, listReach, mainListId, type Place, placeOfAddress } from "./reach";
 
 type Rule = [directive: "allow" | "deny", address: string];
 
@@ -17,7 +17,11 @@ const list = (rules: Rule[], logins = 0, extra: Partial<AccessList> = {}): Acces
 	...extra,
 });
 
-const at = (address: string): Place => ({ id: address, kind: "address", range: parseRange(address) ?? undefined });
+const at = (address: string): Place => ({
+	id: address,
+	kind: "address",
+	ranges: [parseRange(address)].filter((range) => range !== null),
+});
 const internet: Place = { id: "internet", kind: "internet" };
 const lan = at("192.168.1.0/24");
 const tailnet = at("100.64.0.0/10");
@@ -347,7 +351,7 @@ describe("hostReach", () => {
 	});
 });
 
-describe("kindOfAddress", () => {
+describe("placeOfAddress", () => {
 	it.each([
 		["203.0.113.7", "internet"],
 		["2001:db8::1", "internet"],
@@ -359,6 +363,6 @@ describe("kindOfAddress", () => {
 		["fd7a:115c:a1e0::1", "tailnet"],
 		["unix:", null],
 	])("says %s is %s", (address, kind) => {
-		expect(kindOfAddress(address)).toBe(kind);
+		expect(placeOfAddress(address)?.kind ?? null).toBe(kind);
 	});
 });

@@ -2,7 +2,7 @@ import { IconBan, IconCheck, IconDevices, IconKey, IconQuestionMark } from "@tab
 import type { AccessList } from "src/api/backend";
 import { getLocale } from "src/locale";
 import type { Tone } from "./lib/groups";
-import { listReach, type Place, type Reach } from "./lib/reach";
+import { listReach, type Place, placesLetIn, type Reach } from "./lib/reach";
 import { placePhrase } from "./PlaceIcon";
 
 export const GATES: Record<Reach, { icon: typeof IconCheck; label: string }> = {
@@ -34,7 +34,7 @@ export const aboutList = (
 
 	// With satisfy any, a login works from everywhere. The places that matter are those that don't need one.
 	const lets = (reach: Reach) => (tone === "pw" ? reach === "open" : reach !== "closed");
-	const names = places.filter((place) => place.kind !== "internet" && lets(listReach(list, place))).map(placePhrase);
+	const names = placesLetIn(list, places, lets).map(placePhrase);
 	if (!names.length && listReach(list, places[0]) !== "some") {
 		return { id: tone === "pw" ? "ui.group.pw.about" : "ui.group.nobody.about" };
 	}

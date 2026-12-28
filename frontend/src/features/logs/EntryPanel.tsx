@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { AuditLog } from "src/api/backend";
 import { Button } from "src/components/ui/button";
-import { LIST_PARTS } from "src/features/hosts/useHostMap";
+import { LIST_PARTS } from "src/features/hosts/useAddressNames";
 import { useAccessLists, useCertificates } from "src/hooks";
 import { intl, parseDate, T } from "src/locale";
 import { Pane } from "src/shell/Pane";

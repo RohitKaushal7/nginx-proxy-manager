@@ -104,7 +104,7 @@ export default function ActivityPage() {
 												entry.action === "created" && "bg-solid text-on-solid",
 											)}
 										>
-											<ObjectIcon type={entry.objectType} size={18} />
+											<ObjectIcon entry={entry} size={18} />
 										</span>
 										<NavLink
 											to={`/logs/activity/${entry.id}`}

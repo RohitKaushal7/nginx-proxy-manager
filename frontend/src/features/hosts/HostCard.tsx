@@ -11,6 +11,7 @@ import { getPlaces, hostReach, mainListId, type Reach } from "./lib/reach";
 import { placeName } from "./PlaceIcon";
 import { RouteLines } from "./RouteLines";
 import { SecurityIcon } from "./SecurityIcon";
+import { useAddressNames } from "./useAddressNames";
 
 const toneOf = (listId: number, lists: Map<number, AccessList>) =>
 	listId ? describeList(lists.get(listId)).tone : "pub";
@@ -23,6 +24,7 @@ export function HostCard({ host, lists, place }: HostProps) {
 	const listId = proxy ? mainListId(proxy) : 0;
 	const list = lists.get(listId);
 	const listName = list?.name ?? (proxy?.accessListId === listId ? proxy?.accessList?.name : undefined);
+	const { names } = useAddressNames();
 	const works = enabled && !broken;
 	const StateIcon = reach === "path" ? IconArrowsSplit2 : reach === "custom" ? IconCode : null;
 	// The icon says what someone at the chosen place gets
@@ -89,7 +91,10 @@ export function HostCard({ host, lists, place }: HostProps) {
 							<span className="text-mute">
 								<T
 									{...(listId
-										? aboutList({ ...describeList(list), list }, getPlaces([...lists.values()]))
+										? aboutList(
+												{ ...describeList(list), list },
+												getPlaces([...lists.values()], names),
+											)
 										: { id: "ui.group.public.about" })}
 								/>
 							</span>

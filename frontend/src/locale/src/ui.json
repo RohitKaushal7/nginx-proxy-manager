@@ -299,6 +299,9 @@
 	"ui.activity.type.access-list": {
 		"defaultMessage": "Access list"
 	},
+	"ui.activity.type.address-name": {
+		"defaultMessage": "Named address"
+	},
 	"ui.activity.type.certificate": {
 		"defaultMessage": "Certificate"
 	},
@@ -941,6 +944,9 @@
 	"ui.headline.local": {
 		"defaultMessage": "On your local network, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
 	},
+	"ui.headline.named": {
+		"defaultMessage": "From {place}, {open} of {total} {total, plural, one {host} other {hosts}} {open, plural, one {is} other {are}} open"
+	},
 	"ui.headline.plain": {
 		"defaultMessage": "{count, plural, one {# host} other {# hosts}}"
 	},
@@ -1042,6 +1048,9 @@
 	},
 	"ui.list.address.add": {
 		"defaultMessage": "Add an address"
+	},
+	"ui.list.address.named": {
+		"defaultMessage": "Add by name"
 	},
 	"ui.list.address.remove": {
 		"defaultMessage": "Remove address {number}"
@@ -1343,6 +1352,9 @@
 	"ui.logs.live": {
 		"defaultMessage": "Live"
 	},
+	"ui.logs.name-visitor": {
+		"defaultMessage": "Name this address"
+	},
 	"ui.logs.nothing": {
 		"defaultMessage": "Nothing here matches that. Older lines may."
 	},
@@ -1429,6 +1441,72 @@
 	},
 	"ui.logs.whole": {
 		"defaultMessage": "That is all there is in this log."
+	},
+	"ui.name.addresses.text": {
+		"defaultMessage": "One device, or a whole range such as 192.168.1.0/24. Lists keep the addresses they have when you change these."
+	},
+	"ui.name.clash": {
+		"defaultMessage": "Not saved yet: someone else changed this name while you had it open. Their changes are in here now, except where you changed the same part. Check it, then save again."
+	},
+	"ui.name.create": {
+		"defaultMessage": "Save name"
+	},
+	"ui.name.delete.text": {
+		"defaultMessage": "You'll see the bare address again. Who gets in stays the same."
+	},
+	"ui.name.example": {
+		"defaultMessage": "Home, office, NetBird, my phone"
+	},
+	"ui.name.gone": {
+		"defaultMessage": "Someone deleted this name while you had it open, so changes can't be saved any more."
+	},
+	"ui.name.new": {
+		"defaultMessage": "Name an address"
+	},
+	"ui.name.problem.empty": {
+		"defaultMessage": "Add at least one address."
+	},
+	"ui.name.problem.everything": {
+		"defaultMessage": "\"{address}\" is every address there is."
+	},
+	"ui.name.problem.name": {
+		"defaultMessage": "Give it a name."
+	},
+	"ui.name.problem.named": {
+		"defaultMessage": "\"{address}\" is already called {name}."
+	},
+	"ui.name.problem.taken": {
+		"defaultMessage": "There already is a \"{name}\"."
+	},
+	"ui.name.problem.twice": {
+		"defaultMessage": "\"{address}\" is in here twice."
+	},
+	"ui.name.text": {
+		"defaultMessage": "Only what it is called here: it doesn't change who gets in."
+	},
+	"ui.name.this": {
+		"defaultMessage": "Name {address}"
+	},
+	"ui.name.used": {
+		"defaultMessage": "Nothing was changed: a host uses this as its access list now. You'll find it among the lists."
+	},
+	"ui.names": {
+		"defaultMessage": "Named addresses"
+	},
+	"ui.names.add": {
+		"defaultMessage": "Name an address"
+	},
+	"ui.names.built-in": {
+		"defaultMessage": "Built in"
+	},
+	"ui.names.lists": {
+		"defaultMessage": "In {lists}"
+	},
+	"ui.names.lists.none": {
+		"defaultMessage": "Not in any list"
+	},
+	"ui.names.text": {
+		"defaultMessage": "Shown instead of the bare address, here, on your hosts and in the logs. A name doesn't change who gets in."
 	},
 	"ui.nav": {
 		"defaultMessage": "Main"
@@ -1564,6 +1642,12 @@
 	},
 	"ui.place.local.phrase": {
 		"defaultMessage": "your local network"
+	},
+	"ui.place.more": {
+		"defaultMessage": "{count, plural, one {One more place} other {# more places}}"
+	},
+	"ui.place.other": {
+		"defaultMessage": "{name}, and other places"
 	},
 	"ui.place.tailnet": {
 		"defaultMessage": "Tailnet"

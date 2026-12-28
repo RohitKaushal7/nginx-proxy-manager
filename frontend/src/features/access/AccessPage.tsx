@@ -1,12 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { type AccessList, deleteAccessList } from "src/api/backend";
 import { Button } from "src/components/ui/button";
 import { Confirm } from "src/components/ui/confirm";
 import { FindAndAdd } from "src/components/ui/find-and-add";
 import { Note } from "src/features/host/Step";
 import { describeList } from "src/features/hosts/lib/groups";
+import type { AddressName } from "src/features/hosts/lib/names";
+import { placeOfRange } from "src/features/hosts/lib/reach";
+import { placeName } from "src/features/hosts/PlaceIcon";
 import { useHostMap } from "src/features/hosts/useHostMap";
 import { usePermissions } from "src/features/usePermissions";
 import { getLocale, intl, T } from "src/locale";
@@ -17,15 +20,19 @@ import { usePane } from "src/shell/usePane";
 import { ListCard, ListRow } from "./ListCard";
 import { ListPanel } from "./ListPanel";
 import { type ListUses, usesOfList } from "./lib/lists";
+import { NamePanel } from "./NamePanel";
+import { Names } from "./Names";
 
 /** Every access list, who it lets in and what is behind it */
 export default function AccessPage() {
 	const { id } = useParams();
+	const [params] = useSearchParams();
 	const pane = usePane("/access");
 	const { me, may, roles } = usePermissions();
-	const { lists, places, groups, proxyHosts, errors, isLoading, listsLoaded } = useHostMap();
+	const { lists, names, places, groups, proxyHosts, errors, isLoading, listsLoaded } = useHostMap();
 	const [query, setQuery] = useState("");
 	const [opened, setOpened] = useState<AccessList | null>(null);
+	const [openedName, setOpenedName] = useState<AddressName | null>(null);
 
 	if (isLoading) {
 		return <Loading />;
@@ -47,7 +54,10 @@ export default function AccessPage() {
 		[
 			list.name,
 			...(list.items ?? []).map(({ username }) => username),
-			...(list.clients ?? []).map(({ address }) => address),
+			...(list.clients ?? []).flatMap(({ address }) => {
+				const place = placeOfRange(address, names);
+				return place ? [address, placeName(place)] : address;
+			}),
 			...itemsOf(list).map((host) => host.search),
 		].some((part) => part.toLowerCase().includes(text));
 	const shown = all
@@ -63,6 +73,11 @@ export default function AccessPage() {
 		setOpened(found);
 	}
 	const chosen = found ?? (opened?.id === Number(id) ? opened : undefined);
+	const foundName = names.find((name) => !name.inUse && name.id === Number(id));
+	if (foundName && foundName !== openedName) {
+		setOpenedName(foundName);
+	}
+	const chosenName = foundName ?? (!found && openedName?.id === Number(id) ? openedName : undefined);
 	const guarded = groups.filter(({ kind }) => kind === "list").flatMap(({ hosts }) => hosts).length;
 	// Without its lists the page has nothing to say about hosts
 	const failed = errors.filter(({ type }) => type !== "redirection" && type !== "stream" && type !== "dead");
@@ -83,7 +98,25 @@ export default function AccessPage() {
 				onDeleted={pane.leave}
 			/>
 		) : null;
-	const picked = add ?? edit;
+	const address = params.get("address") ?? "";
+	const addName =
+		canEdit && id === "new-name" ? (
+			<NamePanel key={address} address={address} names={names} onClose={pane.close} onSaved={pane.saved} />
+		) : null;
+	const editName =
+		canEdit && chosenName ? (
+			<NamePanel
+				key={pane.keyOf(chosenName.id)}
+				name={chosenName}
+				names={names}
+				gone={!foundName}
+				justSaved={pane.justSaved(chosenName.id)}
+				onClose={pane.close}
+				onSaved={pane.saved}
+				onDeleted={pane.leave}
+			/>
+		) : null;
+	const picked = add ?? addName ?? edit ?? editName;
 
 	return (
 		<SplitPage
@@ -128,7 +161,7 @@ export default function AccessPage() {
 						}
 					/>
 				))}
-				{listsLoaded && id && id !== "new" && !chosen ? (
+				{listsLoaded && id && !/^new(-name)?$/.test(id) && !chosen && !chosenName ? (
 					<div role="alert">
 						<Note>
 							<T id="ui.access.unknown" />
@@ -152,6 +185,7 @@ export default function AccessPage() {
 							key={list.id}
 							list={list}
 							lists={lists}
+							names={names}
 							places={places}
 							hosts={itemsOf(list)}
 							paths={paths}
@@ -173,6 +207,7 @@ export default function AccessPage() {
 						<T id="ui.access.nothing" />
 					</p>
 				) : null}
+				{listsLoaded ? <Names names={names} lists={all} search={text} canEdit={canEdit} /> : null}
 			</div>
 		</SplitPage>
 	);

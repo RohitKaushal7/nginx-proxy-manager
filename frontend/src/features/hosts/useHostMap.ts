@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { AccessList, AccessListExpansion } from "src/api/backend";
+import type { AccessList } from "src/api/backend";
 import { usePermissions } from "src/features/usePermissions";
 import { useAccessLists, useDeadHosts, useProxyHosts, useRedirectionHosts, useStreams } from "src/hooks";
 import {
@@ -13,7 +13,9 @@ import {
 	VIEW,
 } from "src/modules/Permissions";
 import { buildGroups, type HostType } from "./lib/groups";
+import { splitNames } from "./lib/names";
 import { getPlaces } from "./lib/reach";
+import { LIST_PARTS } from "./useAddressNames";
 
 export const SECTIONS: Record<HostType, Section> = {
 	proxy: PROXY_HOSTS,
@@ -21,9 +23,6 @@ export const SECTIONS: Record<HostType, Section> = {
 	stream: STREAMS,
 	dead: DEAD_HOSTS,
 };
-
-/** Asked for in the same way everywhere, so the pages share what they loaded */
-export const LIST_PARTS: AccessListExpansion[] = ["items", "clients", "owner"];
 
 export interface LoadError {
 	type: HostType | "user" | "lists";
@@ -51,15 +50,17 @@ export const useHostMap = () => {
 	const { data: dead } = queries.dead;
 
 	const map = useMemo(() => {
+		const { lists: ordinary, names } = splitNames(accessLists.data ?? [], proxy ?? []);
 		const lists = new Map<number, AccessList>();
-		for (const list of accessLists.data ?? []) {
+		for (const list of ordinary) {
 			if (list.id) {
 				lists.set(list.id, list);
 			}
 		}
 		return {
 			lists,
-			places: getPlaces([...lists.values()]),
+			names,
+			places: getPlaces(ordinary, names),
 			groups: buildGroups(
 				{ proxy: proxy ?? [], redirection: redirection ?? [], stream: stream ?? [], dead: dead ?? [] },
 				lists,

@@ -4,6 +4,7 @@ import {
 	IconCornerUpRight,
 	IconFile,
 	IconLockAccess,
+	IconMapPin,
 	IconSettings,
 	IconUser,
 	IconWorld,
@@ -11,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 import type { AuditLog } from "src/api/backend";
 import { intl } from "src/locale";
-import { nameOf } from "./lib/activity";
+import { isAddressName, nameOf } from "./lib/activity";
 
 const ICONS: Record<string, typeof IconWorld> = {
 	"proxy-host": IconWorld,
@@ -23,14 +24,15 @@ const ICONS: Record<string, typeof IconWorld> = {
 	user: IconUser,
 };
 
-export function ObjectIcon({ type, size }: { type: string; size: number }) {
-	const Icon = ICONS[type] ?? IconSettings;
+export function ObjectIcon({ entry, size }: { entry: AuditLog; size: number }) {
+	const Icon = isAddressName(entry) ? IconMapPin : (ICONS[entry.objectType] ?? IconSettings);
 	return <Icon size={size} aria-hidden="true" />;
 }
 
 const known = (id: string, otherwise: string) => (intl.messages[id] ? intl.formatMessage({ id }) : otherwise);
 
-export const typeName = ({ objectType }: AuditLog) => known(`ui.activity.type.${objectType}`, objectType);
+export const typeName = (entry: AuditLog) =>
+	known(`ui.activity.type.${isAddressName(entry) ? "address-name" : entry.objectType}`, entry.objectType);
 
 /** Who did it. The account can be gone. */
 const actorOf = ({ user }: AuditLog) => user?.name || intl.formatMessage({ id: "ui.activity.someone" });

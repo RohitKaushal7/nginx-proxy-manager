@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
 	getAuditLogs: vi.fn(),
 	getAccessLists: vi.fn(),
 	getCertificates: vi.fn(),
+	createAccessList: vi.fn(),
 }));
 
 vi.mock("src/api/backend", async (original) => ({ ...(await original<object>()), ...api }));
@@ -134,6 +135,29 @@ describe("TrafficPage", () => {
 		expect(await screen.findByText(/Nothing here matches/)).toBeVisible();
 	});
 
+	it("says who a visitor is by name, finds them by it, and names one that has none", async () => {
+		const office = { id: 8, name: "Office (address name)", items: [], proxyHostCount: 0 };
+		const clients = [{ address: "203.0.113.0/24", directive: "allow" }];
+		api.getAccessLists.mockResolvedValue([{ ...office, clients }]);
+		await show("/logs/traffic/proxy-5");
+		expect(rows().filter((row) => row?.includes("Office"))).toHaveLength(2);
+		fireEvent.change(screen.getByRole("searchbox"), { target: { value: "offi" } });
+		await waitFor(() => expect(rows()).toHaveLength(2));
+		fireEvent.click(screen.getAllByRole("button", { name: /GET/ })[0]);
+		expect(screen.queryByRole("button", { name: "Name this address" })).toBeNull();
+		fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+		await waitFor(() => expect(rows()).toHaveLength(3));
+		fireEvent.click(screen.getAllByRole("button", { name: /GET/ })[2]);
+		fireEvent.click(screen.getByRole("button", { name: "Name this address" }));
+		const sheet = within(await screen.findByRole("dialog"));
+		expect(sheet.getByLabelText("Address 1")).toHaveValue("192.168.1.20");
+		api.createAccessList.mockResolvedValue({ id: 9 });
+		fireEvent.change(sheet.getByLabelText("Name"), { target: { value: "Laptop" } });
+		fireEvent.click(sheet.getByRole("button", { name: "Save name" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(api.createAccessList.mock.calls[0][0].name).toBe("Laptop (address name)");
+	});
+
 	it("shows the log of NPM itself, and only asks for the lines wanted", async () => {
 		api.getLogTail.mockResolvedValue({ lines: ["2026-12-27T13:31:07.430Z ERROR   [Nginx] It broke"], size: 9 });
 		await show("/logs/traffic/system");
@@ -169,6 +193,14 @@ describe("TrafficPage", () => {
 });
 
 describe("ActivityPage", () => {
+	it("calls a name for an address what it is", async () => {
+		const meta = { name: "NetBird (address name)", clients: [] };
+		api.getAuditLogs.mockResolvedValue([entry(1, { objectType: "access-list", action: "created", meta })]);
+		await show("/logs/activity");
+		expect(screen.getByRole("link", { name: /NetBird/ })).toHaveTextContent(/NetBird.*Named address/);
+		expect(screen.queryByText(/address name/)).toBeNull();
+	});
+
 	beforeEach(() => {
 		api.getAuditLogs.mockResolvedValue([
 			entry(4, {

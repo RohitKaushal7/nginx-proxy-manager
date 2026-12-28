@@ -1,4 +1,4 @@
-import { IconBan, IconCheck, IconKey, IconPencil, IconUser } from "@tabler/icons-react";
+import { IconBan, IconCheck, IconKey, IconPencil, IconTag, IconUser } from "@tabler/icons-react";
 import { type ReactNode, useId } from "react";
 import { Link, NavLink } from "react-router-dom";
 import type { AccessList, ProxyHost } from "src/api/backend";
@@ -6,7 +6,9 @@ import { Button } from "src/components/ui/button";
 import { aboutList, GATES } from "src/features/hosts/describe";
 import { HostTile } from "src/features/hosts/HostTile";
 import { describeList, type HostItem } from "src/features/hosts/lib/groups";
-import { listReach, type Place } from "src/features/hosts/lib/reach";
+import type { AddressName } from "src/features/hosts/lib/names";
+import { listReach, type Place, placeOfRange } from "src/features/hosts/lib/reach";
+import { placeName } from "src/features/hosts/PlaceIcon";
 import { cn } from "src/lib/utils";
 import { intl, T } from "src/locale";
 import { usePaneLink } from "src/shell/usePane";
@@ -16,6 +18,7 @@ import { LoginPages } from "./LoginPages";
 interface Props {
 	list: AccessList;
 	lists: Map<number, AccessList>;
+	names: AddressName[];
 	places: Place[];
 	/** The hosts it decides for */
 	hosts: HostItem[];
@@ -33,7 +36,8 @@ interface Props {
 }
 
 /** An access list as a gate: who comes from where, what they get, and what is behind it */
-export function ListCard({ list, lists, places, hosts, paths, unseen, complete, owner, canEdit, canConfigure }: Props) {
+export function ListCard(props: Props) {
+	const { list, lists, names, places, hosts, paths, unseen, complete, owner, canEdit, canConfigure } = props;
 	const id = useId();
 	const link = usePaneLink();
 	const about = describeList(list);
@@ -101,7 +105,7 @@ export function ListCard({ list, lists, places, hosts, paths, unseen, complete, 
 									label={`action.${directive}`}
 									muted={directive === "deny"}
 								>
-									<bdi>{address}</bdi>
+									<Address address={address} names={names} canName={canEdit && address !== "all"} />
 								</Chip>
 							))}
 							{clients.some(({ address }) => address === "all") ? null : (
@@ -201,6 +205,43 @@ function Facts({ title, ordered, children }: { title: string; ordered?: boolean;
 				{children}
 			</List>
 		</div>
+	);
+}
+
+interface AddressProps {
+	address: string;
+	names: AddressName[];
+	canName: boolean;
+}
+
+/** An address with its name, or a way to give it one */
+function Address({ address, names, canName }: AddressProps) {
+	const link = usePaneLink();
+	const place = placeOfRange(address, names);
+	if (place) {
+		return (
+			<>
+				<bdi className="font-medium">{placeName(place)}</bdi> <bdi className="text-mute">{address}</bdi>
+			</>
+		);
+	}
+	if (!canName) {
+		return <bdi>{address}</bdi>;
+	}
+	return (
+		<Link
+			to={`/access/new-name?address=${encodeURIComponent(address)}`}
+			{...link}
+			aria-label={intl.formatMessage({ id: "ui.name.this" }, { address })}
+			className="group/name -me-1 flex min-h-7.5 pointer-coarse:min-h-11 items-center gap-1.5"
+		>
+			<bdi>{address}</bdi>
+			<IconTag
+				size={15}
+				aria-hidden="true"
+				className="shrink-0 text-mute transition-colors group-hover/name:text-text"
+			/>
+		</Link>
 	);
 }
 
