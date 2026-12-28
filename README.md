@@ -4,8 +4,8 @@ Nginx Proxy Manager with another interface: your hosts as a map of who can reach
 The proxy, the certificates, the database and the API are those of the official image.
 
 > [!NOTE]
-> This is an unofficial build. It isn't made or supported by the Nginx Proxy Manager project, so please don't report
-> problems with it there. The official version is at
+> This is an unofficial build. It isn't made or supported by the Nginx Proxy Manager project, so please report
+> problems with it [here](https://github.com/RohitKaushal7/nginx-proxy-manager/issues) and not there. The official version is at
 > [NginxProxyManager/nginx-proxy-manager](https://github.com/NginxProxyManager/nginx-proxy-manager).
 
 ![The homepage: hosts grouped by who can reach them, seen from the internet](.github/images/hosts.webp)
