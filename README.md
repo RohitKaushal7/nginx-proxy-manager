@@ -1,3 +1,85 @@
+# Nginx Proxy Manager, with another interface
+
+Nginx Proxy Manager with another interface: your hosts as a map of who can reach them. Only the interface is different.
+The proxy, the certificates, the database and the API are those of the official image.
+
+> [!NOTE]
+> This is an unofficial build. It isn't made or supported by the Nginx Proxy Manager project, so please don't report
+> problems with it there. The official version is at
+> [NginxProxyManager/nginx-proxy-manager](https://github.com/NginxProxyManager/nginx-proxy-manager).
+
+![The homepage: hosts grouped by who can reach them, seen from the internet](.github/images/hosts.webp)
+
+<details>
+<summary>More screenshots</summary>
+
+![A host, as the steps a visit goes through](.github/images/host.webp)
+
+![Access lists, with what visitors from each place get](.github/images/access.webp)
+
+<img src=".github/images/phone.webp" width="320" alt="The homepage on a phone">
+
+</details>
+
+## What is different
+
+- **Who gets in, at a glance.** Hosts are grouped by access list, and you can look at them from the internet, your local
+  network, your tailnet or any address you gave a name.
+- **A host as the path a visit takes**, from the address to your app. Each step says what it does, and you can try a visit
+  before you save.
+- **Access lists you can read.** Every list shows what visitors from each place get. Hosts can ask for the login with a
+  page that password managers fill in, instead of the popup of the browser.
+- **Your own pages** for a domain, without writing nginx config.
+- **Logs of every host**, with filters, and who changed what in NPM.
+- **Made for phones too**, light and dark, and you can add it to your home screen.
+
+## Use it
+
+Change the image in your `docker-compose.yml`. Your hosts, certificates and users stay, because they are in the volumes.
+
+```yml
+services:
+  app:
+    image: 'rohitkaushal7/nginx-proxy-manager:latest'
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '81:81'
+      - '443:443'
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+```
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Make a copy of both folders first. Your sites are away for about half a minute.
+
+**To go back**, turn off the login pages if you used them, and put `jc21/nginx-proxy-manager` back, in the same version of
+NPM or a newer one.
+
+**Good to know**
+
+- Only for x86-64 (`amd64`) so far, not for ARM.
+- The new texts are in English only.
+- Used with SQLite so far. MySQL, MariaDB and Postgres haven't been tried with it.
+- The first part of a version is that of NPM: `2.17.1-2` is the second release for NPM 2.17.1. Don't switch from a newer
+  NPM to an older one.
+
+## Branches
+
+`main` is this version. `develop` is a copy of the official one, and is merged into `main` when NPM has something new. The
+interface is in [`frontend/`](frontend), and [`frontend/Dockerfile`](frontend/Dockerfile) puts it into the official image.
+
+App icons are from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
+
+---
+
+*From here on, this is the README of the official version.*
+
 <p align="center">
 	<img src="https://nginxproxymanager.com/github.png">
 	<br><br>
