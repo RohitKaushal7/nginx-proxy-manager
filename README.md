@@ -66,7 +66,7 @@ NPM or a newer one.
 - Only for x86-64 (`amd64`) so far, not for ARM.
 - The new texts are in English only.
 - Used with SQLite so far. MySQL, MariaDB and Postgres haven't been tried with it.
-- The first part of a version is that of NPM: `2.17.1-2` is the second release for NPM 2.17.1. Don't switch from a newer
+- The first part of a version is that of NPM: `2.17.1-2` is NPM 2.17.1, and the number after the dash is ours. Don't switch from a newer
   NPM to an older one.
 
 ## Branches
